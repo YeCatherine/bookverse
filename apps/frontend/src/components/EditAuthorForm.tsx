@@ -1,16 +1,19 @@
-"use client";
-import React, { useState, useEffect } from "react";
+'use client';
+import React, { useState, useEffect } from 'react';
 
-import axios from "axios";
-import { useRouter } from "next/navigation";
+import axios from 'axios';
+import { useRouter } from 'next/navigation';
 
 const EditAuthor = ({ params }: { params: { id?: string } }) => {
-  const [author, setAuthor] = useState({ firstName: "", lastName: "" });
+  const entity = 'author';
+  const [author, setAuthor] = useState({ firstName: '', lastName: '' });
   const router = useRouter();
 
   useEffect(() => {
     const fetchAuthor = async () => {
-      const result = await axios(`http://localhost:3000/author/${params.id}`);
+      const result = await axios(
+        `http://localhost:3000/${entity}/${params.id}`,
+      );
       setAuthor(result.data);
     };
     if (params?.id) {
@@ -25,16 +28,18 @@ const EditAuthor = ({ params }: { params: { id?: string } }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (params?.id) {
-      await axios.patch(`http://localhost:3000/author/${params.id}`, author);
+      await axios.patch(`http://localhost:3000/${entity}/${params.id}`, author);
     } else {
-      await axios.post("http://localhost:3000/author", author);
+      await axios.post(`http://localhost:3000/${entity}`, author);
     }
-    router.push("/author");
+    router.push(`/${entity}`);
   };
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-lg">
-      <h3 className="text-lg font-semibold mb-4">Edit Author</h3>
+      <h3 className="text-lg font-semibold mb-4">
+        {params?.id ? 'Update' : 'Create'}&n"{entity}" content item
+      </h3>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700">
