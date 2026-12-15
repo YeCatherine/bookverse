@@ -115,7 +115,7 @@ const ContentListTopBar: FC<ContentListTopBarProps> = ({ entity }) => (
 interface ContentListItemsProps {
   entity: string;
   contentItems: ContentItem[];
-  contentItemTitle: React.ReactNode[];
+  contentItemTitle: (item: ContentItem) => string;
 }
 
 /**

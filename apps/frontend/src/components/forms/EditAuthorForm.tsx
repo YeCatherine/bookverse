@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 
 import { api } from '@/lib/api';
+import type { Author } from '@/types/ContentItems';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -10,7 +11,7 @@ const EditAuthorForm = ({
   params,
 }: {
   entity: string;
-  params: { id?: string };
+  params?: { id?: string };
 }) => {
   const [contentItem, setContentItem] = useState({
     firstName: '',
@@ -20,19 +21,22 @@ const EditAuthorForm = ({
 
   useEffect(() => {
     const fetchAuthor = async () => {
-      const result = await api.get(`/${entity}/${params.id}`);
-      setContentItem(result.data);
+      const result = await api.get<Author>(`/${entity}/${params?.id}`);
+      setContentItem({
+        firstName: result.data.firstName,
+        lastName: result.data.lastName,
+      });
     };
     if (params?.id) {
       fetchAuthor();
     }
   }, [entity, params]);
 
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setContentItem({ ...contentItem, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (params?.id) {
       await api.patch(`/${entity}/${params.id}`, contentItem);

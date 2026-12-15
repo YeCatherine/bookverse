@@ -87,6 +87,7 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | `npm run test:e2e`   | `apps/backend`  | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed          |
 | `npm run build`      | `apps/frontend` | `next build`                                                                                                                                                                              |
 | `npm run lint`       | `apps/frontend` | `next lint`                                                                                                                                                                               |
+| `npm run typecheck`  | `apps/frontend` | `tsc --noEmit`                                                                                                                                                                            |
 | `npm run e2e -w e2e` | root            | Playwright browser tests (`packages/e2e`); starts `next dev` on `FRONTEND_PORT` (default 5301) and mocks the API at `API_PORT` (default 5302). Run `npx playwright install chromium` once |
 
 ### Environment variables (names only)

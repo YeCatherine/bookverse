@@ -23,7 +23,10 @@ test.describe('API base URL', () => {
     await expect(page).toHaveURL(/\/author$/);
     const patch = requests.find((r) => r.method() === 'PATCH');
     expect(patch?.url()).toBe(`${API_BASE_URL}/author/1`);
-    expect(patch?.postDataJSON()).toMatchObject({ firstName: 'Eliza' });
+    expect(patch?.postDataJSON()).toEqual({
+      firstName: 'Eliza',
+      lastName: 'Rowan',
+    });
   });
 
   test('author create posts to the API base URL', async ({ page }) => {
