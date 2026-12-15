@@ -13,7 +13,7 @@
 Ensure the following prerequisites are met for a smooth setup:
 
 1. Docker must be installed on your system.
-2. Node.js must match `.nvmrc` (18.20.8), or NVM (Node Version Manager) should be installed.
+2. Node.js must match `.nvmrc` (24.24.0, the current Node 24 LTS), or NVM (Node Version Manager) should be installed.
 
 ### Preliminary Work
 
@@ -26,7 +26,7 @@ Follow these steps to prepare your environment:
    - Adminer will be available at the following URL: `http://localhost:8081`.
 
 2. **Node Version Check and Setup:**
-   - Verify Node.js version: Execute `node -v`. The expected version is the one pinned in `.nvmrc` (`v18.20.8`).
+   - Verify Node.js version: Execute `node -v`. The expected version is the one pinned in `.nvmrc` (`v24.24.0`).
    - If not installed, use NVM to install and use the correct version:
      ```
      nvm install
@@ -71,7 +71,7 @@ Use the lockfile and the pinned runtime. `HUSKY=0` skips `husky install` in the
 you want them.
 
 ```bash
-nvm install && nvm use          # Node 18.20.8 from .nvmrc
+nvm install && nvm use          # Node 24.24.0 from .nvmrc
 HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 ```
 
