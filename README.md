@@ -9,38 +9,43 @@
 5. [Clean Install (reproducible)](#clean-install-reproducible)
 
 ### Requirements:
+
 Ensure the following prerequisites are met for a smooth setup:
+
 1. Docker must be installed on your system.
 2. Node.js must match `.nvmrc` (18.20.8), or NVM (Node Version Manager) should be installed.
 
 ### Preliminary Work
+
 Follow these steps to prepare your environment:
 
 1. **Docker Setup:**
- - Install and run the latest version of Docker.
- - Start services: Execute `docker-compose up -d`.
- - Adminer will be available at the following URL: `http://localhost:8081`.
+
+   - Install and run the latest version of Docker.
+   - Start services: Execute `docker-compose up -d`.
+   - Adminer will be available at the following URL: `http://localhost:8081`.
 
 2. **Node Version Check and Setup:**
- - Verify Node.js version: Execute `node -v`. The expected version is the one pinned in `.nvmrc` (`v18.20.8`).
- - If not installed, use NVM to install and use the correct version:
-   ```
-   nvm install
-   nvm use
-   ```
+   - Verify Node.js version: Execute `node -v`. The expected version is the one pinned in `.nvmrc` (`v18.20.8`).
+   - If not installed, use NVM to install and use the correct version:
+     ```
+     nvm install
+     nvm use
+     ```
 
 ## Project Initialization:
- - Install project dependencies: Execute `npm install`.
- - Start the project: Execute `npm run dev`.
- - Upon successful start, you will have access to the following URLs:
+
+- Install project dependencies: Execute `npm install`.
+- Start the project: Execute `npm run dev`.
+- Upon successful start, you will have access to the following URLs:
   - Nest.js backend: `http://localhost:3000`
   - Nest.js Swagger documentation: `http://localhost:3000/api`
   - Next.js frontend: `http://localhost:3030`
-  - copy .env.example to .env and add your own credentials for root and for backend. 
+  - copy .env.example to .env and add your own credentials for root and for backend.
   - `echo 'NEXT_PUBLIC_API_BASE_URL="http://localhost:3000"' > ./apps/frontend/.env.local`
 
-
 ## Quick Start
+
 For a quick setup, run the following commands in your terminal:
 
 ```bash
@@ -58,7 +63,6 @@ npm run test
 
 This will start all necessary services and open the frontend in your default browser.
 
-
 ## Clean Install (reproducible)
 
 Use the lockfile and the pinned runtime. `HUSKY=0` skips `husky install` in the
@@ -73,30 +77,31 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 
 ### Commands
 
-| Command | Where | What it does |
-| --- | --- | --- |
-| `npm run dev` | root | `lerna run dev`: Nest backend + Next frontend |
-| `npm test` | root | `lerna run test`: backend unit tests (Jest) |
-| `npm run eslint` | root | ESLint over the repository |
-| `npm run prettier` | root | Prettier check |
-| `npm run build` | `apps/backend` | `nest build` to `apps/backend/dist` |
-| `npm run test:e2e` | `apps/backend` | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed |
-| `npm run build` | `apps/frontend` | `next build` |
-| `npm run lint` | `apps/frontend` | `next lint` |
-| `npm run e2e -w e2e` | root | Playwright browser tests (`packages/e2e`); starts `next dev` on `FRONTEND_PORT` (default 5301) and mocks the API at `API_PORT` (default 5302). Run `npx playwright install chromium` once |
+| Command              | Where           | What it does                                                                                                                                                                              |
+| -------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`        | root            | `lerna run dev`: Nest backend + Next frontend                                                                                                                                             |
+| `npm test`           | root            | `lerna run test`: backend unit tests (Jest)                                                                                                                                               |
+| `npm run eslint`     | root            | ESLint over the repository                                                                                                                                                                |
+| `npm run prettier`   | root            | Prettier check                                                                                                                                                                            |
+| `npm run build`      | `apps/backend`  | `nest build` to `apps/backend/dist`                                                                                                                                                       |
+| `npm run test:e2e`   | `apps/backend`  | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed          |
+| `npm run build`      | `apps/frontend` | `next build`                                                                                                                                                                              |
+| `npm run lint`       | `apps/frontend` | `next lint`                                                                                                                                                                               |
+| `npm run e2e -w e2e` | root            | Playwright browser tests (`packages/e2e`); starts `next dev` on `FRONTEND_PORT` (default 5301) and mocks the API at `API_PORT` (default 5302). Run `npx playwright install chromium` once |
 
 ### Environment variables (names only)
 
-| File | Variables |
-| --- | --- |
-| `.env` (docker-compose) | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` |
-| `apps/backend/.env` | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`) |
-| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`) |
+| File                       | Variables                                                                                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.env` (docker-compose)    | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`                                                       |
+| `apps/backend/.env`        | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`) |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`)                                                                                                          |
 
 Copy the `.env.example` files and fill in your own local values; never commit
 real credentials.
 
-## Todo : 
+## Todo :
+
 - [ ] Add Storybook
 - [ ] Move reusable frontend to packages/design-system
 - [ ] Add typedoc auto documentation creation

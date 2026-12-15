@@ -1,0 +1,8 @@
+# Generated output that the nested .gitignore files already exclude
+**/coverage/
+**/dist/
+**/.next/
+**/test-results/
+**/playwright-report/
+**/blob-report/
+package-lock.json
