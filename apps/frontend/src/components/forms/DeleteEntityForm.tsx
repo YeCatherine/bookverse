@@ -1,6 +1,7 @@
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
-import React from 'react';
+import { api, apiErrorMessage } from '@/lib/api';
+import { RequestError } from '@/components/ui/RequestError';
+import React, { useState } from 'react';
 import { DeleteFormEntityHeader } from '@/components/ui/DeleteFormEntityHeader';
 
 /**
@@ -21,14 +22,21 @@ const DeleteEntityForm = ({
   params: { id: string };
 }) => {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
 
   const handleDelete = async () => {
-    await api.delete(`/${entity}/${params.id}`);
-    router.push(`/${entity}`);
+    setError(null);
+    try {
+      await api.delete(`/${entity}/${params.id}`);
+      router.push(`/${entity}`);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    }
   };
   return (
     <div className="flex flex-col items-center justify-center p-6">
       <DeleteFormEntityHeader entity={entity} />
+      {error && <RequestError message={error} />}
 
       <div className="flex space-x-4">
         <button

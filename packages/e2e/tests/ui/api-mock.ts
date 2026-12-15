@@ -68,7 +68,18 @@ export async function mockApi(page: Page) {
     const method = request.method();
     if (method === 'GET' && id) {
       const row = rows.find((r) => r.id === Number(id));
-      return route.fulfill(row ? { json: row } : { status: 200, body: '' });
+      return route.fulfill(
+        row
+          ? { json: row }
+          : {
+              status: 404,
+              json: {
+                message: `${entity} #${id} not found`,
+                error: 'Not Found',
+                statusCode: 404,
+              },
+            }
+      );
     }
     if (method === 'GET') {
       const page = Number(url.searchParams.get('page')) || 1;

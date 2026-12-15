@@ -1,19 +1,26 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, apiErrorMessage, isNotFound } from '@/lib/api';
+import { RequestError } from '@/components/ui/RequestError';
 import type { Author as AuthorItem } from '@/types/ContentItems';
 
 const Author = ({ params }: { params: { id: string } }) => {
   const [contentItem, setContentItem] = useState<AuthorItem | null>(null);
   const entity = 'author';
-  useEffect(() => {
-    const fetchAuthor = async () => {
-      const result = await api.get<AuthorItem>(`/${entity}/${params.id}`);
-      setContentItem(result.data);
-    };
+  const [error, setError] = useState<string | null>(null);
 
-    fetchAuthor();
+  useEffect(() => {
+    api
+      .get<AuthorItem>(`/${entity}/${params.id}`)
+      .then((result) => setContentItem(result.data))
+      .catch((err) =>
+        setError(isNotFound(err) ? 'Author not found.' : apiErrorMessage(err)),
+      );
   }, [params.id]);
+
+  if (error) {
+    return <RequestError message={error} entity={entity} />;
+  }
 
   return (
     <div>

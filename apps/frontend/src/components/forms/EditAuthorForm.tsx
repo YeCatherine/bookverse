@@ -1,7 +1,8 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 
-import { api } from '@/lib/api';
+import { api, apiErrorMessage } from '@/lib/api';
+import { RequestError } from '@/components/ui/RequestError';
 import type { Author } from '@/types/ContentItems';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -18,6 +19,7 @@ const EditAuthorForm = ({
     lastName: '',
   });
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchAuthor = async () => {
@@ -28,7 +30,7 @@ const EditAuthorForm = ({
       });
     };
     if (params?.id) {
-      fetchAuthor();
+      fetchAuthor().catch((err) => setError(apiErrorMessage(err)));
     }
   }, [entity, params]);
 
@@ -38,12 +40,17 @@ const EditAuthorForm = ({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (params?.id) {
-      await api.patch(`/${entity}/${params.id}`, contentItem);
-    } else {
-      await api.post(`/${entity}`, contentItem);
+    setError(null);
+    try {
+      if (params?.id) {
+        await api.patch(`/${entity}/${params.id}`, contentItem);
+      } else {
+        await api.post(`/${entity}`, contentItem);
+      }
+      router.push(`/${entity}`);
+    } catch (err) {
+      setError(apiErrorMessage(err));
     }
-    router.push(`/${entity}`);
   };
 
   return (
@@ -52,6 +59,7 @@ const EditAuthorForm = ({
         {params?.id ? 'Update' : 'Create'} &quot;{entity}&quot; content item |{' '}
         <Link href={`/${entity}`}>Back to {entity} list</Link>
       </h3>
+      {error && <RequestError message={error} />}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700">

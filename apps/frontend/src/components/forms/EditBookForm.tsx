@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, apiErrorMessage } from '@/lib/api';
+import { RequestError } from '@/components/ui/RequestError';
 import type { Author, Book } from '@/types/ContentItems';
 import { EditFormEntityHeader } from '@/components/ui/EditFormEntityHeader';
 
@@ -55,9 +56,12 @@ const EditBookForm = ({
   const [contentItem, setContentItem] = useState<BookFormValues>(emptyForm);
   const [optionsList, setOptionsList] = useState<Author[]>([]);
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAllAuthors().then(setOptionsList);
+    fetchAllAuthors()
+      .then(setOptionsList)
+      .catch((err) => setError(apiErrorMessage(err)));
   }, []);
 
   useEffect(() => {
@@ -67,7 +71,7 @@ const EditBookForm = ({
     };
 
     if (params?.id) {
-      fetchBook();
+      fetchBook().catch((err) => setError(apiErrorMessage(err)));
     }
   }, [entity, params]);
 
@@ -85,16 +89,22 @@ const EditBookForm = ({
       pageCount: Number(contentItem.pageCount),
       releaseDate: contentItem.releaseDate,
     };
-    if (params?.id) {
-      await api.patch(`/${entity}/${params.id}`, payload);
-    } else {
-      await api.post(`/${entity}`, payload);
+    setError(null);
+    try {
+      if (params?.id) {
+        await api.patch(`/${entity}/${params.id}`, payload);
+      } else {
+        await api.post(`/${entity}`, payload);
+      }
+      router.push(`/${entity}`);
+    } catch (err) {
+      setError(apiErrorMessage(err));
     }
-    router.push(`/${entity}`);
   };
   return (
     <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-lg">
       <EditFormEntityHeader entity={entity} params={params} />
+      {error && <RequestError message={error} />}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700">

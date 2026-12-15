@@ -1,20 +1,27 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, apiErrorMessage, isNotFound } from '@/lib/api';
+import { RequestError } from '@/components/ui/RequestError';
 import type { Book } from '@/types/ContentItems';
 
 const BookContentItemPage = ({ params }: { params: { id: string } }) => {
   const [contentItem, setContentItem] = useState<Book | null>(null);
   const entity = 'book';
 
-  useEffect(() => {
-    const fetchBook = async () => {
-      const result = await api.get<Book>(`/${entity}/${params.id}`);
-      setContentItem(result.data);
-    };
+  const [error, setError] = useState<string | null>(null);
 
-    fetchBook();
+  useEffect(() => {
+    api
+      .get<Book>(`/${entity}/${params.id}`)
+      .then((result) => setContentItem(result.data))
+      .catch((err) =>
+        setError(isNotFound(err) ? 'Book not found.' : apiErrorMessage(err)),
+      );
   }, [params.id]);
+
+  if (error) {
+    return <RequestError message={error} entity={entity} />;
+  }
 
   return (
     <div>
