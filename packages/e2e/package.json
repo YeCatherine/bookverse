@@ -7,7 +7,9 @@
     "e2e": "npm run e2e:ui && npm run e2e:fullstack",
     "e2e:ui": "playwright test",
     "e2e:fullstack": "playwright test --config playwright.fullstack.config.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e:fullstack:prod": "E2E_FRONTEND=production playwright test --config playwright.fullstack.config.ts",
+    "e2e:ui:prod": "E2E_FRONTEND=production playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1"
