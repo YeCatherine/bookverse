@@ -83,6 +83,7 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | `npm run test:e2e` | `apps/backend` | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed |
 | `npm run build` | `apps/frontend` | `next build` |
 | `npm run lint` | `apps/frontend` | `next lint` |
+| `npm run e2e -w e2e` | root | Playwright browser tests (`packages/e2e`); starts `next dev` on `FRONTEND_PORT` (default 5301) and mocks the API at `API_PORT` (default 5302). Run `npx playwright install chromium` once |
 
 ### Environment variables (names only)
 
@@ -90,7 +91,7 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | --- | --- |
 | `.env` (docker-compose) | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` |
 | `apps/backend/.env` | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`) |
-| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`) |
 
 Copy the `.env.example` files and fill in your own local values; never commit
 real credentials.

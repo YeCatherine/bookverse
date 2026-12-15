@@ -1,15 +1,13 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from '@/lib/api';
 
 const Author = ({ params }: { params: { id: string } }) => {
   const [contentItem, setContentItem] = useState([]);
   const entity = 'author';
   useEffect(() => {
     const fetchAuthor = async () => {
-      const result = await axios(
-        `http://localhost:3000/${entity}/${params.id}`,
-      );
+      const result = await api.get(`/${entity}/${params.id}`);
       setContentItem(result.data);
     };
 

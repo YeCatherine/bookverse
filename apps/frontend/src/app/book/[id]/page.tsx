@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from '@/lib/api';
 
 const BookContentItemPage = ({ params }: { params: { id: string } }) => {
   const [contentItem, setContentItem] = useState([]);
@@ -8,9 +8,7 @@ const BookContentItemPage = ({ params }: { params: { id: string } }) => {
 
   useEffect(() => {
     const fetchBook = async () => {
-      const result = await axios(
-        `http://localhost:3000/${entity}/${params.id}`,
-      );
+      const result = await api.get(`/${entity}/${params.id}`);
       setContentItem(result.data);
     };
 

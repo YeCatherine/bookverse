@@ -1,9 +1,7 @@
 'use client';
 import React, { FC, useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from '@/lib/api';
 import Link from 'next/link';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 /**
  * Capitalizes the first letter of the given string.
@@ -47,8 +45,8 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const result = await axios(
-          `${API_BASE_URL}/${entity}?page=${currentPage}&limit=${itemsPerPage}`,
+        const result = await api.get(
+          `/${entity}?page=${currentPage}&limit=${itemsPerPage}`,
         );
         setContentItems(result.data.data);
         setTotalPages(result.data.totalPages);

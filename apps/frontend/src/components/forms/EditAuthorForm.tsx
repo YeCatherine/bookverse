@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 
-import axios from 'axios';
+import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -20,9 +20,7 @@ const EditAuthorForm = ({
 
   useEffect(() => {
     const fetchAuthor = async () => {
-      const result = await axios(
-        `http://localhost:3000/${entity}/${params.id}`,
-      );
+      const result = await api.get(`/${entity}/${params.id}`);
       setContentItem(result.data);
     };
     if (params?.id) {
@@ -37,12 +35,9 @@ const EditAuthorForm = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (params?.id) {
-      await axios.patch(
-        `http://localhost:3000/${entity}/${params.id}`,
-        contentItem,
-      );
+      await api.patch(`/${entity}/${params.id}`, contentItem);
     } else {
-      await axios.post(`http://localhost:3000/${entity}`, contentItem);
+      await api.post(`/${entity}`, contentItem);
     }
     router.push(`/${entity}`);
   };

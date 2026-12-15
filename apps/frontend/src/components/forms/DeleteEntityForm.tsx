@@ -1,5 +1,5 @@
 import { useRouter } from 'next/navigation';
-import axios from 'axios';
+import { api } from '@/lib/api';
 import React from 'react';
 import { DeleteFormEntityHeader } from '@/components/ui/DeleteFormEntityHeader';
 
@@ -23,7 +23,7 @@ const DeleteEntityForm = ({
   const router = useRouter();
 
   const handleDelete = async () => {
-    await axios.delete(`http://localhost:3000/${entity}/${params.id}`);
+    await api.delete(`/${entity}/${params.id}`);
     router.push(`/${entity}`);
   };
   return (

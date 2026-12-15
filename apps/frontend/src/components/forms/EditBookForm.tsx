@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import axios from 'axios';
+import { api } from '@/lib/api';
 import { EditFormEntityHeader } from '@/components/ui/EditFormEntityHeader';
 
 const EditBookForm = ({
@@ -19,15 +19,13 @@ const EditBookForm = ({
 
   useEffect(() => {
     const fetchAuthor = async () => {
-      const result = await axios('http://localhost:3000/author?page=1&limit=0');
+      const result = await api.get('/author?page=1&limit=0');
 
       setOptionsList(result.data.data);
     };
 
     const fetchBook = async () => {
-      const result = await axios(
-        `http://localhost:3000/${entity}/${params.id}`,
-      );
+      const result = await api.get(`/${entity}/${params.id}`);
 
       setContentItem(result.data);
     };
@@ -45,12 +43,9 @@ const EditBookForm = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (params.id) {
-      await axios.patch(
-        `http://localhost:3000/${entity}/${params.id}`,
-        contentItem,
-      );
+      await api.patch(`/${entity}/${params.id}`, contentItem);
     } else {
-      await axios.post(`http://localhost:3000/${entity}`, contentItem);
+      await api.post(`/${entity}`, contentItem);
     }
     router.push(`/${entity}`);
   };
