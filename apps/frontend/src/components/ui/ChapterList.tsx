@@ -1,0 +1,43 @@
+'use client';
+import Link from 'next/link';
+import React, { useEffect, useState } from 'react';
+import { api, apiErrorMessage } from '@/lib/api';
+import type { ChapterSummary } from '@/types/ContentItems';
+
+/** The chapters of a book, linking to the reader. */
+export const ChapterList = ({ bookId }: { bookId: number }) => {
+  const [chapters, setChapters] = useState<ChapterSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get<ChapterSummary[]>(`/book/${bookId}/chapters`)
+      .then((result) => setChapters(result.data))
+      .catch((err) => setError(apiErrorMessage(err)));
+  }, [bookId]);
+
+  if (error) {
+    return <p role="alert">Chapters could not be loaded: {error}</p>;
+  }
+  if (!chapters) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="chapters-heading">
+      <h3 id="chapters-heading">Chapters</h3>
+      {chapters.length === 0 ? (
+        <p>No chapters yet.</p>
+      ) : (
+        <ol>
+          {chapters.map((chapter) => (
+            <li key={chapter.id}>
+              <Link href={`/book/${bookId}/chapter/${chapter.position}`}>
+                {chapter.title}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+};

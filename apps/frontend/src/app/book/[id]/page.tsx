@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE_URL, api, apiErrorMessage, isNotFound } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
+import { ChapterList } from '@/components/ui/ChapterList';
 import type { Book } from '@/types/ContentItems';
 
 const BookContentItemPage = ({ params }: { params: { id: string } }) => {
@@ -40,6 +41,7 @@ const BookContentItemPage = ({ params }: { params: { id: string } }) => {
       {/* A calendar day from the API, shown as is: converting it to a Date
           would move it to the previous day for readers west of UTC. */}
       {contentItem && <p>Release date: {contentItem.releaseDate}</p>}
+      {contentItem && <ChapterList bookId={contentItem.id} />}
       {contentItem?.createdAt}
       {contentItem?.updatedAt}
     </div>

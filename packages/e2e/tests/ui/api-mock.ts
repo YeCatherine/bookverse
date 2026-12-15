@@ -49,6 +49,74 @@ export const books: Book[] = [
   },
 ];
 
+export interface Chapter {
+  id: number;
+  bookId: number;
+  position: number;
+  title: string;
+  body: string;
+}
+
+export const chapters: Chapter[] = [
+  {
+    id: 11,
+    bookId: 1,
+    position: 1,
+    title: 'Arrival',
+    body: 'The bus left Nell at the end of the road.\n\nShe had come anyway.',
+  },
+  {
+    id: 12,
+    bookId: 1,
+    position: 2,
+    title: 'The Pear Ledger',
+    body: 'Each page was a year.\n\nEach line was a tree.',
+  },
+  {
+    id: 13,
+    bookId: 1,
+    position: 3,
+    title: 'Frost Before Morning',
+    body: 'The radio promised frost.',
+  },
+];
+
+function chapterRoute(bookId: number, position?: number) {
+  const notFound = (message: string) => ({
+    status: 404,
+    json: { message, error: 'Not Found', statusCode: 404 },
+  });
+  if (!books.some((b) => b.id === bookId)) {
+    return notFound(`Book #${bookId} not found`);
+  }
+  const list = chapters
+    .filter((c) => c.bookId === bookId)
+    .sort((a, b) => a.position - b.position);
+  if (position === undefined) {
+    return {
+      json: list.map(({ id, position, title }) => ({ id, position, title })),
+    };
+  }
+  const chapter = list.find((c) => c.position === position);
+  if (!chapter) {
+    return notFound(`Book #${bookId} has no chapter ${position}`);
+  }
+  const near = (at: number) => {
+    const c = list.find((x) => x.position === at);
+    return c ? { position: c.position, title: c.title } : null;
+  };
+  return {
+    json: {
+      id: chapter.id,
+      position: chapter.position,
+      title: chapter.title,
+      body: chapter.body,
+      previous: near(position - 1),
+      next: near(position + 1),
+    },
+  };
+}
+
 /**
  * Serves the REST API from fixtures and records every request that
  * reaches the configured API base URL.
@@ -59,7 +127,7 @@ export async function mockApi(page: Page) {
     const request = route.request();
     requests.push(request);
     const url = new URL(request.url());
-    const [, entity, id] = url.pathname.split('/');
+    const [, entity, id, sub, position] = url.pathname.split('/');
     const rows: Array<Author | Book> | undefined =
       entity === 'author' ? authors : entity === 'book' ? books : undefined;
     if (!rows) {
@@ -71,6 +139,11 @@ export async function mockApi(page: Page) {
         contentType: 'image/svg+xml',
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"/>',
       });
+    }
+    if (method === 'GET' && entity === 'book' && sub === 'chapters') {
+      return route.fulfill(
+        chapterRoute(Number(id), position ? Number(position) : undefined)
+      );
     }
     if (method === 'GET' && id) {
       const row = rows.find((r) => r.id === Number(id));
