@@ -4,7 +4,6 @@ import { BookService } from './book.service';
 
 describe('BookController', () => {
   let controller: BookController;
-  let service: BookService;
 
   // Mocking the BookService
   const mockBookService = {
@@ -14,9 +13,7 @@ describe('BookController', () => {
         ...dto,
       };
     }),
-    findAll: jest.fn().mockImplementation((page, limit) => {
-      return [];
-    }),
+    findAll: jest.fn().mockReturnValue([]),
     findOne: jest.fn().mockImplementation((id) => {
       return { id, title: 'Test Book', pageCount: 100, author: {} };
     }),
@@ -36,7 +33,6 @@ describe('BookController', () => {
     }).compile();
 
     controller = module.get<BookController>(BookController);
-    service = module.get<BookService>(BookService);
   });
 
   it('should be defined', () => {

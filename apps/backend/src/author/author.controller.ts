@@ -14,11 +14,11 @@ import { UpdateAuthorDto } from './dto/update-author.dto';
 
 @Controller('author')
 export class AuthorController {
-  constructor(private readonly AuthorService: AuthorService) {}
+  constructor(private readonly authorService: AuthorService) {}
 
   @Post()
   create(@Body() createAuthorDto: CreateAuthorDto) {
-    return this.AuthorService.create(createAuthorDto);
+    return this.authorService.create(createAuthorDto);
   }
 
   @Get()
@@ -26,21 +26,21 @@ export class AuthorController {
     // Ensure the page and limit are positive numbers; set defaults if not provided
     page = page > 0 ? page : 1;
     limit = limit > 0 ? limit : 10;
-    return this.AuthorService.findAll(page, limit);
+    return this.authorService.findAll(page, limit);
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.AuthorService.findOne(+id);
+    return this.authorService.findOne(+id);
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateAuthorDto: UpdateAuthorDto) {
-    return this.AuthorService.update(+id, updateAuthorDto);
+    return this.authorService.update(+id, updateAuthorDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.AuthorService.remove(+id);
+    return this.authorService.remove(+id);
   }
 }
