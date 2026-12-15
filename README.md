@@ -6,11 +6,12 @@
 2. [Preliminary Work](#preliminary-work)
 3. [Project Initialization](#Project-Initialization)
 4. [Quick Start](#quick-start)
+5. [Clean Install (reproducible)](#clean-install-reproducible)
 
 ### Requirements:
 Ensure the following prerequisites are met for a smooth setup:
 1. Docker must be installed on your system.
-2. Node.js should be at version 18, or NVM (Node Version Manager) should be installed.
+2. Node.js must match `.nvmrc` (18.20.8), or NVM (Node Version Manager) should be installed.
 
 ### Preliminary Work
 Follow these steps to prepare your environment:
@@ -21,7 +22,7 @@ Follow these steps to prepare your environment:
  - Adminer will be available at the following URL: `http://localhost:8081`.
 
 2. **Node Version Check and Setup:**
- - Verify Node.js version: Execute `node -v`. The expected version should be `18`.
+ - Verify Node.js version: Execute `node -v`. The expected version is the one pinned in `.nvmrc` (`v18.20.8`).
  - If not installed, use NVM to install and use the correct version:
    ```
    nvm install
@@ -57,6 +58,42 @@ npm run test
 
 This will start all necessary services and open the frontend in your default browser.
 
+
+## Clean Install (reproducible)
+
+Use the lockfile and the pinned runtime. `HUSKY=0` skips `husky install` in the
+`prepare` script, so a clean install never rewrites your local git config
+(`core.hooksPath`); enable the hooks deliberately with `npx husky install` when
+you want them.
+
+```bash
+nvm install && nvm use          # Node 18.20.8 from .nvmrc
+HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
+```
+
+### Commands
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `npm run dev` | root | `lerna run dev`: Nest backend + Next frontend |
+| `npm test` | root | `lerna run test`: backend unit tests (Jest) |
+| `npm run eslint` | root | ESLint over the repository |
+| `npm run prettier` | root | Prettier check |
+| `npm run build` | `apps/backend` | `nest build` to `apps/backend/dist` |
+| `npm run test:e2e` | `apps/backend` | backend e2e tests (needs MySQL) |
+| `npm run build` | `apps/frontend` | `next build` |
+| `npm run lint` | `apps/frontend` | `next lint` |
+
+### Environment variables (names only)
+
+| File | Variables |
+| --- | --- |
+| `.env` (docker-compose) | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` |
+| `apps/backend/.env` | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` |
+
+Copy the `.env.example` files and fill in your own local values; never commit
+real credentials.
 
 ## Todo : 
 - [ ] Add Storybook
