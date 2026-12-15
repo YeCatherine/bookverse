@@ -69,6 +69,16 @@ describe('Request validation (e2e)', () => {
       title: 'The Quiet Grove',
       pageCount: 312,
     });
+
+    // The author must actually be stored, not just accepted and dropped.
+    const stored = await request(app.getHttpServer())
+      .get(`/book/${res.body.id}`)
+      .expect(200);
+    expect(stored.body).toMatchObject({
+      title: 'The Quiet Grove',
+      pageCount: 312,
+      author: { id: authorId, firstName: 'Elise', lastName: 'Rowan' },
+    });
   });
 
   it.each([
