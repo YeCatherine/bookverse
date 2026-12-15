@@ -13,6 +13,6 @@
     "e2e:fullstack:timezones": "E2E_TIMEZONE=America/Los_Angeles playwright test --config playwright.fullstack.config.ts && E2E_TIMEZONE=Pacific/Kiritimati playwright test --config playwright.fullstack.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.49.1"
+    "@playwright/test": "1.66.0"
   }
 }
