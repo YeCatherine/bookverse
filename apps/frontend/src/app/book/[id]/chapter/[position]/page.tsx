@@ -1,15 +1,13 @@
 'use client';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { api, apiErrorMessage, isNotFound } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Chapter } from '@/types/ContentItems';
 
-const ChapterPage = ({
-  params,
-}: {
-  params: { id: string; position: string };
-}) => {
+const ChapterPage = () => {
+  const params = useParams<{ id: string; position: string }>();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [error, setError] = useState<string | null>(null);
   const bookHref = `/book/${params.id}`;

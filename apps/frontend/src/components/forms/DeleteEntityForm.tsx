@@ -1,4 +1,4 @@
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { api, apiErrorMessage } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import React, { useState } from 'react';
@@ -9,25 +9,19 @@ import { DeleteFormEntityHeader } from '@/components/ui/DeleteFormEntityHeader';
  *
  * @param {object} props - Component props.
  * @param {string} props.entity - The type of entity to delete (e.g., 'author').
- * @param {object} props.params - Parameters for the entity, includes 'id'.
- * @param {string} props.params.id - The ID of the entity to delete.
+ * The id comes from the route (`/<entity>/[id]/delete`).
  *
  * @returns {JSX.Element} A component for deleting an entity.
  */
-const DeleteEntityForm = ({
-  entity = 'author',
-  params,
-}: {
-  entity: string;
-  params: { id: string };
-}) => {
+const DeleteEntityForm = ({ entity = 'author' }: { entity: string }) => {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
   const handleDelete = async () => {
     setError(null);
     try {
-      await api.delete(`/${entity}/${params.id}`);
+      await api.delete(`/${entity}/${id}`);
       router.push(`/${entity}`);
     } catch (err) {
       setError(apiErrorMessage(err));

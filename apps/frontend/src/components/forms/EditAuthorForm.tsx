@@ -4,16 +4,12 @@ import React, { useEffect, useState } from 'react';
 import { api, apiErrorMessage } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author } from '@/types/ContentItems';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-const EditAuthorForm = ({
-  entity = 'author',
-  params,
-}: {
-  entity: string;
-  params?: { id?: string };
-}) => {
+const EditAuthorForm = ({ entity = 'author' }: { entity: string }) => {
+  // Absent on the create page.
+  const { id } = useParams<{ id?: string }>();
   const [contentItem, setContentItem] = useState({
     firstName: '',
     lastName: '',
@@ -23,16 +19,16 @@ const EditAuthorForm = ({
 
   useEffect(() => {
     const fetchAuthor = async () => {
-      const result = await api.get<Author>(`/${entity}/${params?.id}`);
+      const result = await api.get<Author>(`/${entity}/${id}`);
       setContentItem({
         firstName: result.data.firstName,
         lastName: result.data.lastName,
       });
     };
-    if (params?.id) {
+    if (id) {
       fetchAuthor().catch((err) => setError(apiErrorMessage(err)));
     }
-  }, [entity, params]);
+  }, [entity, id]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setContentItem({ ...contentItem, [e.target.name]: e.target.value });
@@ -42,8 +38,8 @@ const EditAuthorForm = ({
     e.preventDefault();
     setError(null);
     try {
-      if (params?.id) {
-        await api.patch(`/${entity}/${params.id}`, contentItem);
+      if (id) {
+        await api.patch(`/${entity}/${id}`, contentItem);
       } else {
         await api.post(`/${entity}`, contentItem);
       }
@@ -56,7 +52,7 @@ const EditAuthorForm = ({
   return (
     <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-lg">
       <h3 className="text-lg font-semibold mb-4">
-        {params?.id ? 'Update' : 'Create'} &quot;{entity}&quot; content item |{' '}
+        {id ? 'Update' : 'Create'} &quot;{entity}&quot; content item |{' '}
         <Link href={`/${entity}`}>Back to {entity} list</Link>
       </h3>
       {error && <RequestError message={error} />}

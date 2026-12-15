@@ -2,6 +2,6 @@
 
 import DeleteEntityForm from '@/components/forms/DeleteEntityForm';
 
-export default function DeleteBook({ params }: { params: { id: string } }) {
-  return <DeleteEntityForm params={params} entity="author" />;
+export default function DeleteAuthor() {
+  return <DeleteEntityForm entity="author" />;
 }

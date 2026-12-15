@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { api, apiErrorMessage } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author, Book } from '@/types/ContentItems';
@@ -46,13 +46,9 @@ function toFormValues(book: Book): BookFormValues {
   };
 }
 
-const EditBookForm = ({
-  entity = 'book',
-  params,
-}: {
-  entity: string;
-  params: { id?: string };
-}) => {
+const EditBookForm = ({ entity = 'book' }: { entity: string }) => {
+  // Absent on the create page.
+  const { id } = useParams<{ id?: string }>();
   const [contentItem, setContentItem] = useState<BookFormValues>(emptyForm);
   const [optionsList, setOptionsList] = useState<Author[]>([]);
   const router = useRouter();
@@ -66,14 +62,14 @@ const EditBookForm = ({
 
   useEffect(() => {
     const fetchBook = async () => {
-      const result = await api.get<Book>(`/${entity}/${params.id}`);
+      const result = await api.get<Book>(`/${entity}/${id}`);
       setContentItem(toFormValues(result.data));
     };
 
-    if (params?.id) {
+    if (id) {
       fetchBook().catch((err) => setError(apiErrorMessage(err)));
     }
-  }, [entity, params]);
+  }, [entity, id]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -91,8 +87,8 @@ const EditBookForm = ({
     };
     setError(null);
     try {
-      if (params?.id) {
-        await api.patch(`/${entity}/${params.id}`, payload);
+      if (id) {
+        await api.patch(`/${entity}/${id}`, payload);
       } else {
         await api.post(`/${entity}`, payload);
       }
@@ -103,7 +99,7 @@ const EditBookForm = ({
   };
   return (
     <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-lg">
-      <EditFormEntityHeader entity={entity} params={params} />
+      <EditFormEntityHeader entity={entity} id={id} />
       {error && <RequestError message={error} />}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

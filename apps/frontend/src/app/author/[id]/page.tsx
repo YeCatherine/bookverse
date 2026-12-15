@@ -1,22 +1,24 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { api, apiErrorMessage, isNotFound } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author as AuthorItem } from '@/types/ContentItems';
 
-const Author = ({ params }: { params: { id: string } }) => {
+const Author = () => {
+  const { id } = useParams<{ id: string }>();
   const [contentItem, setContentItem] = useState<AuthorItem | null>(null);
   const entity = 'author';
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
-      .get<AuthorItem>(`/${entity}/${params.id}`)
+      .get<AuthorItem>(`/${entity}/${id}`)
       .then((result) => setContentItem(result.data))
       .catch((err) =>
         setError(isNotFound(err) ? 'Author not found.' : apiErrorMessage(err)),
       );
-  }, [params.id]);
+  }, [id]);
 
   if (error) {
     return <RequestError message={error} entity={entity} />;
