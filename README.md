@@ -106,6 +106,17 @@ npm run migration:run      # apply pending migrations
 npm run migration:revert   # undo the last migration
 ```
 
+Load the fictional sample catalog (6 authors, 12 books) into your local
+database. It is idempotent: authors and books are matched by name and
+title, so running it again creates nothing new and keeps other records.
+`seed:reset` empties every table first and is refused when
+`NODE_ENV=production`:
+
+```bash
+npm run seed         # in apps/backend
+npm run seed:reset   # wipe local data, then seed
+```
+
 A database created by the old `synchronize: true` setup adopts the
 migrations in place: the baseline migration only creates missing tables,
 so existing rows are kept.
