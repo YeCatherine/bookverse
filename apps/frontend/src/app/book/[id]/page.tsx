@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { api, apiErrorMessage, isNotFound } from '@/lib/api';
+import { API_BASE_URL, api, apiErrorMessage, isNotFound } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Book } from '@/types/ContentItems';
 
@@ -26,6 +26,16 @@ const BookContentItemPage = ({ params }: { params: { id: string } }) => {
   return (
     <div>
       <h1>Book</h1>
+      {contentItem && (
+        // The API draws the SVG; next/image would not optimise it anyway.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`${API_BASE_URL}/book/${contentItem.id}/cover.svg`}
+          alt={`Cover of ${contentItem.title}`}
+          width={200}
+          height={300}
+        />
+      )}
       <h2>title : {contentItem?.title}</h2>
       {/* A calendar day from the API, shown as is: converting it to a Date
           would move it to the previous day for readers west of UTC. */}

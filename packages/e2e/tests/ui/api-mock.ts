@@ -66,6 +66,12 @@ export async function mockApi(page: Page) {
       return route.fulfill({ status: 404, json: {} });
     }
     const method = request.method();
+    if (method === 'GET' && url.pathname.endsWith('/cover.svg')) {
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"/>',
+      });
+    }
     if (method === 'GET' && id) {
       const row = rows.find((r) => r.id === Number(id));
       return route.fulfill(
