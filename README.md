@@ -89,7 +89,7 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | File | Variables |
 | --- | --- |
 | `.env` (docker-compose) | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` |
-| `apps/backend/.env` | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` |
+| `apps/backend/.env` | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`) |
 | `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` |
 
 Copy the `.env.example` files and fill in your own local values; never commit

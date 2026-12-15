@@ -1,22 +1,20 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { readAppConfig } from './config/app-config';
+import { configureApp } from './configure-app';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableCors({
-    // @todo change to .env
-    origin: 'http://localhost:3030',
-  });
-  const config = new DocumentBuilder()
+  const config = readAppConfig();
+  const app = configureApp(await NestFactory.create(AppModule), config);
+  const swaggerConfig = new DocumentBuilder()
     .setTitle('Example API')
     .setDescription('The example API description')
     .setVersion('1.0')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api', app, document);
 
-  // @todo move to .env
-  await app.listen(3000);
+  await app.listen(config.port);
 }
 bootstrap();
