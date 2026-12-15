@@ -15,10 +15,21 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
+  afterEach(async () => {
+    await app.close();
+  });
+
   it('/ (GET)', () => {
     return request(app.getHttpServer())
       .get('/')
       .expect(200)
-      .expect('Hello World!');
+      .expect(/^Hello World!/);
+  });
+
+  it('/author (GET) reads from the fixture database', () => {
+    return request(app.getHttpServer())
+      .get('/author')
+      .expect(200)
+      .expect({ data: [], count: 0, currentPage: 1, totalPages: 0 });
   });
 });

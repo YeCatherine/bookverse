@@ -80,7 +80,7 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | `npm run eslint` | root | ESLint over the repository |
 | `npm run prettier` | root | Prettier check |
 | `npm run build` | `apps/backend` | `nest build` to `apps/backend/dist` |
-| `npm run test:e2e` | `apps/backend` | backend e2e tests (needs MySQL) |
+| `npm run test:e2e` | `apps/backend` | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed |
 | `npm run build` | `apps/frontend` | `next build` |
 | `npm run lint` | `apps/frontend` | `next lint` |
 
