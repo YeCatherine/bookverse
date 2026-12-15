@@ -92,13 +92,31 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | `npm run e2e:fullstack -w e2e` | root            | Playwright full-stack tests: real API on `API_PORT` backed by a throw-away MySQL on `TEST_MYSQL_PORT` (default 5309), plus `next dev`; the API port must be free                 |
 | `npm run e2e -w e2e`           | root            | both suites. Run `npx playwright install chromium` once                                                                                                                          |
 
+### Database migrations
+
+The schema is owned by TypeORM migrations in
+`apps/backend/src/database/migrations` (`synchronize` is off). Pending
+migrations run when the API starts; set `DB_MIGRATIONS_RUN=false` to run
+them yourself:
+
+```bash
+cd apps/backend
+npm run migration:show     # applied / pending
+npm run migration:run      # apply pending migrations
+npm run migration:revert   # undo the last migration
+```
+
+A database created by the old `synchronize: true` setup adopts the
+migrations in place: the baseline migration only creates missing tables,
+so existing rows are kept.
+
 ### Environment variables (names only)
 
-| File                       | Variables                                                                                                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.env` (docker-compose)    | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`                                                       |
-| `apps/backend/.env`        | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`) |
-| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`)                                                                                                          |
+| File                       | Variables                                                                                                                                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.env` (docker-compose)    | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`                                                                                             |
+| `apps/backend/.env`        | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`), `DB_MIGRATIONS_RUN` (default `true`) |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`)                                                                                                                                                |
 
 Copy the `.env.example` files and fill in your own local values; never commit
 real credentials.
