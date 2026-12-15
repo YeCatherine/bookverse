@@ -29,6 +29,7 @@ export class Book {
   @UpdateDateColumn()
   updatedAt: Date;
 
-  @Column()
-  releaseDate: Date;
+  /** Calendar day, "YYYY-MM-DD". */
+  @Column({ type: 'date' })
+  releaseDate: string;
 }

@@ -50,7 +50,7 @@ describe('BookService', () => {
         title: 'New Book',
         pageCount: 100,
         authorId: 1,
-        releaseDate: new Date(), // Add the releaseDate property
+        releaseDate: '2023-04-18',
       };
       const { authorId, ...fields } = bookDto;
       const expected = { ...fields, author: { id: authorId } };
@@ -91,7 +91,7 @@ describe('BookService', () => {
         title: 'Updated Title',
         authorId: 1,
         pageCount: 200,
-        releaseDate: new Date(),
+        releaseDate: '2023-04-18',
       };
       const { authorId, ...fields } = updateBookDto;
       const expected = { id, ...fields, author: { id: authorId } };
@@ -115,7 +115,7 @@ describe('BookService', () => {
         title: 'Updated Title',
         authorId: 1,
         pageCount: 200,
-        releaseDate: new Date(),
+        releaseDate: '2023-04-18',
       };
 
       await expect(service.update(id, updateBookDto)).rejects.toThrow(Error);

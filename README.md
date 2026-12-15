@@ -130,6 +130,14 @@ so existing rows are kept.
   number (`1`), not the string (`"1"`) it was before.
 - Books are created and updated with `authorId` (a number). An `author`
   field is ignored, like any other unknown field.
+- `releaseDate` is a calendar day: send and receive `"YYYY-MM-DD"`
+  (date-times and impossible days such as `2023-02-30` answer `400`).
+  `createdAt` and `updatedAt` are UTC instants (`...Z`). MySQL must run
+  with `time_zone` `+00:00`, as the official Docker image does. Check
+  with `npm run test:e2e:timezones` (in `apps/backend`) and
+  `npm run e2e:fullstack:timezones -w e2e`, which repeat the suites with
+  the API and the browser in `America/Los_Angeles` and
+  `Pacific/Kiritimati`.
 - Errors: unknown ids answer `404`, invalid input `400`, and deleting an
   author who still has books `409`.
 

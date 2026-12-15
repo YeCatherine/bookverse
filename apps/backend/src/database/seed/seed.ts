@@ -10,14 +10,6 @@ export interface SeedResult {
   booksUpdated: number;
 }
 
-/** Local calendar date of a DATETIME read by the mysql driver. */
-function toDateOnly(value: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(
-    value.getDate(),
-  )}`;
-}
-
 /**
  * Loads the fictional sample catalog.
  *
@@ -60,17 +52,17 @@ export async function seedCatalog(
         await manager.insert(Book, {
           title: seed.title,
           pageCount: seed.pageCount,
-          releaseDate: seed.releaseDate as unknown as Date,
+          releaseDate: seed.releaseDate,
           author: { id: author.id },
         });
         result.booksCreated++;
       } else if (
         book.pageCount !== seed.pageCount ||
-        toDateOnly(book.releaseDate) !== seed.releaseDate
+        book.releaseDate !== seed.releaseDate
       ) {
         await manager.update(Book, book.id, {
           pageCount: seed.pageCount,
-          releaseDate: seed.releaseDate as unknown as Date,
+          releaseDate: seed.releaseDate,
         });
         result.booksUpdated++;
       }

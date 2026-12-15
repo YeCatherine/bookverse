@@ -4,6 +4,7 @@ import {
   migrations,
 } from '../src/database/data-source-options';
 import { BaselineSchema1706566648000 } from '../src/database/migrations/1706566648000-BaselineSchema';
+import { BookUpdatedAtOnUpdate1797361533000 } from '../src/database/migrations/1797361533000-BookUpdatedAtOnUpdate';
 
 /**
  * Proves the migrations own the schema: they rebuild exactly what
@@ -53,18 +54,55 @@ describe('Schema migrations (e2e)', () => {
   const pendingSchemaChanges = async (ds: DataSource) =>
     (await ds.driver.createSchemaBuilder().log()).upQueries.map((q) => q.query);
 
+  const releaseDates = async (ds: DataSource) =>
+    (
+      await ds.query(
+        "SELECT title, DATE_FORMAT(releaseDate, '%Y-%m-%d %H:%i:%s') AS releaseDate FROM book ORDER BY id",
+      )
+    ).map((r: { title: string; releaseDate: string }) => [
+      r.title,
+      r.releaseDate,
+    ]);
+
+  const columnType = async (ds: DataSource, column: string) =>
+    (
+      await ds.query(
+        "SELECT COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'book' AND COLUMN_NAME = ?",
+        [column],
+      )
+    )[0].type;
+
+  /** Rows without releaseDate, whose type the migrations change. */
+  const otherColumns = async (ds: DataSource) => {
+    const { author, book } = await rows(ds);
+    return {
+      author,
+      book: book.map((row: Record<string, unknown>) => {
+        const rest = { ...row };
+        delete rest.releaseDate;
+        return rest;
+      }),
+    };
+  };
+
   const rows = async (ds: DataSource) => ({
     author: await ds.query('SELECT * FROM author ORDER BY id'),
     book: await ds.query('SELECT * FROM book ORDER BY id'),
   });
 
-  async function insertSample(ds: DataSource) {
+  async function insertSample(ds: DataSource, withLegacyTimes = false) {
     await ds.query(
       "INSERT INTO author (firstName, lastName, createdAt, updatedAt) VALUES ('Elise', 'Rowan', '2024-01-02 03:04:05.123456', '2024-01-02 03:04:05.123456')",
     );
     await ds.query(
       "INSERT INTO book (title, pageCount, releaseDate, authorId, createdAt, updatedAt) VALUES ('The Quiet Grove', 312, '2023-04-18', 1, '2024-01-02 03:04:05.123456', '2024-02-03 04:05:06.654321')",
     );
+    if (withLegacyTimes) {
+      // A datetime with a time of day, as old rows may have.
+      await ds.query(
+        "INSERT INTO book (title, pageCount, releaseDate, authorId, createdAt, updatedAt) VALUES ('The Cedar Letters', 248, '2022-09-06 16:30:00', 1, '2024-01-02 03:04:05.123456', '2024-02-03 04:05:06.654321')",
+      );
+    }
   }
 
   afterAll(async () => {
@@ -85,15 +123,52 @@ describe('Schema migrations (e2e)', () => {
     expect(await pendingSchemaChanges(migrated)).toEqual([]);
   });
 
-  it('starts from the baseline schema, which only lacks the updatedAt fix', async () => {
+  it('starts from the baseline schema and changes only what later migrations name', async () => {
     const baseline = await freshDatabase('bv_baseline', {
       migrations: [BaselineSchema1706566648000],
     });
     await baseline.runMigrations();
 
-    expect(await pendingSchemaChanges(baseline)).toEqual([
+    const pending = await pendingSchemaChanges(baseline);
+    expect(pending).toContain(
       'ALTER TABLE `book` CHANGE `updatedAt` `updatedAt` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)',
+    );
+    // Everything else the entities want differs only in book.releaseDate.
+    expect(
+      pending
+        .filter((q) => !q.includes('`updatedAt`'))
+        .every((q) => q.includes('`releaseDate`')),
+    ).toBe(true);
+  });
+
+  it('turns releaseDate into a DATE that keeps each stored calendar day, and back', async () => {
+    const ds = await freshDatabase('bv_release_date', {
+      migrations: [
+        BaselineSchema1706566648000,
+        BookUpdatedAtOnUpdate1797361533000,
+      ],
+    });
+    await ds.runMigrations();
+    await insertSample(ds, true);
+    const kept = await otherColumns(ds);
+    await ds.destroy();
+
+    const upgraded = await freshDatabaseWithoutReset('bv_release_date');
+    await upgraded.runMigrations();
+    expect(await columnType(upgraded, 'releaseDate')).toBe('date');
+    expect(await releaseDates(upgraded)).toEqual([
+      ['The Quiet Grove', '2023-04-18 00:00:00'],
+      ['The Cedar Letters', '2022-09-06 00:00:00'],
     ]);
+    expect(await otherColumns(upgraded)).toEqual(kept);
+
+    await upgraded.undoLastMigration();
+    expect(await columnType(upgraded, 'releaseDate')).toBe('datetime');
+    expect(await releaseDates(upgraded)).toEqual([
+      ['The Quiet Grove', '2023-04-18 00:00:00'],
+      ['The Cedar Letters', '2022-09-06 00:00:00'],
+    ]);
+    expect(await otherColumns(upgraded)).toEqual(kept);
   });
 
   it('reverts and re-applies every migration without losing rows', async () => {
@@ -101,19 +176,27 @@ describe('Schema migrations (e2e)', () => {
     await ds.runMigrations();
     await insertSample(ds);
     const before = await rows(ds);
+    const kept = await otherColumns(ds);
 
-    await ds.undoLastMigration();
+    // Undo the newest migrations one by one down to the baseline.
+    for (let i = 1; i < migrations.length; i++) {
+      await ds.undoLastMigration();
+      expect(await otherColumns(ds)).toEqual(kept);
+      expect(await releaseDates(ds)).toEqual([
+        ['The Quiet Grove', '2023-04-18 00:00:00'],
+      ]);
+    }
     const [{ EXTRA }] = await ds.query(
       "SELECT EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'book' AND COLUMN_NAME = 'updatedAt'",
     );
     expect(EXTRA).not.toMatch(/on update/i);
-    expect(await rows(ds)).toEqual(before);
 
     await ds.runMigrations();
     expect(await rows(ds)).toEqual(before);
     expect(await pendingSchemaChanges(ds)).toEqual([]);
 
-    for (let i = 0; i < migrations.length; i++) {
+    await ds.undoLastMigration();
+    for (let i = 1; i < migrations.length; i++) {
       await ds.undoLastMigration();
     }
     expect(await showCreate(ds)).toEqual({});
@@ -130,8 +213,8 @@ describe('Schema migrations (e2e)', () => {
     // record of any migration in the real `migrations` table.
     await legacy.runMigrations();
     await legacy.query('DROP TABLE not_the_real_migrations_table');
-    await insertSample(legacy);
-    const before = await rows(legacy);
+    await insertSample(legacy, true);
+    const kept = await otherColumns(legacy);
     await legacy.destroy();
 
     const upgraded = await freshDatabaseWithoutReset('bv_legacy');
@@ -140,7 +223,11 @@ describe('Schema migrations (e2e)', () => {
     expect(applied.map((m) => m.name)).toEqual(
       migrations.map((m) => new m().name),
     );
-    expect(await rows(upgraded)).toEqual(before);
+    expect(await otherColumns(upgraded)).toEqual(kept);
+    expect(await releaseDates(upgraded)).toEqual([
+      ['The Quiet Grove', '2023-04-18 00:00:00'],
+      ['The Cedar Letters', '2022-09-06 00:00:00'],
+    ]);
     expect(await pendingSchemaChanges(upgraded)).toEqual([]);
   });
 

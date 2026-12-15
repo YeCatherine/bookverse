@@ -3,6 +3,7 @@ import { Author } from '../author/entities/author.entity';
 import { Book } from '../book/entities/book.entity';
 import { BaselineSchema1706566648000 } from './migrations/1706566648000-BaselineSchema';
 import { BookUpdatedAtOnUpdate1797361533000 } from './migrations/1797361533000-BookUpdatedAtOnUpdate';
+import { BookReleaseDateAsDate1797373930000 } from './migrations/1797373930000-BookReleaseDateAsDate';
 
 export const entities = [Author, Book];
 
@@ -10,6 +11,7 @@ export const entities = [Author, Book];
 export const migrations = [
   BaselineSchema1706566648000,
   BookUpdatedAtOnUpdate1797361533000,
+  BookReleaseDateAsDate1797373930000,
 ];
 
 /**
@@ -17,6 +19,11 @@ export const migrations = [
  *
  * The schema is owned by migrations: `synchronize` is off, and pending
  * migrations run when the app starts unless DB_MIGRATIONS_RUN=false.
+ *
+ * Time: DATETIME columns hold UTC (`timezone: 'Z'`), so MySQL must run
+ * with time_zone '+00:00' (the official Docker image does). DATE columns
+ * come back as plain "YYYY-MM-DD" strings (`dateStrings`), never as a
+ * Date in the API server's local time zone.
  */
 export function dataSourceOptions(
   env: NodeJS.ProcessEnv = process.env,
@@ -28,6 +35,8 @@ export function dataSourceOptions(
     username: env.MYSQL_USER,
     password: env.MYSQL_PASSWORD,
     database: env.MYSQL_DATABASE,
+    timezone: 'Z',
+    dateStrings: ['DATE'],
     entities,
     migrations,
     synchronize: false,

@@ -24,7 +24,8 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:show": "npm run typeorm -- migration:show",
     "seed": "ts-node src/database/seed/run-seed.ts",
-    "seed:reset": "ts-node src/database/seed/run-seed.ts --reset"
+    "seed:reset": "ts-node src/database/seed/run-seed.ts --reset",
+    "test:e2e:timezones": "TZ=America/Los_Angeles npm run test:e2e && TZ=Pacific/Kiritimati npm run test:e2e"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",

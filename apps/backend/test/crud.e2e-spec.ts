@@ -125,7 +125,7 @@ describe('Author and book CRUD (e2e)', () => {
         pageCount: 204,
         createdAt: iso,
         updatedAt: iso,
-        releaseDate: iso,
+        releaseDate: '2021-03-02',
       });
 
       const detail = await http().get(`/book/${created.body.id}`).expect(200);
@@ -135,7 +135,7 @@ describe('Author and book CRUD (e2e)', () => {
         pageCount: 204,
         createdAt: iso,
         updatedAt: iso,
-        releaseDate: iso,
+        releaseDate: '2021-03-02',
         author: {
           id: author.id,
           firstName: 'Lena',

@@ -29,6 +29,8 @@ export default async function globalSetup(): Promise<void> {
     initSQLString: [
       `CREATE USER '${user}'@'%' IDENTIFIED WITH mysql_native_password BY '${password}';`,
       `GRANT ALL ON *.* TO '${user}'@'%';`,
+      // Like the official Docker image, whatever TZ this process runs in.
+      `SET GLOBAL time_zone = '+00:00';`,
     ].join(' '),
   });
 

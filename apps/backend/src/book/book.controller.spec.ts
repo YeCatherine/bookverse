@@ -67,7 +67,7 @@ describe('BookController', () => {
         title: 'Updated Book',
         authorId: 1,
         pageCount: 200,
-        releaseDate: new Date(),
+        releaseDate: '2023-04-18',
       };
       expect(await controller.update(id, updateBookDto)).toEqual({
         id,
