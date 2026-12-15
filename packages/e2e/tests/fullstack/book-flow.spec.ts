@@ -10,6 +10,7 @@ test('a book can be created for an author, viewed, edited and deleted', async ({
   request,
 }) => {
   const author = await createAuthor(request, 'Marin', 'Ellery');
+  const otherAuthor = await createAuthor(request, 'Lena', 'Voss');
 
   await page.goto('/book/create');
   await page.getByLabel('Title:').fill('The Cedar Letters');
@@ -37,10 +38,18 @@ test('a book can be created for an author, viewed, edited and deleted', async ({
   await expect(page.getByLabel('Author:')).toHaveValue(String(author.id));
   await expect(page.getByLabel('Release Date:')).toHaveValue('2022-09-06');
   await page.getByLabel('Page Count:').fill('256');
+  // Changing the author through the real form must reach the database.
+  await page.getByLabel('Author:').selectOption({ label: 'Lena Voss' });
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page).toHaveURL(/\/book$/);
-  const edited = await getJson<{ pageCount: number }>(request, `/book/${id}`);
-  expect(edited.body.pageCount).toBe(256);
+  const edited = await getJson<{
+    pageCount: number;
+    author: { id: number };
+  }>(request, `/book/${id}`);
+  expect(edited.body).toMatchObject({
+    pageCount: 256,
+    author: { id: otherAuthor.id },
+  });
 
   await page.goto('/book');
   await page.locator(`a[href="/book/${id}/delete"]`).click();
