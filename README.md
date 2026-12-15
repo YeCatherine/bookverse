@@ -77,18 +77,20 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 
 ### Commands
 
-| Command              | Where           | What it does                                                                                                                                                                              |
-| -------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`        | root            | `lerna run dev`: Nest backend + Next frontend                                                                                                                                             |
-| `npm test`           | root            | `lerna run test`: backend unit tests (Jest)                                                                                                                                               |
-| `npm run eslint`     | root            | ESLint over the repository                                                                                                                                                                |
-| `npm run prettier`   | root            | Prettier check                                                                                                                                                                            |
-| `npm run build`      | `apps/backend`  | `nest build` to `apps/backend/dist`                                                                                                                                                       |
-| `npm run test:e2e`   | `apps/backend`  | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed          |
-| `npm run build`      | `apps/frontend` | `next build`                                                                                                                                                                              |
-| `npm run lint`       | `apps/frontend` | `next lint`                                                                                                                                                                               |
-| `npm run typecheck`  | `apps/frontend` | `tsc --noEmit`                                                                                                                                                                            |
-| `npm run e2e -w e2e` | root            | Playwright browser tests (`packages/e2e`); starts `next dev` on `FRONTEND_PORT` (default 5301) and mocks the API at `API_PORT` (default 5302). Run `npx playwright install chromium` once |
+| Command                        | Where           | What it does                                                                                                                                                                     |
+| ------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                  | root            | `lerna run dev`: Nest backend + Next frontend                                                                                                                                    |
+| `npm test`                     | root            | `lerna run test`: backend unit tests (Jest)                                                                                                                                      |
+| `npm run eslint`               | root            | ESLint over the repository                                                                                                                                                       |
+| `npm run prettier`             | root            | Prettier check                                                                                                                                                                   |
+| `npm run build`                | `apps/backend`  | `nest build` to `apps/backend/dist`                                                                                                                                              |
+| `npm run test:e2e`             | `apps/backend`  | backend e2e tests against a throw-away MySQL 8.0 on port `TEST_MYSQL_PORT` (default 5309); the server binary is downloaded once into the OS temp directory, Docker is not needed |
+| `npm run build`                | `apps/frontend` | `next build`                                                                                                                                                                     |
+| `npm run lint`                 | `apps/frontend` | `next lint`                                                                                                                                                                      |
+| `npm run typecheck`            | `apps/frontend` | `tsc --noEmit`                                                                                                                                                                   |
+| `npm run e2e:ui -w e2e`        | root            | Playwright UI tests (`packages/e2e/tests/ui`): `next dev` on `FRONTEND_PORT` (default 5301) with the API mocked at `API_PORT` (default 5302)                                     |
+| `npm run e2e:fullstack -w e2e` | root            | Playwright full-stack tests: real API on `API_PORT` backed by a throw-away MySQL on `TEST_MYSQL_PORT` (default 5309), plus `next dev`; the API port must be free                 |
+| `npm run e2e -w e2e`           | root            | both suites. Run `npx playwright install chromium` once                                                                                                                          |
 
 ### Environment variables (names only)
 
