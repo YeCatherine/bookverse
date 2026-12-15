@@ -121,6 +121,17 @@ A database created by the old `synchronize: true` setup adopts the
 migrations in place: the baseline migration only creates missing tables,
 so existing rows are kept.
 
+### API contract notes
+
+- `GET /author` and `GET /book` take `page` and `limit` query parameters
+  and answer `{ data, count, currentPage, totalPages }`. Since the global
+  `ValidationPipe` (`transform: true`) was added, `currentPage` is a JSON
+  number (`1`), not the string (`"1"`) it was before.
+- Books are created and updated with `authorId` (a number). An `author`
+  field is ignored, like any other unknown field.
+- Errors: unknown ids answer `404`, invalid input `400`, and deleting an
+  author who still has books `409`.
+
 ### Environment variables (names only)
 
 | File                       | Variables                                                                                                                                                                                                   |
