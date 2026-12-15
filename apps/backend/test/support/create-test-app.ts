@@ -16,6 +16,10 @@ export async function createTestApp(
   }).compile();
   const app = moduleFixture.createNestApplication();
   configureApp(app, readAppConfig(env));
-  await app.init();
+  // Listen on IPv4 loopback explicitly. Left unbound, supertest listens on
+  // port 0 of `::` and then calls 127.0.0.1:<port>; on macOS that port can
+  // still belong to another process bound to 127.0.0.1 only, which then
+  // answers the request (seen as a random 404).
+  await app.listen(0, '127.0.0.1');
   return app;
 }
