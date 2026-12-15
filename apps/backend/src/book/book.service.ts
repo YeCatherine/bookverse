@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DeepPartial, QueryFailedError, Repository } from 'typeorm';
 import { Book } from './entities/book.entity';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
@@ -13,8 +13,8 @@ export class BookService {
   ) {}
 
   async create(createBookDto: CreateBookDto): Promise<Book> {
-    const book = this.bookRepository.create(createBookDto);
-    return this.bookRepository.save(book);
+    const book = this.bookRepository.create(toBookFields(createBookDto));
+    return this.saveWithAuthorCheck(book);
   }
 
   async findAll(
@@ -43,23 +43,55 @@ export class BookService {
   }
 
   async findOne(id: number): Promise<Book | undefined> {
-    return this.bookRepository.findOne({ where: { id } });
+    return this.bookRepository.findOne({
+      where: { id },
+      relations: { author: true },
+    });
   }
 
   async update(id: number, updateBookDto: UpdateBookDto): Promise<Book> {
     const book = await this.bookRepository.preload({
       id: id,
-      ...updateBookDto,
+      ...toBookFields(updateBookDto),
     });
 
     if (!book) {
       throw new Error(`Book #${id} not found`);
     }
 
-    return this.bookRepository.save(book);
+    return this.saveWithAuthorCheck(book);
   }
 
   async remove(id: number): Promise<void> {
     await this.bookRepository.delete(id);
   }
+
+  /** Saves a book, reporting an unknown author as a client error. */
+  private async saveWithAuthorCheck(book: Book): Promise<Book> {
+    try {
+      return await this.bookRepository.save(book);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string })?.code ===
+          'ER_NO_REFERENCED_ROW_2'
+      ) {
+        throw new BadRequestException(
+          `Author #${book.author?.id} does not exist`,
+        );
+      }
+      throw error;
+    }
+  }
+}
+
+/**
+ * The API takes `authorId`, but the entity only knows the `author`
+ * relation; TypeORM silently drops unknown properties, so map it here.
+ */
+function toBookFields(dto: CreateBookDto | UpdateBookDto): DeepPartial<Book> {
+  const { authorId, ...fields } = dto;
+  return authorId === undefined
+    ? fields
+    : { ...fields, author: { id: authorId } };
 }

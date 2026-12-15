@@ -51,11 +51,13 @@ describe('BookService', () => {
         authorId: 1,
         releaseDate: new Date(), // Add the releaseDate property
       };
+      const { authorId, ...fields } = bookDto;
+      const expected = { ...fields, author: { id: authorId } };
       expect(await service.create(bookDto)).toEqual(
-        expect.objectContaining(bookDto),
+        expect.objectContaining(expected),
       );
-      expect(mockRepository.create).toHaveBeenCalledWith(bookDto);
-      expect(mockRepository.save).toHaveBeenCalledWith(bookDto);
+      expect(mockRepository.create).toHaveBeenCalledWith(expected);
+      expect(mockRepository.save).toHaveBeenCalledWith(expected);
     });
   });
 
@@ -74,7 +76,10 @@ describe('BookService', () => {
     it('should return a single book', async () => {
       const id = 1;
       await service.findOne(id);
-      expect(mockRepository.findOne).toHaveBeenCalledWith({ where: { id } });
+      expect(mockRepository.findOne).toHaveBeenCalledWith({
+        where: { id },
+        relations: { author: true },
+      });
     });
   });
 
@@ -87,13 +92,18 @@ describe('BookService', () => {
         pageCount: 200,
         releaseDate: new Date(),
       };
+      const { authorId, ...fields } = updateBookDto;
+      const expected = { id, ...fields, author: { id: authorId } };
       const updatedBook = await service.update(id, updateBookDto);
-      expect(updatedBook).toEqual(
-        expect.objectContaining({ id, ...updateBookDto }),
-      );
+      expect(updatedBook).toEqual(expect.objectContaining(expected));
+      expect(mockRepository.preload).toHaveBeenCalledWith(expected);
+    });
+
+    it('leaves the author untouched when authorId is omitted', async () => {
+      await service.update(1, { title: 'Only the title' });
       expect(mockRepository.preload).toHaveBeenCalledWith({
-        id,
-        ...updateBookDto,
+        id: 1,
+        title: 'Only the title',
       });
     });
 
