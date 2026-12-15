@@ -1,12 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { createTestApp } from './support/create-test-app';
+import { resetDatabase } from './support/reset-database';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication;
 
   beforeEach(async () => {
     app = await createTestApp();
+    await resetDatabase(app);
   });
 
   afterEach(async () => {

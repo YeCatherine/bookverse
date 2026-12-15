@@ -1,4 +1,5 @@
 import { IsString, IsInt, IsNotEmpty, IsDate } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBookDto {
@@ -8,14 +9,17 @@ export class CreateBookDto {
   readonly title: string;
 
   @ApiProperty({ example: '1', description: 'Id of Author' })
+  @Type(() => Number)
   @IsInt()
   readonly authorId: number;
 
   @ApiProperty({ example: '100', description: 'Amound of pages' })
+  @Type(() => Number)
   @IsInt()
   readonly pageCount: number;
 
   @ApiProperty({ example: '2023-01-01', description: 'The release date' })
+  @Type(() => Date)
   @IsDate()
   readonly releaseDate: Date;
 }
