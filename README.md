@@ -107,7 +107,8 @@ npm run migration:run      # apply pending migrations
 npm run migration:revert   # undo the last migration
 ```
 
-Load the fictional sample catalog (6 authors, 12 books) into your local
+Load the fictional sample catalog (6 authors, 12 books, 9 chapters of
+original sample text) into your local
 database. It is idempotent: authors and books are matched by name and
 title, so running it again creates nothing new and keeps other records.
 `seed:reset` empties every table first and is refused when
@@ -138,6 +139,14 @@ so existing rows are kept.
   `npm run e2e:fullstack:timezones -w e2e`, which repeat the suites with
   the API and the browser in `America/Los_Angeles` and
   `Pacific/Kiritimati`.
+- `GET /book/:id/chapters` lists a book's chapters in reading order
+  (`id`, `position`, `title`); `GET /book/:id/chapters/:position` returns
+  one with its `body` (paragraphs separated by a blank line) and the
+  `previous` / `next` chapter (`null` at either end). Chapters are
+  read-only through the API and are deleted with their book.
+- `GET /book/:id/cover.svg` draws the book's cover from its title and
+  author. It sends an `ETag`; repeat requests with `If-None-Match` get
+  `304` until the title or author changes.
 - Errors: unknown ids answer `404`, invalid input `400`, and deleting an
   author who still has books `409`.
 

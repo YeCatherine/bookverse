@@ -62,6 +62,7 @@ describe('Book timestamps (e2e)', () => {
       .query(
         `SELECT TABLE_NAME, EXTRA FROM information_schema.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'updatedAt'
+           AND TABLE_NAME IN ('author', 'book')
          ORDER BY TABLE_NAME`,
       );
     expect(rows).toEqual([

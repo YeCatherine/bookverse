@@ -3,11 +3,13 @@ import {
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
+  OneToMany,
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
 
 import { Author } from '../../author/entities/author.entity';
+import { Chapter } from '../../chapter/entities/chapter.entity';
 
 @Entity()
 export class Book {
@@ -19,6 +21,9 @@ export class Book {
 
   @ManyToOne(() => Author, (author) => author.books)
   author: Author;
+
+  @OneToMany(() => Chapter, (chapter) => chapter.book)
+  chapters: Chapter[];
 
   @Column()
   pageCount: number;

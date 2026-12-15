@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { AuthorModule } from './author/author.module';
 import { BookModule } from './book/book.module';
+import { ChapterModule } from './chapter/chapter.module';
 import { dataSourceOptions } from './database/data-source-options';
 
 @Module({
@@ -20,6 +21,7 @@ import { dataSourceOptions } from './database/data-source-options';
     }),
     AuthorModule,
     BookModule,
+    ChapterModule,
   ],
   controllers: [AppController],
   providers: [AppService],

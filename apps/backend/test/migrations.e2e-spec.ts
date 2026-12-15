@@ -5,6 +5,7 @@ import {
 } from '../src/database/data-source-options';
 import { BaselineSchema1706566648000 } from '../src/database/migrations/1706566648000-BaselineSchema';
 import { BookUpdatedAtOnUpdate1797361533000 } from '../src/database/migrations/1797361533000-BookUpdatedAtOnUpdate';
+import { BookReleaseDateAsDate1797373930000 } from '../src/database/migrations/1797373930000-BookReleaseDateAsDate';
 
 /**
  * Proves the migrations own the schema: they rebuild exactly what
@@ -133,12 +134,15 @@ describe('Schema migrations (e2e)', () => {
     expect(pending).toContain(
       'ALTER TABLE `book` CHANGE `updatedAt` `updatedAt` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)',
     );
-    // Everything else the entities want differs only in book.releaseDate.
-    expect(
-      pending
-        .filter((q) => !q.includes('`updatedAt`'))
-        .every((q) => q.includes('`releaseDate`')),
-    ).toBe(true);
+    // Everything else the entities want is book.releaseDate (migration 3)
+    // or the chapter table (migration 4).
+    const unexplained = pending.filter(
+      (q) =>
+        !q.includes('`updatedAt` `updatedAt`') &&
+        !q.includes('`releaseDate`') &&
+        !q.includes('`chapter`'),
+    );
+    expect(unexplained).toEqual([]);
   });
 
   it('turns releaseDate into a DATE that keeps each stored calendar day, and back', async () => {
@@ -153,7 +157,13 @@ describe('Schema migrations (e2e)', () => {
     const kept = await otherColumns(ds);
     await ds.destroy();
 
-    const upgraded = await freshDatabaseWithoutReset('bv_release_date');
+    const upgraded = await freshDatabaseWithoutReset('bv_release_date', {
+      migrations: [
+        BaselineSchema1706566648000,
+        BookUpdatedAtOnUpdate1797361533000,
+        BookReleaseDateAsDate1797373930000,
+      ],
+    });
     await upgraded.runMigrations();
     expect(await columnType(upgraded, 'releaseDate')).toBe('date');
     expect(await releaseDates(upgraded)).toEqual([
@@ -201,7 +211,11 @@ describe('Schema migrations (e2e)', () => {
     }
     expect(await showCreate(ds)).toEqual({});
     await ds.runMigrations();
-    expect(Object.keys(await showCreate(ds))).toEqual(['author', 'book']);
+    expect(Object.keys(await showCreate(ds))).toEqual([
+      'author',
+      'book',
+      'chapter',
+    ]);
   });
 
   it('adopts a database that synchronize created before migrations', async () => {
@@ -231,11 +245,15 @@ describe('Schema migrations (e2e)', () => {
     expect(await pendingSchemaChanges(upgraded)).toEqual([]);
   });
 
-  async function freshDatabaseWithoutReset(name: string) {
+  async function freshDatabaseWithoutReset(
+    name: string,
+    overrides: Partial<DataSourceOptions> = {},
+  ) {
     const ds = await new DataSource({
       ...dataSourceOptions(),
       database: name,
       migrationsRun: false,
+      ...overrides,
     } as DataSourceOptions).initialize();
     opened.push(ds);
     return ds;

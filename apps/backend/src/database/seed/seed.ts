@@ -2,20 +2,25 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Author } from '../../author/entities/author.entity';
 import { Book } from '../../book/entities/book.entity';
 import { truncateAllTables } from '../truncate';
+import { Chapter } from '../../chapter/entities/chapter.entity';
 import { SeedAuthor, seedAuthors, seedBooks } from './catalog';
+import { seedChapters } from './chapters';
 
 export interface SeedResult {
   authorsCreated: number;
   booksCreated: number;
   booksUpdated: number;
+  chaptersCreated: number;
+  chaptersUpdated: number;
 }
 
 /**
  * Loads the fictional sample catalog.
  *
  * Idempotent: authors are matched by name and books by title and author,
- * so re-running creates nothing new, keeps ids, puts edited sample books
- * back to their sample values and leaves every other record alone.
+ * and chapters by book and position, so re-running creates nothing new,
+ * keeps ids, puts edited sample books and chapters back to their sample
+ * values and leaves every other record alone.
  * `reset` empties all tables first; it is refused when NODE_ENV is
  * "production".
  */
@@ -37,6 +42,8 @@ export async function seedCatalog(
       authorsCreated: 0,
       booksCreated: 0,
       booksUpdated: 0,
+      chaptersCreated: 0,
+      chaptersUpdated: 0,
     };
     const authors = new Map<SeedAuthor, Author>();
     for (const seed of seedAuthors) {
@@ -48,13 +55,15 @@ export async function seedCatalog(
       const book = await manager.findOne(Book, {
         where: { title: seed.title, author: { id: author.id } },
       });
+      let bookId = book?.id;
       if (!book) {
-        await manager.insert(Book, {
+        const { identifiers } = await manager.insert(Book, {
           title: seed.title,
           pageCount: seed.pageCount,
           releaseDate: seed.releaseDate,
           author: { id: author.id },
         });
+        bookId = identifiers[0].id;
         result.booksCreated++;
       } else if (
         book.pageCount !== seed.pageCount ||
@@ -66,6 +75,7 @@ export async function seedCatalog(
         });
         result.booksUpdated++;
       }
+      await seedBookChapters(manager, bookId, seed.title, result);
     }
     return result;
   });
@@ -88,4 +98,31 @@ async function findOrCreateAuthor(
     lastName: seed.lastName,
   });
   return manager.save(Author, author);
+}
+
+/** Adds missing sample chapters and restores edited ones, by position. */
+async function seedBookChapters(
+  manager: EntityManager,
+  bookId: number,
+  title: string,
+  result: SeedResult,
+) {
+  const chapters = seedChapters[title] ?? [];
+  for (const [index, seed] of chapters.entries()) {
+    const position = index + 1;
+    const existing = await manager.findOne(Chapter, {
+      where: { book: { id: bookId }, position },
+    });
+    if (!existing) {
+      await manager.insert(Chapter, {
+        ...seed,
+        position,
+        book: { id: bookId },
+      });
+      result.chaptersCreated++;
+    } else if (existing.title !== seed.title || existing.body !== seed.body) {
+      await manager.update(Chapter, existing.id, seed);
+      result.chaptersUpdated++;
+    }
+  }
 }

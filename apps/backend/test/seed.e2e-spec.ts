@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
 import { dataSourceOptions } from '../src/database/data-source-options';
 import { seedAuthors, seedBooks } from '../src/database/seed/catalog';
+import { seedChapters } from '../src/database/seed/chapters';
 import { seedCatalog } from '../src/database/seed/seed';
 import { resetDatabaseOf } from './support/reset-database';
 
@@ -25,6 +26,11 @@ describe('Sample catalog seed (e2e)', () => {
               a.firstName, a.lastName
        FROM book b LEFT JOIN author a ON a.id = b.authorId ORDER BY b.title`,
     );
+  const totalChapters = Object.values(seedChapters).reduce(
+    (n, chapters) => n + chapters.length,
+    0,
+  );
+
   const count = async (table: string) =>
     Number((await ds.query(`SELECT COUNT(*) AS n FROM \`${table}\``))[0].n);
 
@@ -35,7 +41,21 @@ describe('Sample catalog seed (e2e)', () => {
       authorsCreated: seedAuthors.length,
       booksCreated: seedBooks.length,
       booksUpdated: 0,
+      chaptersCreated: totalChapters,
+      chaptersUpdated: 0,
     });
+    expect(
+      await ds.query(
+        `SELECT b.title AS book, c.position, c.title FROM chapter c
+         JOIN book b ON b.id = c.bookId ORDER BY b.title, c.position`,
+      ),
+    ).toEqual(
+      Object.entries(seedChapters)
+        .sort(([x], [y]) => (x < y ? -1 : 1))
+        .flatMap(([book, chapters]) =>
+          chapters.map((c, i) => ({ book, position: i + 1, title: c.title })),
+        ),
+    );
     expect(await count('author')).toBe(seedAuthors.length);
     expect(await snapshot()).toEqual(
       [...seedBooks]
@@ -58,6 +78,8 @@ describe('Sample catalog seed (e2e)', () => {
       authorsCreated: 0,
       booksCreated: 0,
       booksUpdated: 0,
+      chaptersCreated: 0,
+      chaptersUpdated: 0,
     });
     expect(await ds.query('SELECT id, title FROM book ORDER BY id')).toEqual(
       ids,
@@ -85,6 +107,26 @@ describe('Sample catalog seed (e2e)', () => {
     expect(pageCount).toBe(312);
   });
 
+  it('restores an edited sample chapter and keeps chapter ids', async () => {
+    await seedCatalog(ds);
+    const ids = await ds.query('SELECT id FROM chapter ORDER BY id');
+    await ds.query("UPDATE chapter SET body = 'edited' WHERE position = 1");
+    expect(await seedCatalog(ds)).toMatchObject({
+      chaptersCreated: 0,
+      chaptersUpdated: Object.keys(seedChapters).length,
+    });
+    expect(await ds.query('SELECT id FROM chapter ORDER BY id')).toEqual(ids);
+    expect(
+      Number(
+        (
+          await ds.query(
+            "SELECT COUNT(*) AS n FROM chapter WHERE body = 'edited'",
+          )
+        )[0].n,
+      ),
+    ).toBe(0);
+  });
+
   it('reset empties every table before seeding', async () => {
     await ds.query(
       "INSERT INTO author (firstName, lastName) VALUES ('Local', 'Writer')",
@@ -92,5 +134,6 @@ describe('Sample catalog seed (e2e)', () => {
     await seedCatalog(ds, { reset: true });
     expect(await count('author')).toBe(seedAuthors.length);
     expect(await count('book')).toBe(seedBooks.length);
+    expect(await count('chapter')).toBe(totalChapters);
   });
 });
