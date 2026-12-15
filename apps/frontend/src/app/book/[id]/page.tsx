@@ -27,6 +27,9 @@ const BookContentItemPage = ({ params }: { params: { id: string } }) => {
     <div>
       <h1>Book</h1>
       <h2>title : {contentItem?.title}</h2>
+      {/* A calendar day from the API, shown as is: converting it to a Date
+          would move it to the previous day for readers west of UTC. */}
+      {contentItem && <p>Release date: {contentItem.releaseDate}</p>}
       {contentItem?.createdAt}
       {contentItem?.updatedAt}
     </div>

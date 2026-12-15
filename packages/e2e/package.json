@@ -9,7 +9,8 @@
     "e2e:fullstack": "playwright test --config playwright.fullstack.config.ts",
     "typecheck": "tsc --noEmit",
     "e2e:fullstack:prod": "E2E_FRONTEND=production playwright test --config playwright.fullstack.config.ts",
-    "e2e:ui:prod": "E2E_FRONTEND=production playwright test"
+    "e2e:ui:prod": "E2E_FRONTEND=production playwright test",
+    "e2e:fullstack:timezones": "E2E_TIMEZONE=America/Los_Angeles playwright test --config playwright.fullstack.config.ts && E2E_TIMEZONE=Pacific/Kiritimati playwright test --config playwright.fullstack.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1"

@@ -11,6 +11,12 @@ export const FRONTEND_URL = `http://localhost:${FRONTEND_PORT}`;
 export const API_BASE_URL = `http://localhost:${API_PORT}`;
 
 /**
+ * E2E_TIMEZONE (an IANA name) runs the browser and the API process in
+ * that time zone, to prove dates do not move between zones.
+ */
+export const E2E_TIMEZONE = process.env.E2E_TIMEZONE;
+
+/**
  * E2E_FRONTEND=production runs `next build` + `next start` instead of
  * `next dev`, so the suites can check the bundle users actually get.
  * NEXT_PUBLIC_API_BASE_URL is inlined at build time, so it is passed to

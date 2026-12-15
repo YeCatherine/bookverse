@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import {
+  E2E_TIMEZONE,
   API_BASE_URL,
   API_PORT,
   FRONTEND_URL,
@@ -20,6 +21,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
+    timezoneId: E2E_TIMEZONE,
     baseURL: FRONTEND_URL,
     trace: 'retain-on-failure',
   },
@@ -33,6 +35,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         CORS_ORIGIN: FRONTEND_URL,
         TEST_MYSQL_PORT: String(TEST_MYSQL_PORT),
+        ...(E2E_TIMEZONE ? { TZ: E2E_TIMEZONE } : {}),
       },
       // Never reuse: the suite deletes every record it can see, so it must
       // only ever talk to the API it started on the fixture database.

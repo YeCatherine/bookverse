@@ -18,5 +18,6 @@ export type Book = {
   pageCount: number;
   createdAt: string;
   updatedAt: string;
+  /** Calendar day, "YYYY-MM-DD". */
   releaseDate: string;
 };

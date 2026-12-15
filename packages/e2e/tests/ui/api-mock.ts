@@ -42,7 +42,7 @@ export const books: Book[] = [
     id: 1,
     title: 'The Quiet Grove',
     pageCount: 312,
-    releaseDate: '2023-04-18T00:00:00.000Z',
+    releaseDate: '2023-04-18',
     createdAt: '2024-01-04T03:04:05.000Z',
     updatedAt: '2024-01-04T03:04:05.000Z',
     author: authors[0],

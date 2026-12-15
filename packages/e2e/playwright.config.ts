@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { FRONTEND_URL, frontendServer } from './env';
+import { E2E_TIMEZONE, FRONTEND_URL, frontendServer } from './env';
 
 /** UI suite: the frontend against a fixture-backed mock of the REST API. */
 export default defineConfig({
@@ -9,6 +9,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
+    timezoneId: E2E_TIMEZONE,
     baseURL: FRONTEND_URL,
     trace: 'retain-on-failure',
   },
