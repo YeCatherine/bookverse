@@ -49,7 +49,7 @@ describe('BookController', () => {
   describe('findOne()', () => {
     it('should get a single book', async () => {
       const id = 1;
-      expect(await controller.findOne(id.toString())).toEqual({
+      expect(await controller.findOne(id)).toEqual({
         id,
         title: 'Test Book',
         pageCount: 100,
@@ -69,7 +69,7 @@ describe('BookController', () => {
         pageCount: 200,
         releaseDate: new Date(),
       };
-      expect(await controller.update(id.toString(), updateBookDto)).toEqual({
+      expect(await controller.update(id, updateBookDto)).toEqual({
         id,
         ...updateBookDto,
       });
@@ -80,7 +80,7 @@ describe('BookController', () => {
   describe('remove()', () => {
     it('should delete a book', async () => {
       const id = 1;
-      expect(await controller.remove(id.toString())).toEqual({ id });
+      expect(await controller.remove(id)).toEqual({ id });
       expect(mockBookService.remove).toHaveBeenCalledWith(id);
     });
   });

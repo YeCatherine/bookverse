@@ -50,26 +50,26 @@ describe('AuthorController', () => {
 
   describe('findOne()', () => {
     it('should retrieve a single author by ID', async () => {
-      const id = '1';
+      const id = 1;
       await controller.findOne(id);
-      expect(service.findOne).toHaveBeenCalledWith(+id);
+      expect(service.findOne).toHaveBeenCalledWith(id);
     });
   });
 
   describe('update()', () => {
     it('should update an author', async () => {
       const dto = { firstName: 'Jane', lastName: 'Doe' };
-      const id = '1';
+      const id = 1;
       await controller.update(id, dto);
-      expect(service.update).toHaveBeenCalledWith(+id, dto);
+      expect(service.update).toHaveBeenCalledWith(id, dto);
     });
   });
 
   describe('remove()', () => {
     it('should remove an author', async () => {
-      const id = '1';
+      const id = 1;
       await controller.remove(id);
-      expect(service.remove).toHaveBeenCalledWith(+id);
+      expect(service.remove).toHaveBeenCalledWith(id);
     });
   });
 });

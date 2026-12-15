@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BookService } from './book.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -22,7 +23,7 @@ describe('BookService', () => {
       preload: jest
         .fn()
         .mockImplementation((update) => Promise.resolve(update)),
-      delete: jest.fn().mockImplementation(() => Promise.resolve()),
+      delete: jest.fn().mockResolvedValue({ affected: 1 }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -126,6 +127,20 @@ describe('BookService', () => {
       const id = 1;
       await service.remove(id);
       expect(mockRepository.delete).toHaveBeenCalledWith(id);
+    });
+
+    it('should report a missing book as not found', async () => {
+      mockRepository.delete.mockResolvedValueOnce({ affected: 0 });
+      await expect(service.remove(1)).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('findOne() for a missing book', () => {
+    it('should throw NotFoundException', async () => {
+      mockRepository.findOne.mockResolvedValueOnce(null);
+      await expect(service.findOne(1)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 });

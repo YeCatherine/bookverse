@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, QueryFailedError, Repository } from 'typeorm';
 import { Book } from './entities/book.entity';
@@ -42,11 +46,15 @@ export class BookService {
     return { data, count, currentPage: page, totalPages };
   }
 
-  async findOne(id: number): Promise<Book | undefined> {
-    return this.bookRepository.findOne({
+  async findOne(id: number): Promise<Book> {
+    const book = await this.bookRepository.findOne({
       where: { id },
       relations: { author: true },
     });
+    if (!book) {
+      throw new NotFoundException(`Book #${id} not found`);
+    }
+    return book;
   }
 
   async update(id: number, updateBookDto: UpdateBookDto): Promise<Book> {
@@ -56,14 +64,17 @@ export class BookService {
     });
 
     if (!book) {
-      throw new Error(`Book #${id} not found`);
+      throw new NotFoundException(`Book #${id} not found`);
     }
 
     return this.saveWithAuthorCheck(book);
   }
 
   async remove(id: number): Promise<void> {
-    await this.bookRepository.delete(id);
+    const { affected } = await this.bookRepository.delete(id);
+    if (!affected) {
+      throw new NotFoundException(`Book #${id} not found`);
+    }
   }
 
   /** Saves a book, reporting an unknown author as a client error. */
