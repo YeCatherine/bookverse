@@ -26,6 +26,15 @@ export const E2E_TIMEZONE = process.env.E2E_TIMEZONE;
 export const FRONTEND_MODE =
   process.env.E2E_FRONTEND === 'production' ? 'production' : 'dev';
 
+/**
+ * E2E_REUSE_FRONTEND=true lets a dev-mode run reuse a Next.js dev server
+ * already listening on FRONTEND_PORT. Without it an occupied port fails the
+ * run at once, so the suites never silently test another checkout's server
+ * or an unrelated app. It must have been started with the same
+ * NEXT_PUBLIC_API_BASE_URL. Production runs never reuse.
+ */
+export const REUSE_FRONTEND = process.env.E2E_REUSE_FRONTEND === 'true';
+
 /** Next.js server pointed at API_BASE_URL. */
 export const frontendServer: {
   command: string;
@@ -52,6 +61,6 @@ export const frontendServer: {
         cwd: '../../apps/frontend',
         url: FRONTEND_URL,
         env: { NEXT_PUBLIC_API_BASE_URL: API_BASE_URL },
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: REUSE_FRONTEND,
         timeout: 120_000,
       };
