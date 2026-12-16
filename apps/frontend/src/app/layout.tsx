@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import '@forma/ui/tokens.css';
+import '@forma/ui/styles.css';
 import './globals.css';
+import { FormaProvider } from '@forma/ui';
 import Nav from '@/components/Nav';
-
-const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Create Next App',
@@ -16,10 +16,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <Nav />
-        <div>{children}</div>
+    // The brand attribute on <html> themes the page background too; the
+    // provider gives Forma components (dialogs, toasts) the same brand.
+    <html lang="en" data-forma-brand="bookverse">
+      <body>
+        <FormaProvider brand="bookverse" className="min-h-screen">
+          <Nav />
+          <div>{children}</div>
+        </FormaProvider>
       </body>
     </html>
   );
