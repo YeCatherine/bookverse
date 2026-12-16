@@ -20,6 +20,8 @@ export type Book = {
   updatedAt: string;
   /** Calendar day, "YYYY-MM-DD". */
   releaseDate: string;
+  /** The rights allow downloads for offline reading. */
+  offlineAllowed?: boolean;
 };
 
 /** A chapter as listed under its book (no text). */

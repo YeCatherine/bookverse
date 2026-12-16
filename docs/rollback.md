@@ -28,18 +28,27 @@ independent processes; roll back the frontend first if only it changed.
 5. Check: `GET /` answers, `GET /book?page=1&limit=1` lists books, and
    signing in still works.
 
-| Migration                           | What `down()` does                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------ |
-| BaselineSchema                      | drops author/book only if empty                                                      |
-| BookUpdatedAtOnUpdate               | `updatedAt` stops updating on change (no data lost)                                  |
-| BookReleaseDateAsDate               | back to `datetime` at 00:00 of the same day (no data lost)                           |
-| CreateChapter                       | drops `chapter` only if empty                                                        |
-| CreateAccountsAndLibrary            | refuses while accounts or lists hold rows                                            |
-| AddReadingListShelves               | drops the `kind` column: lists stay, but which of them are the three shelves is lost |
-| CreateReadingProgressAndAnnotations | refuses while progress or notes hold rows                                            |
+| Migration                           | What `down()` does                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| BaselineSchema                      | drops author/book only if empty                                                        |
+| BookUpdatedAtOnUpdate               | `updatedAt` stops updating on change (no data lost)                                    |
+| BookReleaseDateAsDate               | back to `datetime` at 00:00 of the same day (no data lost)                             |
+| CreateChapter                       | drops `chapter` only if empty                                                          |
+| CreateAccountsAndLibrary            | refuses while accounts or lists hold rows                                              |
+| AddReadingListShelves               | drops the `kind` column: lists stay, but which of them are the three shelves is lost   |
+| CreateReadingProgressAndAnnotations | refuses while progress or notes hold rows                                              |
+| AddBookOfflineAllowed               | drops the `offlineAllowed` column: books stay, which of them may be downloaded is lost |
 
 ## Sessions and roles
 
 Rolling back past the editor role (no migration: `role` was added with
 accounts) leaves roles in the table; older code ignores them. To sign
 everyone out, delete the rows of `session`.
+
+## Offline downloads and the service worker
+
+Readers' downloaded copies live in their browsers, not on the server.
+Rolling the web app back to a build without `public/sw.js` leaves the
+installed worker in place until the browser checks for an update; to
+retire it, ship a `sw.js` that unregisters itself (and deletes
+`bookverse-shell-v1`) instead of deleting the file.

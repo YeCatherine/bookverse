@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './tailwind-base.css';
 import '@forma/ui/tokens.css';
 import '@forma/ui/styles.css';
@@ -9,6 +9,7 @@ import { API_BASE_URL } from '@/lib/api';
 import { SITE_URL } from '@/lib/server-api';
 import Nav from '@/components/Nav';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { ServiceWorker } from '@/components/offline/ServiceWorker';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -16,7 +17,11 @@ export const metadata: Metadata = {
   description:
     'Discover books, follow their authors and keep your own reading lists.',
   applicationName: 'BookVerse',
+  appleWebApp: { capable: true, title: 'BookVerse', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
 };
+
+export const viewport: Viewport = { themeColor: '#741529' };
 
 export default function RootLayout({
   children,
@@ -36,6 +41,7 @@ export default function RootLayout({
             <a href="#main" className="skip-link">
               Skip to content
             </a>
+            <ServiceWorker />
             <Nav />
             <main id="main" tabIndex={-1} className="focus:outline-none">
               {children}

@@ -400,6 +400,19 @@ under the toolbar before the next paint. The browser's own scroll
 anchoring is off inside the reader so the two do not fight. Paragraphs
 carry stable ids (`p1`, `p2`, …).
 
+### Offline reading (installable app)
+
+The production build (`next build && next start`) installs as an app
+(manifest, icons, service worker). On a book whose rights allow it
+(`offlineAllowed`, set by editors; the sample catalogue allows its first
+three titles), "Download for offline reading" keeps the whole book in this
+browser. `/downloads` lists downloaded books with their size and the space
+used, reads them without a connection (`/downloads/read`), and removes
+them. Without a connection, other pages lead to Downloads. Tests:
+`E2E_FRONTEND=production npx playwright test --config playwright.fullstack.config.ts offline`
+in `packages/e2e` (installability, offline restart in a relaunched
+browser profile, a full device, removal).
+
 ### Environment variables (names only)
 
 | File                       | Variables                                                                                                                                                                                                                            |

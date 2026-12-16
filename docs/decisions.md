@@ -62,3 +62,17 @@ Every suite that needs MySQL starts a throw-away MySQL 8.0
 (mysql-memory-server) on its own port, so no Docker, no shared database
 and no production data. `seed:reset` refuses anything but a loopback,
 allow-listed database.
+
+## 10. Offline reading: downloads for permitted titles only
+
+Each book has `offlineAllowed` (off unless an editor allows it, because
+the rights holder must agree). `GET /book/:id/download` returns the whole
+book only for those titles (403 otherwise). The browser keeps each copy as
+one JSON entry in Cache Storage, checks free space first
+(`navigator.storage.estimate`, leaving 5 MB spare), cleans up a write that
+hits the quota, and asks for persistent storage. A service worker
+(production builds only) keeps the Downloads page and the offline reader
+and sends other pages to Downloads when there is no connection. Requests to
+the API skip the worker through a static route: routed through its fetch
+handler, Chromium dropped the reader's keepalive "save my place" request.
+Downloads are per browser and not tied to the account.

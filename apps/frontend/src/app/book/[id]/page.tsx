@@ -7,6 +7,7 @@ import { BookCover } from '@/components/BookCover';
 import { ShareLink } from '@/components/ShareLink';
 import { AddToList } from '@/components/library/AddToList';
 import { ChapterList } from '@/components/ui/ChapterList';
+import { OfflineDownload } from '@/components/offline/OfflineDownload';
 import { API_BASE_URL } from '@/lib/api';
 import { authorName, getBook, SITE_URL } from '@/lib/server-api';
 import type { Book } from '@/types/ContentItems';
@@ -112,6 +113,11 @@ export default async function BookPage({ params }: Params) {
           <AddToList bookId={book.id} title={book.title} />
           <ContinueReading bookId={book.id} />
           <ChapterList bookId={book.id} />
+          <OfflineDownload
+            bookId={book.id}
+            title={book.title}
+            offlineAllowed={book.offlineAllowed === true}
+          />
         </div>
       </div>
     </article>
