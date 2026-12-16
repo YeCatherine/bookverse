@@ -35,7 +35,15 @@ const accountLinkClass =
 const AccountNav = ({ pathname }: { pathname: string }) => {
   const { status, account, signOut } = useAccount();
   const router = useRouter();
-  if (status === 'loading') return null;
+  // Hold the place of "Sign in" while the session is checked, so the header
+  // (which wraps to two rows on phones) does not grow and push the page.
+  if (status === 'loading') {
+    return (
+      <span aria-hidden="true" className={`${accountLinkClass} invisible`}>
+        Sign in
+      </span>
+    );
+  }
   if (status === 'signed-out') {
     return (
       <Link
