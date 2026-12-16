@@ -17,19 +17,28 @@ export function isNotFound(error: unknown): boolean {
 }
 
 /**
- * Human-readable text for a failed request: the NestJS `message` (one
- * string or a list of validation messages), else the transport error.
+ * The message the API itself sent with a failed request: the NestJS
+ * `message` (one string, or validation messages joined). Undefined when the
+ * request failed without one (network failure, proxy error page, ...).
+ */
+export function apiResponseMessage(error: unknown): string | undefined {
+  if (!axios.isAxiosError(error)) {
+    return undefined;
+  }
+  const message = (error.response?.data as { message?: unknown })?.message;
+  if (Array.isArray(message)) {
+    return message.join('. ');
+  }
+  return typeof message === 'string' ? message : undefined;
+}
+
+/**
+ * Human-readable text for a failed request: the API's message, else the
+ * transport error (e.g. axios's "Network Error").
  */
 export function apiErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const message = (error.response?.data as { message?: unknown })?.message;
-    if (Array.isArray(message)) {
-      return message.join('. ');
-    }
-    if (typeof message === 'string') {
-      return message;
-    }
-    return error.message;
-  }
-  return error instanceof Error ? error.message : String(error);
+  return (
+    apiResponseMessage(error) ??
+    (error instanceof Error ? error.message : String(error))
+  );
 }

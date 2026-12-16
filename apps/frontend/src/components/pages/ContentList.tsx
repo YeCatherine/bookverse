@@ -1,7 +1,8 @@
 'use client';
 import React, { FC, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, apiResponseMessage } from '@/lib/api';
 import Link from 'next/link';
+import { RequestError } from '@/components/ui/RequestError';
 
 /**
  * Capitalizes the first letter of the given string.
@@ -50,8 +51,16 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
         );
         setContentItems(result.data.data);
         setTotalPages(result.data.totalPages);
-      } catch (err: any) {
-        setError(err.message);
+        setError(null);
+      } catch (err: unknown) {
+        // Only the API's own message is worth showing; transport text such
+        // as "Network Error" means nothing to a reader.
+        const reason = apiResponseMessage(err);
+        setError(
+          reason
+            ? `Could not load the ${entity} list: ${reason}`
+            : `Could not load the ${entity} list. Please try again later.`,
+        );
       }
     };
 
@@ -70,19 +79,23 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
   return (
     <div className="max-w-4xl mx-auto p-4">
       <ContentListTopBar entity={entity} />
-      {error && (
-        <p className="text-red-500">Error loading content items: {error}</p>
+      {error ? (
+        // An outage is not an empty list, so the list is not shown.
+        <RequestError message={error} />
+      ) : (
+        <>
+          <ContentListItems
+            entity={entity}
+            contentItems={contentItems}
+            contentItemTitle={contentItemTitle}
+          />
+          <Paginator
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        </>
       )}
-      <ContentListItems
-        entity={entity}
-        contentItems={contentItems}
-        contentItemTitle={contentItemTitle}
-      />
-      <Paginator
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-      />
     </div>
   );
 };
