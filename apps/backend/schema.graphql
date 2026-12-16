@@ -42,6 +42,19 @@ type BookEdge {
   node: Book!
 }
 
+input BookFilter {
+  authorId: Int
+
+  """Words found in the title or the author’s name (any case or accent)."""
+  query: String
+
+  """Earliest release year, inclusive."""
+  releasedFrom: Int
+
+  """Latest release year, inclusive."""
+  releasedTo: Int
+}
+
 type PageInfo {
   endCursor: String
   hasNextPage: Boolean!
@@ -54,6 +67,8 @@ type Query {
   authors(after: String, first: Int! = 10): AuthorConnection!
   book(id: Int!): Book
 
-  """Books ordered by id, a page at a time."""
-  books(after: String, first: Int! = 10): BookConnection!
+  """
+  Books ordered by id, a page at a time; `filter` narrows them and `totalCount` counts the matches.
+  """
+  books(after: String, filter: BookFilter, first: Int! = 10): BookConnection!
 }
