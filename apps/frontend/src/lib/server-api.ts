@@ -180,22 +180,49 @@ export async function getAuthorOptions(): Promise<AuthorOption[]> {
 
 export type AuthorProfile = AuthorOption & {
   books: { id: number; title: string; releaseDate: string }[];
+  /** All of the author's books, which may be more than `books` holds. */
+  bookCount: number;
 };
 
-const AUTHOR_PROFILE_QUERY = `query AuthorProfile($id: Int!) {
-  author(id: $id) { id firstName lastName books { id title releaseDate } }
+/** The most books an author profile lists (the API's largest page). */
+export const AUTHOR_PROFILE_BOOKS = 100;
+
+const AUTHOR_PROFILE_QUERY = `query AuthorProfile($id: Int!, $first: Int!) {
+  author(id: $id) {
+    id firstName lastName
+    books(first: $first) { totalCount edges { node { id title releaseDate } } }
+  }
 }`;
+
+type AuthorProfileData = {
+  author:
+    | (AuthorOption & {
+        books: {
+          totalCount: number;
+          edges: { node: AuthorProfile['books'][number] }[];
+        };
+      })
+    | null;
+};
 
 /** An author with their books, or null when there is no such author. */
 export const getAuthorProfile = cache(
   async (id: string): Promise<AuthorProfile | null> => {
     if (!/^[1-9]\d{0,9}$/.test(id)) return null;
-    const { data } = await graphql<{ author: AuthorProfile | null }>(
+    const { data } = await graphql<AuthorProfileData>(
       'AuthorProfile',
       AUTHOR_PROFILE_QUERY,
-      { id: Number(id) },
+      { id: Number(id), first: AUTHOR_PROFILE_BOOKS },
       'this author',
     );
-    return data?.author ?? null;
+    const author = data?.author;
+    if (!author) return null;
+    return {
+      id: author.id,
+      firstName: author.firstName,
+      lastName: author.lastName,
+      books: author.books.edges.map(({ node }) => node),
+      bookCount: author.books.totalCount,
+    };
   },
 );

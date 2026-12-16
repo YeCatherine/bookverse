@@ -61,7 +61,9 @@ export class BookConnection {
   @Field(() => PageInfo)
   pageInfo: PageInfo;
 
-  @Field(() => Int, { description: 'Books in the whole catalog.' })
+  @Field(() => Int, {
+    description: 'Books in the list being paged, on every page.',
+  })
   totalCount: number;
 }
 

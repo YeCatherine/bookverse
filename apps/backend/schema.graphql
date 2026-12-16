@@ -1,6 +1,8 @@
 type Author {
-  """Ordered by id."""
-  books: [Book!]!
+  """
+  The author's books ordered by id, a page at a time; `totalCount` counts all of them.
+  """
+  books(after: String, first: Int! = 10): BookConnection!
   firstName: String!
   id: Int!
   lastName: String!
@@ -33,7 +35,7 @@ type BookConnection {
   edges: [BookEdge!]!
   pageInfo: PageInfo!
 
-  """Books in the whole catalog."""
+  """Books in the list being paged, on every page."""
   totalCount: Int!
 }
 

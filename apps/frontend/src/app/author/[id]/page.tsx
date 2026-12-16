@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!author) return { title: 'Author not found' };
   const name = `${author.firstName} ${author.lastName}`;
   const path = `/author/${author.id}`;
-  const description = `${name}: ${count(author.books.length)} on BookVerse.`;
+  const description = `${name}: ${count(author.bookCount)} on BookVerse.`;
   return {
     title: name,
     description,
@@ -67,7 +67,7 @@ export default async function AuthorPage({ params }: Params) {
         Author
       </p>
       <h1 className="mt-2 font-heading text-4xl text-forma-text">{name}</h1>
-      <p className="mt-2 text-forma-muted">{count(books.length)}</p>
+      <p className="mt-2 text-forma-muted">{count(author.bookCount)}</p>
       <p className="mt-2 flex flex-wrap gap-x-6">
         {books.length > 0 && (
           <Link
@@ -94,27 +94,40 @@ export default async function AuthorPage({ params }: Params) {
             </Link>
           </p>
         ) : (
-          <ul className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-            {books.map((book, index) => (
-              <li key={book.id}>
-                <Link href={`/book/${book.id}`} className="group block">
-                  <BookCover
-                    id={book.id}
-                    title={book.title}
-                    width={240}
-                    priority={index < 4}
-                    className="h-auto w-full"
-                  />
-                  <span className="mt-3 block font-heading text-lg text-forma-text group-hover:text-forma-accent-text group-hover:underline">
-                    {book.title}
-                  </span>
+          <>
+            {author.bookCount > books.length && (
+              <p className="mt-4 text-forma-muted">
+                Showing {books.length} of {author.bookCount}.{' '}
+                <Link
+                  href={searchHref({ authorId: author.id })}
+                  className={linkClass}
+                >
+                  Search all of {name}’s books
                 </Link>
-                <span className="block text-sm text-forma-muted">
-                  Released {book.releaseDate}
-                </span>
-              </li>
-            ))}
-          </ul>
+              </p>
+            )}
+            <ul className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+              {books.map((book, index) => (
+                <li key={book.id}>
+                  <Link href={`/book/${book.id}`} className="group block">
+                    <BookCover
+                      id={book.id}
+                      title={book.title}
+                      width={240}
+                      priority={index < 4}
+                      className="h-auto w-full"
+                    />
+                    <span className="mt-3 block font-heading text-lg text-forma-text group-hover:text-forma-accent-text group-hover:underline">
+                      {book.title}
+                    </span>
+                  </Link>
+                  <span className="block text-sm text-forma-muted">
+                    Released {book.releaseDate}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </article>

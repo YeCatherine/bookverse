@@ -292,7 +292,7 @@ describe('GraphQL catalog (e2e)', () => {
         authors(first: $first, after: $after) {
           totalCount
           pageInfo { hasNextPage endCursor }
-          edges { node { id lastName books { title } } }
+          edges { node { id lastName books(first: 3) { edges { node { title } } } } }
         }
       }`;
     type AuthorsPage = {
@@ -300,20 +300,29 @@ describe('GraphQL catalog (e2e)', () => {
         totalCount: number;
         pageInfo: { hasNextPage: boolean; endCursor: string | null };
         edges: Array<{
-          node: { id: number; lastName: string; books: { title: string }[] };
+          node: {
+            id: number;
+            lastName: string;
+            books: { edges: { node: { title: string } }[] };
+          };
         }>;
       };
     };
 
     it('pages through authors with their books, batched', async () => {
       const books = app.get<Repository<Book>>(getRepositoryToken(Book));
-      const find = jest.spyOn(books, 'find');
+      const sql = jest.spyOn(books, 'query');
 
       const first = await gql<AuthorsPage>(AUTHORS, { first: 2 });
       expect(first.errors).toBeUndefined();
       expect(first.data!.authors.totalCount).toBe(3);
       expect(first.data!.authors.pageInfo.hasNextPage).toBe(true);
-      expect(first.data!.authors.edges.map((e) => e.node)).toEqual([
+      expect(
+        first.data!.authors.edges.map(({ node }) => ({
+          ...node,
+          books: node.books.edges.map((e) => e.node),
+        })),
+      ).toEqual([
         {
           id: authorIds[0],
           lastName: 'Rowan',
@@ -329,8 +338,8 @@ describe('GraphQL catalog (e2e)', () => {
           books: [{ title: 'Volume 2' }, { title: 'Volume 5' }],
         },
       ]);
-      // Both authors' books came from one query.
-      expect(find).toHaveBeenCalledTimes(1);
+      // Both authors' books came from one page query and one count.
+      expect(sql).toHaveBeenCalledTimes(2);
 
       const rest = await gql<AuthorsPage>(AUTHORS, {
         first: 2,
@@ -351,11 +360,16 @@ describe('GraphQL catalog (e2e)', () => {
     });
 
     it('finds one author by id, or null', async () => {
-      const AUTHOR = `query Author($id: Int!) { author(id: $id) { firstName books { title } } }`;
+      const AUTHOR = `query Author($id: Int!) { author(id: $id) { firstName books { edges { node { title } } } } }`;
       expect((await gql(AUTHOR, { id: authorIds[2] })).data).toEqual({
         author: {
           firstName: 'Lena',
-          books: [{ title: 'Volume 3' }, { title: 'Volume 6' }],
+          books: {
+            edges: [
+              { node: { title: 'Volume 3' } },
+              { node: { title: 'Volume 6' } },
+            ],
+          },
         },
       });
       expect(await gql(AUTHOR, { id: 424242 })).toEqual({

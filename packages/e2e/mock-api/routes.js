@@ -103,6 +103,30 @@ function matchingBooks(filter) {
 }
 
 /**
+ * Author.books, a connection like the API's: the first page by id.
+ *
+ * @param {number} authorId
+ * @param {number} first
+ */
+function authorBooks(authorId, first) {
+  const all = books
+    .filter((b) => b.author?.id === authorId)
+    .sort((a, b) => a.id - b.id);
+  const page = all.slice(0, first);
+  return {
+    totalCount: all.length,
+    pageInfo: {
+      hasNextPage: all.length > first,
+      endCursor: page.length ? `fixture:${page.at(-1).id}` : null,
+    },
+    edges: page.map(({ id, title, releaseDate }) => ({
+      cursor: `fixture:${id}`,
+      node: { id, title, releaseDate },
+    })),
+  };
+}
+
+/**
  * The GraphQL operations the frontend sends, by operation name. The
  * fixtures are few, so every match fits on one page.
  *
@@ -172,13 +196,7 @@ function graphqlRoute(body) {
             author: author
               ? {
                   ...authorNode(author),
-                  books: books
-                    .filter((b) => b.author?.id === author.id)
-                    .map(({ id, title, releaseDate }) => ({
-                      id,
-                      title,
-                      releaseDate,
-                    })),
+                  books: authorBooks(author.id, variables.first ?? 10),
                 }
               : null,
           },

@@ -13,7 +13,7 @@ import { Author } from '../author/entities/author.entity';
 import { BooksByAuthorLoader } from './books-by-author.loader';
 import { toPage } from './connection';
 import { decodeCursor } from './cursor';
-import { AuthorConnection, AuthorModel, BookModel } from './models';
+import { AuthorConnection, AuthorModel, BookConnection } from './models';
 import { PaginationArgs } from './pagination.args';
 
 const toModel = ({ id, firstName, lastName }: Author): AuthorModel => ({
@@ -60,11 +60,20 @@ export class AuthorResolver {
     return author ? toModel(author) : null;
   }
 
-  @ResolveField(() => [BookModel], { description: 'Ordered by id.' })
+  @ResolveField(() => BookConnection, {
+    description:
+      "The author's books ordered by id, a page at a time; `totalCount` " +
+      'counts all of them.',
+  })
   books(
     @Parent() author: AuthorModel,
+    @Args() { first, after }: PaginationArgs,
     @Context('req') request: object,
-  ): Promise<BookModel[]> {
-    return this.booksByAuthor.load(request, author.id);
+  ): Promise<BookConnection> {
+    return this.booksByAuthor.load(request, {
+      authorId: author.id,
+      first,
+      afterId: after ? decodeCursor('book', after) : 0,
+    });
   }
 }

@@ -9,6 +9,7 @@ import { AuthorResolver } from './author.resolver';
 import { BooksByAuthorLoader } from './books-by-author.loader';
 import { BookResolver } from './book.resolver';
 import { formatGraphqlError } from './format-error';
+import { queryLimitsPlugin } from './query-limits';
 
 /**
  * Read-only GraphQL catalog at /graphql, next to the REST API. The schema
@@ -28,6 +29,8 @@ import { formatGraphqlError } from './format-error';
       // in this repository sets; never send them.
       includeStacktraceInErrorResponses: false,
       formatError: formatGraphqlError,
+      // Depth and cost are checked before any resolver runs.
+      plugins: [queryLimitsPlugin()],
     }),
   ],
   providers: [BookResolver, AuthorResolver, AuthorLoader, BooksByAuthorLoader],
