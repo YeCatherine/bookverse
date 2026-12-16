@@ -413,6 +413,71 @@ them. Without a connection, other pages lead to Downloads. Tests:
 in `packages/e2e` (installability, offline restart in a relaunched
 browser profile, a full device, removal).
 
+### Native app (`mobile/`, Expo)
+
+An Expo (SDK 58, Expo Router) app for iOS and Android, outside the npm
+workspaces so React Native never touches the web app's dependencies. It
+uses the same API and session cookie as the web app, the web reader's
+anchor rules (`apps/frontend/src/lib/annotations.ts`, through Metro) and
+Forma's native components (`mobile/vendor/forma-ui-0.2.0.tgz`).
+
+- **Library and reader** with native stack navigation (system back
+  gesture and header back button). Text follows the system text size,
+  checked at iOS "accessibility extra large" and Android 1.6×.
+- **Your place** is the first paragraph on screen. It is saved on the
+  device at once and sent to the API once it settles, so after the app
+  is closed (or killed) "Continue reading" opens the same chapter and
+  paragraph.
+- **Notes:** tap a paragraph to add one.
+- **Offline:** changes made without a connection wait in an outbox on
+  the device and are sent when the API can be reached again (every few
+  seconds, when the app returns to the front, or with "Sync now").
+  - A note is sent with its `clientId`, so sending it again never makes
+    a second copy.
+  - Progress only moves forward on the API, so a place read further on
+    the web is kept; the app then moves to it.
+
+Run it against the demo API:
+
+```bash
+npm run demo:api -w apps/backend            # API on :5302
+cd mobile && npm ci && npm test             # unit tests (vitest)
+EXPO_PUBLIC_BOOKVERSE_API_URL=http://127.0.0.1:5302 npx expo start
+```
+
+The Android emulator reaches the host at `10.0.2.2` by default; with
+`adb reverse tcp:5302 tcp:5302` the same `127.0.0.1` URL works.
+
+End-to-end flows (Maestro, Expo Go; `ios/` and `android/` differ only in
+the app id, the steps are shared in `mobile/maestro/steps/`). The app
+talks to the API through `mobile/scripts/api-proxy.mjs`, which the flows
+stop to go offline while the API and its throw-away database keep
+running. `mobile/scripts/web-reader.mjs` plays the web reader, using
+the same account and API:
+
+```bash
+node mobile/scripts/api-proxy.mjs 5314 5302 &
+EXPO_PUBLIC_BOOKVERSE_API_URL=http://127.0.0.1:5314 npx expo start --port 8093   # in mobile/
+export BOOKVERSE_API_URL=http://127.0.0.1:5302
+F="maestro test -e APP_URL=exp://127.0.0.1:8093"
+node mobile/scripts/web-reader.mjs reset
+$F mobile/maestro/ios/3-sign-out.yaml mobile/maestro/ios/0-sign-in.yaml mobile/maestro/ios/1-read.yaml
+xcrun simctl terminate booted host.exp.Exponent   # Android: adb shell am force-stop host.exp.exponent
+$F mobile/maestro/ios/1b-resume.yaml
+# stop the proxy, end the app process, then:
+$F mobile/maestro/ios/2a-offline.yaml
+node mobile/scripts/web-reader.mjs progress 3 0
+node mobile/scripts/web-reader.mjs note 1 0 "Note from the web"
+# start the proxy again (the app stays open), then:
+$F mobile/maestro/ios/2b-reconnect.yaml
+node mobile/scripts/web-reader.mjs show    # chapter 3, each note once
+# end the app process, then:
+$F mobile/maestro/ios/2c-after-restart.yaml mobile/maestro/ios/3-sign-out.yaml
+```
+
+Verified on the iOS simulator and the Android emulator only, not on
+physical devices.
+
 ### Environment variables (names only)
 
 | File                       | Variables                                                                                                                                                                                                                            |

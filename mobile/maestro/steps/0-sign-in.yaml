@@ -1,0 +1,25 @@
+# Signs in as the demo reader (the API keeps the session cookie).
+#   run through maestro/ios/ or maestro/android/ (only the app id differs):
+#   maestro test -e APP_URL=exp://127.0.0.1:8093 mobile/maestro/ios/0-sign-in.yaml
+appId: host.exp.exponent # replaced by the platform wrapper
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - openLink: ${APP_URL}?__expo_disable_fab=1&__expo_disable_onboarding=1
+      - extendedWaitUntil:
+          visible: '(Signed in as .*|Sign in to read)'
+          timeout: 20000
+- runFlow:
+    when:
+      visible: 'Sign in to read'
+    commands:
+      - tapOn: 'Email'
+      - inputText: 'reader@example.test'
+      - tapOn: 'Password'
+      - inputText: 'bookverse-demo'
+      - hideKeyboard
+      - tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: 'Signed in as .*'
+    timeout: 15000

@@ -1,0 +1,32 @@
+# Library -> book -> chapter; opening a place makes it the reader's place, sent to the API.
+#   run through maestro/ios/ or maestro/android/ (only the app id differs):
+#   maestro test -e APP_URL=exp://127.0.0.1:8093 mobile/maestro/ios/1-read.yaml
+appId: host.exp.exponent # replaced by the platform wrapper
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - openLink: ${APP_URL}?__expo_disable_fab=1&__expo_disable_onboarding=1
+      - extendedWaitUntil:
+          visible: '(Signed in as .*|Sign in to read)'
+          timeout: 20000
+- tapOn: 'The Quiet Grove.*'
+- extendedWaitUntil:
+    visible: 'Chapter 2: The Pear Ledger'
+    timeout: 15000
+- tapOn: 'Chapter 2: The Pear Ledger'
+- assertVisible: 'Your place: paragraph 1 of 3'
+- openLink: ${APP_URL}/--/read/1/2?p=2
+# Paragraph 3 is at the top. (Scrolling up would move the place.)
+- assertVisible: 'Paragraph 3'
+- runFlow:
+    # At normal text sizes the whole chapter (and its place line) fits on screen.
+    when:
+      visible: 'Your place: .*'
+    commands:
+      - assertVisible: 'Your place: paragraph 3 of 3'
+- openLink: ${APP_URL}/--/book/1
+- extendedWaitUntil:
+    visible: 'All changes synced.'
+    timeout: 20000
+- assertVisible: 'Continue reading: chapter 2, paragraph 3'

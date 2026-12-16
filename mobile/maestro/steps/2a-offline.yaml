@@ -1,0 +1,29 @@
+# With the API unreachable: reads from the device and queues a note and a place.
+#   run through maestro/ios/ or maestro/android/ (only the app id differs):
+#   stop scripts/api-proxy.mjs first, then: maestro test -e APP_URL=exp://127.0.0.1:8093 mobile/maestro/ios/2a-offline.yaml
+appId: host.exp.exponent # replaced by the platform wrapper
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - openLink: ${APP_URL}?__expo_disable_fab=1&__expo_disable_onboarding=1
+      - extendedWaitUntil:
+          visible: '(Signed in as .*|Sign in to read)'
+          timeout: 20000
+- extendedWaitUntil:
+    visible: 'Offline: .*'
+    timeout: 20000
+- openLink: ${APP_URL}/--/read/1/2?p=1
+- assertVisible: 'Your place: paragraph 2 of 3'
+- tapOn: 'Paragraph 1'
+- tapOn: 'Note on paragraph 1'
+- inputText: 'Offline note from the phone'
+- tapOn: 'Save note'
+- assertVisible: 'Note: Offline note from the phone'
+- openLink: ${APP_URL}/--/book/1
+- extendedWaitUntil:
+    visible: 'Offline: \d+ changes? will sync when you reconnect\.'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Offline note from the phone'
+- assertVisible: 'Chapter 2 · waiting to sync'

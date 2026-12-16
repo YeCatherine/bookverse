@@ -1,0 +1,269 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
+import * as api from './api';
+import {
+  applyFlush,
+  EMPTY,
+  enqueue,
+  flush,
+  mergePlace,
+  quoteFor,
+  readSaved,
+  RequestError,
+  uuid,
+} from './model';
+import type { Chapter, Place, Saved } from './model';
+
+const KEY = 'bookverse.native.v1';
+/** While changes wait, try to send them this often. */
+const RETRY_MS = 4000;
+/** Reading moves often; the place is sent once it settles. */
+const PLACE_SETTLE_MS = 1500;
+
+export type SyncState = 'idle' | 'syncing' | 'offline' | 'signed-out';
+
+type Store = {
+  saved: Saved;
+  ready: boolean;
+  sync: SyncState;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  refreshBooks: () => Promise<boolean>;
+  openBook: (bookId: number) => Promise<boolean>;
+  loadChapter: (bookId: number, position: number) => Promise<Chapter | null>;
+  setPlace: (bookId: number, place: Place) => void;
+  addNote: (
+    bookId: number,
+    chapter: number,
+    paragraph: number,
+    text: string,
+    note: string
+  ) => boolean;
+  syncNow: () => Promise<void>;
+};
+
+const StoreContext = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [saved, setSaved] = useState<Saved>(EMPTY);
+  const [ready, setReady] = useState(false);
+  const [sync, setSync] = useState<SyncState>('idle');
+  const current = useRef<Saved>(EMPTY);
+  const syncing = useRef(false);
+  const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY)
+      .then((raw) => {
+        current.current = readSaved(raw);
+        setSaved(current.current);
+      })
+      .finally(() => setReady(true));
+  }, []);
+
+  const update = useCallback((change: (s: Saved) => Saved) => {
+    const next = change(current.current);
+    current.current = next;
+    setSaved(next);
+    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => undefined);
+  }, []);
+
+  const syncNow = useCallback(async () => {
+    if (syncing.current || !current.current.account) return;
+    if (current.current.outbox.length === 0) {
+      setSync((s) => (s === 'syncing' ? 'idle' : s));
+      return;
+    }
+    syncing.current = true;
+    setSync('syncing');
+    try {
+      const result = await flush(current.current.outbox, api.syncApi);
+      update((s) => applyFlush(s, result));
+      setSync(result.stopped ?? 'idle');
+    } finally {
+      syncing.current = false;
+    }
+  }, [update]);
+
+  // Retry while anything waits, and whenever the app comes back to the front.
+  useEffect(() => {
+    if (!ready) return;
+    void syncNow();
+    const timer = setInterval(() => {
+      if (current.current.outbox.length > 0) void syncNow();
+    }, RETRY_MS);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncNow();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [ready, syncNow]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const account = await api.signIn(email, password);
+      // Another account's place and notes never carry over.
+      update((s) =>
+        s.account?.id === account.id ? { ...s, account } : { ...EMPTY, account }
+      );
+      setSync('idle');
+    },
+    [update]
+  );
+
+  const signOut = useCallback(async () => {
+    await api.signOut().catch(() => undefined);
+    update(() => EMPTY);
+    setSync('idle');
+  }, [update]);
+
+  const online = useCallback(
+    async <T,>(work: () => Promise<T>): Promise<T | null> => {
+      try {
+        const value = await work();
+        setSync((s) => (s === 'offline' ? 'idle' : s));
+        return value;
+      } catch (e) {
+        if (e instanceof RequestError && e.status === 'offline')
+          setSync('offline');
+        else if (e instanceof RequestError && e.status === 401)
+          setSync('signed-out');
+        else throw e;
+        return null;
+      }
+    },
+    []
+  );
+
+  const refreshBooks = useCallback(async () => {
+    const books = await online(api.listBooks);
+    if (books) update((s) => ({ ...s, books }));
+    return books !== null;
+  }, [online, update]);
+
+  const openBook = useCallback(
+    async (bookId: number) => {
+      const loaded = await online(() =>
+        Promise.all([
+          api.listChapters(bookId),
+          api.getProgress(bookId),
+          api.getAnnotations(bookId),
+        ])
+      );
+      if (!loaded) return false;
+      const [chapters, progress, annotations] = loaded;
+      update((s) => ({
+        ...s,
+        chapters: { ...s.chapters, [bookId]: chapters },
+        places: Object.assign(
+          { ...s.places },
+          (() => {
+            const place = mergePlace(s.places[bookId], progress);
+            return place ? { [bookId]: place } : {};
+          })()
+        ),
+        annotations: { ...s.annotations, [bookId]: annotations },
+      }));
+      return true;
+    },
+    [online, update]
+  );
+
+  const loadChapter = useCallback(
+    async (bookId: number, position: number) => {
+      const key = `${bookId}:${position}`;
+      const chapter = await online(() => api.readChapter(bookId, position));
+      if (chapter)
+        update((s) => ({ ...s, text: { ...s.text, [key]: chapter } }));
+      return chapter ?? current.current.text[key] ?? null;
+    },
+    [online, update]
+  );
+
+  const setPlace = useCallback(
+    (bookId: number, place: Place) => {
+      update((s) => ({
+        ...s,
+        places: { ...s.places, [bookId]: place },
+        outbox: enqueue(s.outbox, {
+          id: uuid(),
+          kind: 'progress',
+          bookId,
+          place,
+        }),
+      }));
+      if (placeTimer.current) clearTimeout(placeTimer.current);
+      placeTimer.current = setTimeout(() => void syncNow(), PLACE_SETTLE_MS);
+    },
+    [update, syncNow]
+  );
+
+  const addNote = useCallback(
+    (
+      bookId: number,
+      chapter: number,
+      paragraph: number,
+      text: string,
+      note: string
+    ) => {
+      const span = quoteFor(text);
+      if (!span) return false;
+      const annotation = {
+        clientId: uuid(),
+        chapter,
+        paragraph,
+        ...span,
+        note: note.trim() || null,
+      };
+      update((s) => ({
+        ...s,
+        outbox: enqueue(s.outbox, {
+          id: uuid(),
+          kind: 'annotate',
+          bookId,
+          annotation,
+        }),
+      }));
+      void syncNow();
+      return true;
+    },
+    [update, syncNow]
+  );
+
+  return (
+    <StoreContext.Provider
+      value={{
+        saved,
+        ready,
+        sync,
+        signIn,
+        signOut,
+        refreshBooks,
+        openBook,
+        loadChapter,
+        setPlace,
+        addNote,
+        syncNow,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+}
+
+export function useStore() {
+  const value = useContext(StoreContext);
+  if (!value) throw new Error('useStore outside StoreProvider');
+  return value;
+}

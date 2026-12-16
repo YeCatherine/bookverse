@@ -1,0 +1,4 @@
+# Expo Go on the Android emulator; steps in ../steps/0-sign-in.yaml.
+appId: host.exp.exponent
+---
+- runFlow: ../steps/0-sign-in.yaml

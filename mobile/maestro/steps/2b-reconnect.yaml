@@ -1,0 +1,17 @@
+# Connection back (app still open): the queue drains, the web's further place wins, both notes once.
+#   run through maestro/ios/ or maestro/android/ (only the app id differs):
+#   start scripts/api-proxy.mjs again, then: maestro test -e APP_URL=exp://127.0.0.1:8093 mobile/maestro/ios/2b-reconnect.yaml
+appId: host.exp.exponent # replaced by the platform wrapper
+---
+- extendedWaitUntil:
+    visible: 'All changes synced.'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Continue reading: chapter 3, paragraph 1'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Notes \(2\)'
+- scrollUntilVisible:
+    element: 'Note from the web'
+- assertVisible: 'Offline note from the phone'
+- assertNotVisible: '.*waiting to sync'

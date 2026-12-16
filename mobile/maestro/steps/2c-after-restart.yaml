@@ -1,0 +1,19 @@
+# After another restart and sync: still two notes, no duplicates.
+#   run through maestro/ios/ or maestro/android/ (only the app id differs):
+#   maestro test -e APP_URL=exp://127.0.0.1:8093 mobile/maestro/ios/2c-after-restart.yaml
+appId: host.exp.exponent # replaced by the platform wrapper
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - openLink: ${APP_URL}?__expo_disable_fab=1&__expo_disable_onboarding=1
+      - extendedWaitUntil:
+          visible: '(Signed in as .*|Sign in to read)'
+          timeout: 20000
+- tapOn: 'The Quiet Grove.*'
+- extendedWaitUntil:
+    visible: 'Continue reading: chapter 3, paragraph 1'
+    timeout: 15000
+- assertVisible: 'All changes synced.'
+- scrollUntilVisible:
+    element: 'Notes \(2\)'

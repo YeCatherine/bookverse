@@ -1,0 +1,310 @@
+/**
+ * What the native reader keeps on the device and how offline changes reach
+ * the API. Pure functions only: the store and the screens call these, and
+ * the unit tests drive them with a fake API.
+ */
+import type { AnchorSpan } from '../../apps/frontend/src/lib/annotations';
+
+export type { AnchorSpan };
+
+/** A place in a book: paragraph from 0, offset into it in thousandths. */
+export type Place = { chapter: number; paragraph: number; offset: number };
+
+export type Account = { id: number; email: string; displayName: string };
+export type Book = { id: number; title: string; releaseDate: string | null };
+export type ChapterSummary = { id: number; position: number; title: string };
+export type Chapter = ChapterSummary & { body: string };
+
+export type Annotation = {
+  id: number;
+  clientId: string;
+  chapter: number;
+  paragraph: number;
+  start: number;
+  end: number;
+  quote: string;
+  note: string | null;
+  version: number;
+};
+
+export type NewAnnotation = Pick<
+  Annotation,
+  'clientId' | 'chapter' | 'paragraph' | 'start' | 'end' | 'quote' | 'note'
+>;
+
+/** A change made on the device, waiting for the API. */
+export type Op =
+  | { id: string; kind: 'progress'; bookId: number; place: Place }
+  | { id: string; kind: 'annotate'; bookId: number; annotation: NewAnnotation };
+
+export type Saved = {
+  version: 1;
+  account: Account | null;
+  books: Book[];
+  chapters: Record<string, ChapterSummary[]>;
+  /** Chapter text read on this device, by "<book>:<position>". */
+  text: Record<string, Chapter>;
+  places: Record<string, Place>;
+  annotations: Record<string, Annotation[]>;
+  outbox: Op[];
+};
+
+export const EMPTY: Saved = {
+  version: 1,
+  account: null,
+  books: [],
+  chapters: {},
+  text: {},
+  places: {},
+  annotations: {},
+  outbox: [],
+};
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isPlace = (v: unknown): v is Place =>
+  isObject(v) &&
+  Number.isInteger(v.chapter) &&
+  Number.isInteger(v.paragraph) &&
+  Number.isInteger(v.offset);
+
+const isOp = (v: unknown): v is Op =>
+  isObject(v) &&
+  typeof v.id === 'string' &&
+  Number.isInteger(v.bookId) &&
+  ((v.kind === 'progress' && isPlace(v.place)) ||
+    (v.kind === 'annotate' &&
+      isObject(v.annotation) &&
+      typeof v.annotation.clientId === 'string'));
+
+/** Reads the stored value; anything unreadable starts empty, a bad entry is dropped. */
+export function readSaved(raw: string | null): Saved {
+  try {
+    const v: unknown = raw ? JSON.parse(raw) : null;
+    if (!isObject(v) || v.version !== 1) return EMPTY;
+    const record = <T>(x: unknown, ok: (y: unknown) => y is T) =>
+      Object.fromEntries(
+        Object.entries(isObject(x) ? x : {}).filter(([, y]) => ok(y))
+      ) as Record<string, T>;
+    return {
+      version: 1,
+      account:
+        isObject(v.account) && typeof v.account.email === 'string'
+          ? (v.account as Account)
+          : null,
+      books: Array.isArray(v.books) ? (v.books as Book[]) : [],
+      chapters: record(v.chapters, (y): y is ChapterSummary[] =>
+        Array.isArray(y)
+      ),
+      text: record(
+        v.text,
+        (y): y is Chapter => isObject(y) && typeof y.body === 'string'
+      ),
+      places: record(v.places, isPlace),
+      annotations: record(v.annotations, (y): y is Annotation[] =>
+        Array.isArray(y)
+      ),
+      outbox: Array.isArray(v.outbox) ? v.outbox.filter(isOp) : [],
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+/** Chapter text splits into paragraphs at blank lines, as the API and the web reader do. */
+export const paragraphsOf = (body: string): string[] => body.split(/\n\s*\n/);
+
+/** -1, 0 or 1: reading order of two places. */
+export function comparePlaces(a: Place, b: Place): number {
+  return (
+    Math.sign(a.chapter - b.chapter) ||
+    Math.sign(a.paragraph - b.paragraph) ||
+    Math.sign(a.offset - b.offset)
+  );
+}
+
+export const furthest = (a: Place | undefined, b: Place | undefined) =>
+  !a ? b : !b ? a : comparePlaces(a, b) >= 0 ? a : b;
+
+/** The start of a paragraph (up to 80 characters) as the span a note quotes. */
+export function quoteFor(
+  paragraph: string
+): Pick<NewAnnotation, 'start' | 'end' | 'quote'> | null {
+  const start = paragraph.search(/\S/);
+  if (start < 0) return null;
+  let end = Math.min(paragraph.length, start + 80);
+  // Never cut a surrogate pair in half.
+  if (/[\uD800-\uDBFF]/.test(paragraph.charAt(end - 1))) end -= 1;
+  return { start, end, quote: paragraph.slice(start, end) };
+}
+
+/** A version 4 UUID: the idempotency key that stops a retried note from being saved twice. */
+export function uuid(random: () => number = Math.random): string {
+  const hex = Array.from({ length: 32 }, () =>
+    Math.floor(random() * 16).toString(16)
+  );
+  hex[12] = '4';
+  hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  const s = hex.join('');
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(
+    16,
+    20
+  )}-${s.slice(20)}`;
+}
+
+/**
+ * Adds a change to the outbox. Only the latest place per book is kept
+ * (the API keeps the furthest anyway); a note is queued once per clientId.
+ */
+export function enqueue(outbox: Op[], op: Op): Op[] {
+  if (op.kind === 'progress')
+    return [
+      ...outbox.filter(
+        (o) => !(o.kind === 'progress' && o.bookId === op.bookId)
+      ),
+      op,
+    ];
+  if (
+    outbox.some(
+      (o) =>
+        o.kind === 'annotate' &&
+        o.annotation.clientId === op.annotation.clientId
+    )
+  )
+    return outbox;
+  return [...outbox, op];
+}
+
+/** Notes of a book: the API's, then the ones still waiting to be sent. */
+export function notesOf(
+  saved: Saved,
+  bookId: number
+): (Annotation | (NewAnnotation & { pending: true }))[] {
+  const known = saved.annotations[bookId] ?? [];
+  const ids = new Set(known.map((a) => a.clientId));
+  const waiting = saved.outbox.flatMap((o) =>
+    o.kind === 'annotate' &&
+    o.bookId === bookId &&
+    !ids.has(o.annotation.clientId)
+      ? [{ ...o.annotation, pending: true as const }]
+      : []
+  );
+  return [...known, ...waiting];
+}
+
+/** Why a request failed: no connection (keep the change), or the API refused it. */
+export class RequestError extends Error {
+  constructor(
+    readonly status: number | 'offline',
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+export type SyncApi = {
+  saveProgress(
+    bookId: number,
+    place: Place
+  ): Promise<{ progress: Place; moved: boolean }>;
+  createAnnotation(bookId: number, a: NewAnnotation): Promise<Annotation>;
+};
+
+export type FlushResult = {
+  /** Ids of the ops that are finished (sent, or refused for good). */
+  done: string[];
+  /** Where the API says each book is read to: the furthest place, from any device. */
+  progress: Record<string, Place>;
+  created: Annotation[];
+  refused: { op: Op; status: number; message: string }[];
+  /** Stopped early: no connection, or the session is no longer valid. */
+  stopped: 'offline' | 'signed-out' | null;
+};
+
+/**
+ * Sends queued changes in order. A connection failure stops and keeps the
+ * rest for later; a 401 stops too (sign in again, nothing is lost); any
+ * other refusal drops that one change and is reported.
+ */
+export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
+  const result: FlushResult = {
+    done: [],
+    progress: {},
+    created: [],
+    refused: [],
+    stopped: null,
+  };
+  for (const op of outbox) {
+    try {
+      if (op.kind === 'progress') {
+        const { progress } = await api.saveProgress(op.bookId, op.place);
+        result.progress[op.bookId] = {
+          chapter: progress.chapter,
+          paragraph: progress.paragraph,
+          offset: progress.offset,
+        };
+      } else {
+        result.created.push(
+          await api.createAnnotation(op.bookId, op.annotation)
+        );
+      }
+      result.done.push(op.id);
+    } catch (e) {
+      const status = e instanceof RequestError ? e.status : 'offline';
+      if (status === 'offline' || status === 401) {
+        result.stopped = status === 401 ? 'signed-out' : 'offline';
+        return result;
+      }
+      result.refused.push({ op, status, message: (e as Error).message });
+      result.done.push(op.id);
+    }
+  }
+  return result;
+}
+
+/**
+ * Applies a flush to the current state (which may have new changes queued
+ * since the flush began): finished ops leave the outbox, the API's place
+ * replaces the device's, created notes join the book's list once.
+ */
+export function applyFlush(saved: Saved, r: FlushResult): Saved {
+  const done = new Set(r.done);
+  const annotations = { ...saved.annotations };
+  for (const a of r.created) {
+    const op = saved.outbox.find(
+      (o) => o.kind === 'annotate' && o.annotation.clientId === a.clientId
+    );
+    const bookId = op?.bookId;
+    if (bookId === undefined) continue;
+    const list = annotations[bookId] ?? [];
+    annotations[bookId] = [...list.filter((x) => x.clientId !== a.clientId), a];
+  }
+  const places = { ...saved.places };
+  for (const [bookId, place] of Object.entries(r.progress)) {
+    // A newer local place queued during the flush is kept; the API's otherwise.
+    const queued = saved.outbox.some(
+      (o) =>
+        o.kind === 'progress' && String(o.bookId) === bookId && !done.has(o.id)
+    );
+    if (!queued) places[bookId] = place;
+  }
+  return {
+    ...saved,
+    places,
+    annotations,
+    outbox: saved.outbox.filter((o) => !done.has(o.id)),
+  };
+}
+
+/** The book's place on this device, or the API's, whichever is further on. */
+export function mergePlace(
+  local: Place | undefined,
+  server: Place | null
+): Place | undefined {
+  return furthest(local, server ?? undefined);
+}
+
+/** "Chapter 2, paragraph 4": a place as people read it (numbers from 1). */
+export const describePlace = (p: Place) =>
+  `chapter ${p.chapter}, paragraph ${p.paragraph + 1}`;
