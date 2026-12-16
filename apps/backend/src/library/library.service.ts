@@ -4,9 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, IsNull, Not, QueryFailedError, Repository } from 'typeorm';
 import { Book } from '../book/entities/book.entity';
-import { ReadingList } from './entities/reading-list.entity';
+import {
+  ReadingList,
+  SHELVES,
+  type ShelfKind,
+} from './entities/reading-list.entity';
 import { ReadingListItem } from './entities/reading-list-item.entity';
 
 export const MAX_LISTS_PER_ACCOUNT = 100;
@@ -15,6 +19,8 @@ export const MAX_BOOKS_PER_LIST = 500;
 export interface ReadingListSummary {
   id: number;
   name: string;
+  /** The shelf it is, or null for the reader's own list. */
+  kind: ShelfKind | null;
   bookCount: number;
   createdAt: Date;
   updatedAt: Date;
@@ -23,6 +29,7 @@ export interface ReadingListSummary {
 export interface ReadingListDetail {
   id: number;
   name: string;
+  kind: ShelfKind | null;
   createdAt: Date;
   updatedAt: Date;
   items: {
@@ -51,9 +58,16 @@ export class LibraryService {
     private readonly items: Repository<ReadingListItem>,
     @InjectRepository(Book)
     private readonly books: Repository<Book>,
+    private readonly dataSource: DataSource,
   ) {}
 
+  /**
+   * The account's shelves first (in SHELVES order), then its own lists
+   * oldest first. Shelves are created the first time they are asked for,
+   * so accounts made before shelves existed get them too.
+   */
   async listsOf(ownerId: number): Promise<ReadingListSummary[]> {
+    await this.ensureShelves(ownerId);
     const lists = await this.lists
       .createQueryBuilder('list')
       .loadRelationCountAndMap('list.bookCount', 'list.items')
@@ -61,17 +75,49 @@ export class LibraryService {
       .orderBy('list.createdAt', 'ASC')
       .addOrderBy('list.id', 'ASC')
       .getMany();
-    return lists.map((list) => ({
-      id: list.id,
-      name: list.name,
-      bookCount: (list as ReadingList & { bookCount: number }).bookCount,
-      createdAt: list.createdAt,
-      updatedAt: list.updatedAt,
-    }));
+    const shelfOrder = (list: ReadingList) =>
+      list.kind === null
+        ? SHELVES.length
+        : SHELVES.findIndex((shelf) => shelf.kind === list.kind);
+    return lists
+      .map((list, index) => ({ list, index }))
+      .sort(
+        (a, b) => shelfOrder(a.list) - shelfOrder(b.list) || a.index - b.index,
+      )
+      .map(({ list }) => ({
+        id: list.id,
+        name: list.name,
+        kind: list.kind,
+        bookCount: (list as ReadingList & { bookCount: number }).bookCount,
+        createdAt: list.createdAt,
+        updatedAt: list.updatedAt,
+      }));
+  }
+
+  /** Creates any missing shelf; the unique (owner, kind) index ignores races. */
+  private async ensureShelves(ownerId: number): Promise<void> {
+    await this.lists
+      .createQueryBuilder()
+      .insert()
+      .into(ReadingList)
+      .values(
+        SHELVES.map(({ kind, name }) => ({
+          kind,
+          name,
+          owner: { id: ownerId },
+        })),
+      )
+      .orIgnore()
+      // Ignored rows have no new id for TypeORM to read back.
+      .updateEntity(false)
+      .execute();
   }
 
   async create(ownerId: number, name: string): Promise<ReadingListDetail> {
-    const count = await this.lists.countBy({ owner: { id: ownerId } });
+    const count = await this.lists.countBy({
+      owner: { id: ownerId },
+      kind: IsNull(),
+    });
     if (count >= MAX_LISTS_PER_ACCOUNT) {
       throw new ConflictException(
         `An account can have at most ${MAX_LISTS_PER_ACCOUNT} reading lists`,
@@ -93,6 +139,7 @@ export class LibraryService {
     return {
       id: list.id,
       name: list.name,
+      kind: list.kind,
       createdAt: list.createdAt,
       updatedAt: list.updatedAt,
       items: items.map(({ position, createdAt, book }) => ({
@@ -119,16 +166,22 @@ export class LibraryService {
     name: string,
   ): Promise<ReadingListDetail> {
     const list = await this.ownedList(ownerId, listId);
+    if (list.kind) throw new ConflictException('Shelves cannot be renamed');
     await this.lists.update({ id: list.id }, { name });
     return this.detail(ownerId, list.id);
   }
 
   async remove(ownerId: number, listId: number): Promise<void> {
     const list = await this.ownedList(ownerId, listId);
+    if (list.kind) throw new ConflictException('Shelves cannot be deleted');
     await this.lists.delete({ id: list.id });
   }
 
-  /** Puts a book at the end of the list; a book already there stays put. */
+  /**
+   * Puts a book at the end of the list; a book already there stays put.
+   * On a shelf, the book also leaves the owner's other shelves: it is in
+   * one reading state at a time.
+   */
   async addBook(
     ownerId: number,
     listId: number,
@@ -155,6 +208,20 @@ export class LibraryService {
         .select('MAX(item.position)', 'last')
         .where('item.listId = :listId', { listId: list.id })
         .getRawOne();
+      if (list.kind) {
+        const otherShelves = await this.lists.find({
+          select: { id: true },
+          where: { owner: { id: ownerId }, kind: Not(IsNull()) },
+        });
+        await this.items
+          .createQueryBuilder()
+          .delete()
+          .where('listId IN (:...shelves)', {
+            shelves: otherShelves.map((shelf) => shelf.id),
+          })
+          .andWhere('bookId = :bookId', { bookId })
+          .execute();
+      }
       try {
         await this.items.insert({
           list: { id: list.id },
@@ -182,6 +249,47 @@ export class LibraryService {
     if (!affected) {
       throw new NotFoundException(`Book #${bookId} is not on this list`);
     }
+    return this.detail(ownerId, list.id);
+  }
+
+  /**
+   * Saves a new order. `bookIds` must name exactly the books on the list;
+   * anything else means the client's copy is stale, and nothing changes.
+   */
+  async reorder(
+    ownerId: number,
+    listId: number,
+    bookIds: number[],
+  ): Promise<ReadingListDetail> {
+    const list = await this.ownedList(ownerId, listId);
+    await this.dataSource.transaction(async (manager) => {
+      const items = await manager.find(ReadingListItem, {
+        where: { list: { id: list.id } },
+        relations: { book: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const current = items.map((item) => item.book.id).sort((a, b) => a - b);
+      const wanted = [...bookIds].sort((a, b) => a - b);
+      if (
+        current.length !== wanted.length ||
+        current.some((id, i) => id !== wanted[i])
+      ) {
+        throw new ConflictException(
+          'The list has changed since it was loaded. Reload it and try again.',
+        );
+      }
+      const position = new Map(bookIds.map((id, i) => [id, i + 1]));
+      for (const item of items) {
+        const next = position.get(item.book.id)!;
+        if (item.position !== next) {
+          await manager.update(
+            ReadingListItem,
+            { id: item.id },
+            { position: next },
+          );
+        }
+      }
+    });
     return this.detail(ownerId, list.id);
   }
 

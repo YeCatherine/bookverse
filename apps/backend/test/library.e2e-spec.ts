@@ -68,9 +68,12 @@ describe('Reading lists (e2e)', () => {
     return res.body.id;
   }
 
+  const ownLists = <T extends { kind: string | null }>(body: T[]) =>
+    body.filter((l) => l.kind === null);
+
   const listRows = () =>
     db.query(
-      'SELECT l.id, l.name, l.ownerId, i.bookId, i.position FROM reading_list l LEFT JOIN reading_list_item i ON i.listId = l.id ORDER BY l.id, i.position',
+      'SELECT l.id, l.name, l.ownerId, i.bookId, i.position FROM reading_list l LEFT JOIN reading_list_item i ON i.listId = l.id WHERE l.kind IS NULL ORDER BY l.id, i.position',
     );
 
   it('creates, fills, renames and deletes a reading list', async () => {
@@ -81,6 +84,7 @@ describe('Reading lists (e2e)', () => {
     expect(created.body).toEqual({
       id: expect.any(Number),
       name: 'Autumn reading',
+      kind: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
       items: [],
@@ -130,10 +134,11 @@ describe('Reading lists (e2e)', () => {
     await as(alice).delete(`/library/lists/${id}/books/${ledger}`).expect(404);
 
     const summaries = await as(alice).get('/library/lists').expect(200);
-    expect(summaries.body).toEqual([
+    expect(summaries.body.slice(3)).toEqual([
       {
         id,
         name: 'Winter reading',
+        kind: null,
         bookCount: 1,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
@@ -193,7 +198,8 @@ describe('Reading lists (e2e)', () => {
         message: 'Reading list #999999 not found',
       });
 
-    await as(bruno).get('/library/lists').expect(200, []);
+    const brunos = await as(bruno).get('/library/lists').expect(200);
+    expect(ownLists(brunos.body)).toEqual([]);
     expect(await listRows()).toEqual(before);
     const own = await as(alice).get(`/library/lists/${id}`).expect(200);
     expect(own.body.name).toBe('Autumn reading');
@@ -210,9 +216,13 @@ describe('Reading lists (e2e)', () => {
       .put(`/library/lists/${brunos.body.id}/books/${ledger}`)
       .expect(200);
 
-    const aliceSees = await as(alice).get('/library/lists').expect(200);
-    expect(aliceSees.body.map((l: { id: number }) => l.id)).toEqual([alicesId]);
-    expect(aliceSees.body[0].bookCount).toBe(0);
+    const aliceSees = ownLists<{
+      kind: string | null;
+      id: number;
+      bookCount: number;
+    }>((await as(alice).get('/library/lists').expect(200)).body);
+    expect(aliceSees.map((l) => l.id)).toEqual([alicesId]);
+    expect(aliceSees[0].bookCount).toBe(0);
     const [{ ownerId }] = await db.query(
       'SELECT ownerId FROM reading_list WHERE id = ?',
       [brunos.body.id],
@@ -258,9 +268,11 @@ describe('Reading lists (e2e)', () => {
       .send({ name: 'Forged' })
       .expect(403);
     const own = await as(alice).get('/library/lists').expect(200);
-    expect(own.body.map((l: { name: string }) => l.name)).toEqual([
-      'Autumn reading',
-    ]);
+    expect(
+      ownLists<{ kind: string | null; name: string }>(own.body).map(
+        (l) => l.name,
+      ),
+    ).toEqual(['Autumn reading']);
   });
 
   it('validates names and ids, and 404s an unknown book', async () => {
@@ -290,7 +302,143 @@ describe('Reading lists (e2e)', () => {
     ).toEqual([ledger]);
 
     await db.query('DELETE FROM account WHERE id = ?', [alice.id]);
-    expect(await listRows()).toEqual([]);
+    const [{ n }] = await db.query(
+      'SELECT COUNT(*) AS n FROM reading_list WHERE ownerId = ?',
+      [alice.id],
+    );
+    expect(Number(n)).toBe(0);
+  });
+
+  it('gives every reader three fixed shelves, before their own lists', async () => {
+    await aliceList();
+    const res = await as(alice).get('/library/lists').expect(200);
+    expect(
+      res.body.map((l: { name: string; kind: string | null }) => [
+        l.kind,
+        l.name,
+      ]),
+    ).toEqual([
+      ['want-to-read', 'Want to read'],
+      ['reading', 'Reading'],
+      ['finished', 'Finished'],
+      [null, 'Autumn reading'],
+    ]);
+    // Asking again (or concurrently) never makes a second set.
+    await Promise.all([
+      as(alice).get('/library/lists'),
+      as(alice).get('/library/lists'),
+    ]);
+    const [{ n }] = await db.query(
+      'SELECT COUNT(*) AS n FROM reading_list WHERE ownerId = ? AND kind IS NOT NULL',
+      [alice.id],
+    );
+    expect(Number(n)).toBe(3);
+
+    const shelf = res.body[0].id;
+    await as(alice)
+      .patch(`/library/lists/${shelf}`)
+      .send({ name: 'Mine now' })
+      .expect(409, {
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'Shelves cannot be renamed',
+      });
+    await as(alice).delete(`/library/lists/${shelf}`).expect(409);
+    // Another reader's shelf is as invisible as their lists.
+    await as(bruno).get(`/library/lists/${shelf}`).expect(404);
+  });
+
+  it('keeps a book on one shelf at a time, but on any number of lists', async () => {
+    const list = await aliceList();
+    const [want, reading, finished] = (
+      await as(alice).get('/library/lists').expect(200)
+    ).body.map((l: { id: number }) => l.id);
+    await as(alice).put(`/library/lists/${list}/books/${grove}`).expect(200);
+    await as(alice).put(`/library/lists/${want}/books/${grove}`).expect(200);
+    await as(alice).put(`/library/lists/${reading}/books/${grove}`).expect(200);
+
+    const counts = (await as(alice).get('/library/lists').expect(200)).body.map(
+      (l: { bookCount: number }) => l.bookCount,
+    );
+    expect(counts).toEqual([0, 1, 0, 1]);
+    // Moving back to an earlier shelf is allowed too.
+    await as(alice)
+      .put(`/library/lists/${finished}/books/${grove}`)
+      .expect(200);
+    await as(alice).put(`/library/lists/${want}/books/${grove}`).expect(200);
+    const again = (await as(alice).get('/library/lists').expect(200)).body.map(
+      (l: { bookCount: number }) => l.bookCount,
+    );
+    expect(again).toEqual([1, 0, 0, 1]);
+  });
+
+  it('saves a new order only when it names exactly the books on the list', async () => {
+    const id = await aliceList();
+    const third = (
+      await http()
+        .post('/book')
+        .send({
+          title: 'Frost Before Morning',
+          authorId: (await db.query('SELECT id FROM author LIMIT 1'))[0].id,
+          pageCount: 90,
+          releaseDate: '2020-02-02',
+        })
+        .expect(201)
+    ).body.id as number;
+    for (const book of [grove, ledger, third]) {
+      await as(alice).put(`/library/lists/${id}/books/${book}`).expect(200);
+    }
+    const order = async () =>
+      (await as(alice).get(`/library/lists/${id}`).expect(200)).body.items.map(
+        (i: { position: number; book: { id: number } }) => [
+          i.position,
+          i.book.id,
+        ],
+      );
+
+    const saved = await as(alice)
+      .put(`/library/lists/${id}/order`)
+      .send({ bookIds: [third, grove, ledger] })
+      .expect(200);
+    expect(
+      saved.body.items.map((i: { book: { id: number } }) => i.book.id),
+    ).toEqual([third, grove, ledger]);
+    expect(await order()).toEqual([
+      [1, third],
+      [2, grove],
+      [3, ledger],
+    ]);
+
+    // A stale or invented order changes nothing.
+    for (const bookIds of [
+      [grove, ledger],
+      [grove, ledger, third, 999999],
+      [grove, grove, ledger],
+      [],
+    ]) {
+      await as(alice)
+        .put(`/library/lists/${id}/order`)
+        .send({ bookIds })
+        .expect(409);
+    }
+    await as(alice)
+      .put(`/library/lists/${id}/order`)
+      .send({ bookIds: ['x'] })
+      .expect(400);
+    await as(bruno)
+      .put(`/library/lists/${id}/order`)
+      .send({ bookIds: [ledger, grove, third] })
+      .expect(404);
+    await http()
+      .put(`/library/lists/${id}/order`)
+      .set('Cookie', alice.cookie)
+      .send({ bookIds: [ledger, grove, third] })
+      .expect(403);
+    expect(await order()).toEqual([
+      [1, third],
+      [2, grove],
+      [3, ledger],
+    ]);
   });
 
   it('adds a book once when two requests race', async () => {

@@ -11,6 +11,7 @@ import { BookUpdatedAtOnUpdate1797361533000 } from './migrations/1797361533000-B
 import { BookReleaseDateAsDate1797373930000 } from './migrations/1797373930000-BookReleaseDateAsDate';
 import { CreateChapter1797375965000 } from './migrations/1797375965000-CreateChapter';
 import { CreateAccountsAndLibrary1797391699000 } from './migrations/1797391699000-CreateAccountsAndLibrary';
+import { AddReadingListShelves1797397719000 } from './migrations/1797397719000-AddReadingListShelves';
 
 export const entities = [
   Author,
@@ -29,6 +30,7 @@ export const migrations = [
   BookReleaseDateAsDate1797373930000,
   CreateChapter1797375965000,
   CreateAccountsAndLibrary1797391699000,
+  AddReadingListShelves1797397719000,
 ];
 
 /**

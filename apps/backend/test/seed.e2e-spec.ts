@@ -243,7 +243,7 @@ describe('Sample catalog seed (e2e)', () => {
         });
         expect(status).toBe(1);
         expect(output).toContain(
-          '5 migrations are pending and DB_MIGRATIONS_RUN=false',
+          '6 migrations are pending and DB_MIGRATIONS_RUN=false',
         );
         expect(
           (await tablesIn()).filter((name: string) => name !== 'migrations'),

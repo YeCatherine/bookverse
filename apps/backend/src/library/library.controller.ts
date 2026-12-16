@@ -18,6 +18,7 @@ import { NoStoreInterceptor } from '../auth/no-store.interceptor';
 import { CurrentAccount } from '../auth/request-account';
 import { SessionGuard } from '../auth/session.guard';
 import { ReadingListNameDto } from './dto/reading-list-name.dto';
+import { ReorderDto } from './dto/reorder.dto';
 import { LibraryService } from './library.service';
 
 /** The signed-in reader's own reading lists. */
@@ -61,6 +62,15 @@ export class LibraryController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
     await this.library.remove(account.id, id);
+  }
+
+  @Put(':id/order')
+  reorder(
+    @CurrentAccount() account: Account,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ReorderDto,
+  ) {
+    return this.library.reorder(account.id, id, dto.bookIds);
   }
 
   @Put(':id/books/:bookId')

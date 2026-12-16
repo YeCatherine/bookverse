@@ -261,7 +261,8 @@ describe('Schema migrations (e2e)', () => {
       "INSERT INTO chapter (position, title, body, bookId) VALUES (1, 'Arrival', 'Sample text.', 1)",
     );
 
-    // The account and library tables are empty, so they go first.
+    // The shelves column and the empty account and library tables go first.
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateChapter1797375965000 refuses to drop tables that hold data: chapter \(1 row\)\. Nothing was changed\./,
@@ -269,7 +270,7 @@ describe('Schema migrations (e2e)', () => {
     expect(await ds.query('SELECT title FROM chapter')).toEqual([
       { title: 'Arrival' },
     ]);
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 1);
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 2);
 
     // Once the chapters are gone the migration reverts normally.
     await ds.query('DELETE FROM chapter');
@@ -291,10 +292,15 @@ describe('Schema migrations (e2e)', () => {
       'INSERT INTO reading_list_item (position, listId, bookId) VALUES (1, 1, 1)',
     );
 
+    // Shelves revert first and keep every row.
+    await ds.undoLastMigration();
+    expect(await ds.query('SELECT name FROM reading_list')).toEqual([
+      { name: 'Autumn reading' },
+    ]);
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateAccountsAndLibrary1797391699000 refuses to drop tables that hold data: account \(1 row\), reading_list \(1 row\), reading_list_item \(1 row\)\. Nothing was changed\./,
     );
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length);
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 1);
     expect(await ds.query('SELECT name FROM reading_list')).toEqual([
       { name: 'Autumn reading' },
     ]);
