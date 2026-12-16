@@ -1,3 +1,5 @@
+import { spawnSync } from 'child_process';
+import { join } from 'path';
 import { DataSource } from 'typeorm';
 import { dataSourceOptions } from '../src/database/data-source-options';
 import { seedAuthors, seedBooks } from '../src/database/seed/catalog';
@@ -127,13 +129,92 @@ describe('Sample catalog seed (e2e)', () => {
     ).toBe(0);
   });
 
-  it('reset empties every table before seeding', async () => {
+  it('reset empties every table before seeding once confirmed', async () => {
     await ds.query(
       "INSERT INTO author (firstName, lastName) VALUES ('Local', 'Writer')",
     );
-    await seedCatalog(ds, { reset: true });
+    await seedCatalog(ds, { reset: true, confirmReset: true });
     expect(await count('author')).toBe(seedAuthors.length);
     expect(await count('book')).toBe(seedBooks.length);
     expect(await count('chapter')).toBe(totalChapters);
+  });
+
+  it('refuses an unconfirmed reset and deletes nothing', async () => {
+    await ds.query(
+      "INSERT INTO author (firstName, lastName) VALUES ('Local', 'Writer')",
+    );
+    await expect(seedCatalog(ds, { reset: true })).rejects.toThrow(
+      'Refusing to reset the database: it was not confirmed (pass --yes-reset). Nothing was changed.',
+    );
+    expect(await count('author')).toBe(1);
+    expect(await count('book')).toBe(0);
+  });
+
+  describe('seed CLI', () => {
+    const backendDir = join(__dirname, '..');
+
+    /** Runs src/database/seed/run-seed.ts like `npm run seed` does. */
+    function runSeedCli(args: string[], env: Record<string, string> = {}) {
+      const childEnv = { ...process.env, ...env };
+      delete childEnv.NODE_OPTIONS;
+      const result = spawnSync(
+        process.execPath,
+        ['-r', 'ts-node/register', 'src/database/seed/run-seed.ts', ...args],
+        { cwd: backendDir, env: childEnv, encoding: 'utf8' },
+      );
+      return { status: result.status, output: result.stdout + result.stderr };
+    }
+
+    const localWriters = async () =>
+      Number(
+        (
+          await ds.query(
+            "SELECT COUNT(*) AS n FROM author WHERE firstName = 'Local'",
+          )
+        )[0].n,
+      );
+
+    beforeEach(async () => {
+      await ds.query(
+        "INSERT INTO author (firstName, lastName) VALUES ('Local', 'Writer')",
+      );
+    });
+
+    it('refuses --reset without --yes-reset', async () => {
+      const { status, output } = runSeedCli(['--reset']);
+      expect(status).toBe(1);
+      expect(output).toContain('it was not confirmed (pass --yes-reset)');
+      expect(await localWriters()).toBe(1);
+      expect(await count('book')).toBe(0);
+    }, 60_000);
+
+    it('refuses a database that is not on the allow-list, even with --yes-reset', async () => {
+      const { status, output } = runSeedCli(['--reset', '--yes-reset'], {
+        MYSQL_DATABASE: 'bookverse_shop',
+      });
+      expect(status).toBe(1);
+      expect(output).toContain(
+        'database "bookverse_shop" is not one of mydb, bookverse_dev, bookverse_test',
+      );
+      expect(await localWriters()).toBe(1);
+    }, 60_000);
+
+    it('refuses a database server that is not local, even with --yes-reset', async () => {
+      const { status, output } = runSeedCli(['--reset', '--yes-reset'], {
+        MYSQL_HOST: 'db.example.com',
+      });
+      expect(status).toBe(1);
+      expect(output).toContain('MYSQL_HOST "db.example.com" is not one of');
+      expect(await localWriters()).toBe(1);
+    }, 60_000);
+
+    it('resets and seeds with --yes-reset on the local test database', async () => {
+      const { status, output } = runSeedCli(['--reset', '--yes-reset']);
+      expect({ status, output }).toMatchObject({ status: 0 });
+      expect(output).toContain('Seeded sample catalog after reset');
+      expect(await localWriters()).toBe(0);
+      expect(await count('author')).toBe(seedAuthors.length);
+      expect(await count('book')).toBe(seedBooks.length);
+    }, 60_000);
   });
 });

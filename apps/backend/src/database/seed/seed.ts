@@ -1,10 +1,12 @@
 import { DataSource, EntityManager } from 'typeorm';
+import { MysqlConnectionOptions } from 'typeorm/driver/mysql/MysqlConnectionOptions';
 import { Author } from '../../author/entities/author.entity';
 import { Book } from '../../book/entities/book.entity';
 import { truncateAllTables } from '../truncate';
 import { Chapter } from '../../chapter/entities/chapter.entity';
 import { SeedAuthor, seedAuthors, seedBooks } from './catalog';
 import { seedChapters } from './chapters';
+import { assertResetAllowed } from './reset-guard';
 
 export interface SeedResult {
   authorsCreated: number;
@@ -21,19 +23,25 @@ export interface SeedResult {
  * and chapters by book and position, so re-running creates nothing new,
  * keeps ids, puts edited sample books and chapters back to their sample
  * values and leaves every other record alone.
- * `reset` empties all tables first; it is refused when NODE_ENV is
- * "production".
+ * `reset` empties all tables first. It is refused, before anything is
+ * deleted, unless `confirmReset` is set and the connection points at a
+ * known local database (see reset-guard.ts).
  */
 export async function seedCatalog(
   dataSource: DataSource,
-  { reset = false }: { reset?: boolean } = {},
+  {
+    reset = false,
+    confirmReset = false,
+  }: { reset?: boolean; confirmReset?: boolean } = {},
 ): Promise<SeedResult> {
   if (reset) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error(
-        'Refusing to reset the database when NODE_ENV=production',
-      );
-    }
+    const options = dataSource.options as MysqlConnectionOptions;
+    assertResetAllowed({
+      confirmed: confirmReset,
+      host: options.host,
+      database: options.database,
+      nodeEnv: process.env.NODE_ENV,
+    });
     await truncateAllTables(dataSource);
   }
 

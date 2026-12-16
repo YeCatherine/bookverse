@@ -111,12 +111,15 @@ Load the fictional sample catalog (6 authors, 12 books, 9 chapters of
 original sample text) into your local
 database. It is idempotent: authors and books are matched by name and
 title, so running it again creates nothing new and keeps other records.
-`seed:reset` empties every table first and is refused when
-`NODE_ENV=production`:
+`seed:reset` empties every table first, so it needs `--yes-reset` and
+runs only against a database on this machine (`MYSQL_HOST` localhost,
+127.0.0.1 or ::1) named `mydb`, `bookverse_dev` or `bookverse_test`,
+and never with `NODE_ENV=production`. Anything else is refused before
+any data is touched:
 
 ```bash
-npm run seed         # in apps/backend
-npm run seed:reset   # wipe local data, then seed
+npm run seed                        # in apps/backend
+npm run seed:reset -- --yes-reset   # wipe local data, then seed
 ```
 
 A database created by the old `synchronize: true` setup adopts the
