@@ -1,0 +1,7 @@
+/*
+ * Tailwind's preflight loads before Forma's component styles (see
+ * layout.tsx): it resets button backgrounds with selectors such as
+ * [type="submit"], which have the same specificity as .forma-button and
+ * would otherwise win by coming later.
+ */
+@tailwind base;

@@ -2,6 +2,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api, apiErrorMessage } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import React, { useState } from 'react';
+import { Button, Card } from '@forma/ui';
 import { DeleteFormEntityHeader } from '@/components/ui/DeleteFormEntityHeader';
 
 /**
@@ -28,24 +29,20 @@ const DeleteEntityForm = ({ entity = 'author' }: { entity: string }) => {
     }
   };
   return (
-    <div className="flex flex-col items-center justify-center p-6">
+    <div className="mx-auto max-w-md px-4 py-8">
       <DeleteFormEntityHeader entity={entity} />
       {error && <RequestError message={error} />}
-
-      <div className="flex space-x-4">
-        <button
-          onClick={handleDelete}
-          className="bg-red-500 text-white font-semibold px-4 py-2 rounded hover:bg-red-600 transition duration-300"
-        >
-          Yes, Delete
-        </button>
-        <button
-          onClick={() => router.push(`/${entity}`)}
-          className="bg-gray-300 text-gray-700 font-semibold px-4 py-2 rounded hover:bg-gray-400 transition duration-300"
-        >
-          No, Cancel
-        </button>
-      </div>
+      <Card>
+        <p>This cannot be undone.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="danger" onPress={handleDelete}>
+            Yes, Delete
+          </Button>
+          <Button variant="secondary" onPress={() => router.push(`/${entity}`)}>
+            No, Cancel
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 };

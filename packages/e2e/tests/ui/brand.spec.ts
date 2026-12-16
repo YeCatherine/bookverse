@@ -6,6 +6,10 @@ const canvas = {
   light: 'rgb(251, 247, 238)', // ivory #FBF7EE
   dark: 'rgb(26, 22, 15)', // #1A160F
 } as const;
+const accent = {
+  light: 'rgb(116, 21, 41)', // burgundy #741529
+  dark: 'rgb(219, 126, 145)', // #DB7E91
+} as const;
 const text = {
   light: 'rgb(26, 22, 15)',
   dark: 'rgb(251, 247, 238)',
@@ -42,5 +46,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(body.font, path).toMatch(/^"Source Serif 4", .*serif$/);
     }
     expect(errors).toEqual([]);
+  });
+
+  // Tailwind's preflight resets [type="submit"] backgrounds; it must load
+  // before Forma's component styles or primary buttons lose their fill.
+  test(`primary buttons keep the Forma accent fill (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await mockApi(page);
+    await page.goto('/author/create');
+    await expect(page.getByRole('button', { name: 'Submit' })).toHaveCSS(
+      'background-color',
+      accent[colorScheme]
+    );
   });
 }

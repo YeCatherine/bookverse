@@ -17,6 +17,12 @@ const routes: Array<{ path: string; ready: RegExp }> = [
   { path: '/author/1', ready: /First Name : Elise/ },
   { path: '/book/1/chapter/1', ready: /Chapter 1: Arrival/ },
   { path: '/book/4242', ready: /Book not found\./ },
+  { path: '/author/create', ready: /First Name/ },
+  { path: '/book/create', ready: /Elise Rowan/ },
+  { path: '/author/1/edit', ready: /First Name/ },
+  { path: '/book/1/edit', ready: /Elise Rowan/ },
+  { path: '/author/1/delete', ready: /Yes, Delete/ },
+  { path: '/book/1/delete', ready: /Yes, Delete/ },
 ];
 
 const screenshotDir = process.env.E2E_SCREENSHOT_DIR;

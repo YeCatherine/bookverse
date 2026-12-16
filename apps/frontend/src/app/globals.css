@@ -1,4 +1,4 @@
-@tailwind base;
+/* @tailwind base lives in tailwind-base.css, loaded before Forma. */
 @tailwind components;
 @tailwind utilities;
 

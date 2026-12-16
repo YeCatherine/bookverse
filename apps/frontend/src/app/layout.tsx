@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import './tailwind-base.css';
 import '@forma/ui/tokens.css';
 import '@forma/ui/styles.css';
 import './globals.css';

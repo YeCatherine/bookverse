@@ -7,9 +7,14 @@ export const DeleteFormEntityHeader = ({
   entity: string;
 }) => {
   return (
-    <h3 className="text-lg font-semibold mb-4">
+    <h3 className="mb-6 font-heading text-2xl text-forma-text">
       Delete &quot;{entity}&quot; content item |{' '}
-      <Link href={`/${entity}`}>Back to {entity} list</Link>
+      <Link
+        href={`/${entity}`}
+        className="text-forma-accent-text underline underline-offset-4"
+      >
+        Back to {entity} list
+      </Link>
     </h3>
   );
 };

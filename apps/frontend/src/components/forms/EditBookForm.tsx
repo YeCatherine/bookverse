@@ -4,6 +4,7 @@ import { api, apiErrorMessage } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author, Book } from '@/types/ContentItems';
 import { EditFormEntityHeader } from '@/components/ui/EditFormEntityHeader';
+import { Button, Card, Input, Select } from '@forma/ui';
 
 /** Form fields are kept as strings, exactly as the inputs hold them. */
 type BookFormValues = {
@@ -71,11 +72,15 @@ const EditBookForm = ({ entity = 'book' }: { entity: string }) => {
     }
   }, [entity, id]);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    setContentItem({ ...contentItem, [e.target.name]: e.target.value });
-  };
+  const setField = (name: keyof BookFormValues) => (text: string) =>
+    setContentItem((current) => ({ ...current, [name]: text }));
+  const authorOptions = [
+    { value: '', label: 'Select an author', disabled: true },
+    ...optionsList.map((option) => ({
+      value: String(option.id),
+      label: `${option.firstName} ${option.lastName}`,
+    })),
+  ];
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -98,79 +103,57 @@ const EditBookForm = ({ entity = 'book' }: { entity: string }) => {
     }
   };
   return (
-    <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-lg">
+    <div className="mx-auto max-w-md px-4 py-8">
       <EditFormEntityHeader entity={entity} id={id} />
       {error && <RequestError message={error} />}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Title:
+      <Card>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            label="Title:"
+            name="title"
+            required
+            value={contentItem.title}
+            onChangeText={setField('title')}
+          />
+          <Select
+            label="Author:"
+            name="authorId"
+            required
+            options={authorOptions}
+            value={contentItem.authorId}
+            onValueChange={setField('authorId')}
+          />
+          <Input
+            label="Page Count:"
+            type="number"
+            name="pageCount"
+            required
+            min={1}
+            step={1}
+            value={contentItem.pageCount}
+            onChangeText={setField('pageCount')}
+          />
+          {/* Forma 0.1.1 Input has no "date" type; this mirrors its field
+              markup so the date picker gets the same tokens and focus ring. */}
+          <div className="forma-field">
+            <label className="forma-field-label" htmlFor="book-release-date">
+              Release Date:
+            </label>
             <input
-              type="text"
-              name="title"
-              required
-              value={contentItem.title}
-              onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-1"
-            />
-          </label>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Author:
-            <select
-              name="authorId"
-              required
-              value={contentItem.authorId}
-              onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-1"
-            >
-              <option value="" disabled>
-                Select an author
-              </option>
-              {optionsList.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.firstName} {option.lastName}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Page Count:
-            <input
-              type="number"
-              name="pageCount"
-              required
-              min={1}
-              step={1}
-              value={contentItem.pageCount}
-              onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-1"
-            />
-          </label>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Release Date:
-            <input
+              id="book-release-date"
               type="date"
               name="releaseDate"
               required
               value={contentItem.releaseDate}
-              onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-1"
+              onChange={(e) => setField('releaseDate')(e.target.value)}
+              className="forma-input forma-focusable"
             />
-          </label>
-        </div>
-        <button
-          type="submit"
-          className="w-full text-white bg-blue-500 hover:bg-blue-700 font-medium rounded-md text-sm px-4 py-2"
-        >
-          Submit
-        </button>
-      </form>
+          </div>
+          <Button type="submit" className="w-full">
+            Submit
+          </Button>
+        </form>
+      </Card>
     </div>
   );
 };
