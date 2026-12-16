@@ -3,6 +3,7 @@
 **/dist/
 **/.next/
 **/test-results/
+**/test-results-matrix/
 **/playwright-report/
 **/blob-report/
 package-lock.json
