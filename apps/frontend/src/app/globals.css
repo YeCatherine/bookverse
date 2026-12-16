@@ -13,3 +13,33 @@ body {
   color: var(--forma-color-text);
   font-family: var(--forma-font-body);
 }
+
+/* Hidden until focused, then shown above the navigation. */
+.skip-link {
+  position: absolute;
+  left: var(--forma-space-4, 1rem);
+  top: -10rem;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--forma-color-surface);
+  color: var(--forma-color-text);
+  outline: 2px solid var(--forma-color-focus-ring);
+  outline-offset: 2px;
+}
+.skip-link:focus {
+  top: var(--forma-space-2, 0.5rem);
+}
+
+/*
+ * Chrome moves Tab focus into a date field's month/day/year parts without
+ * matching :focus-visible (or :focus) on the input itself, so Forma's
+ * keyboard-only ring never showed. A date field is always typed into, so
+ * ring it whenever focus is anywhere inside it.
+ */
+input.forma-input[type='date']:focus,
+input.forma-input[type='date']:focus-within {
+  outline: var(--forma-component-focus-ring-width) solid
+    var(--forma-component-focus-ring-color);
+  outline-offset: var(--forma-component-focus-ring-offset);
+}

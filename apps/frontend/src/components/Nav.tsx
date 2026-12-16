@@ -87,7 +87,7 @@ const Nav = () => {
           BookVerse
         </Link>
         <nav aria-label="Main">
-          <ul className="flex gap-6">
+          <ul className="flex flex-wrap gap-x-6">
             {links.map((link) => {
               const current = isCurrent(pathname, link.href);
               return (

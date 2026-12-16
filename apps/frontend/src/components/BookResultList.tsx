@@ -30,7 +30,7 @@ export function BookResultList({
               <p className="italic text-forma-muted">
                 <Link
                   href={`/author/${book.author.id}`}
-                  className="underline-offset-4 hover:text-forma-accent-text hover:underline"
+                  className="inline-flex min-h-6 items-center underline-offset-4 hover:text-forma-accent-text hover:underline"
                 >
                   {authorName(book.author)}
                 </Link>

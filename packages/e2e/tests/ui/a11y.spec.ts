@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { mockApi } from './api-mock';
 
 /**
- * Every page passes axe's WCAG 2.1 A/AA rules, colour contrast included, in
+ * Every page passes axe's WCAG 2.2 A/AA rules, colour contrast included, in
  * both colour schemes at phone and desktop widths. Set E2E_SCREENSHOT_DIR to
  * also keep a full-page screenshot of each case.
  */
@@ -61,7 +61,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         }
 
         const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
         expect(
           violations.map(

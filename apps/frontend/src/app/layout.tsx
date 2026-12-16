@@ -32,8 +32,14 @@ export default function RootLayout({
       <body>
         <FormaProvider brand="bookverse" className="min-h-screen">
           <AccountProvider>
+            {/* First stop for keyboard users: past the navigation (2.4.1). */}
+            <a href="#main" className="skip-link">
+              Skip to content
+            </a>
             <Nav />
-            <main>{children}</main>
+            <main id="main" tabIndex={-1} className="focus:outline-none">
+              {children}
+            </main>
           </AccountProvider>
         </FormaProvider>
       </body>
