@@ -115,7 +115,11 @@ title, so running it again creates nothing new and keeps other records.
 runs only against a database on this machine (`MYSQL_HOST` localhost,
 127.0.0.1 or ::1) named `mydb`, `bookverse_dev` or `bookverse_test`,
 and never with `NODE_ENV=production`. Anything else is refused before
-any data is touched:
+any data is touched. The host check cannot recognise a remote database
+reached through an SSH tunnel or port forward, which also looks like
+`127.0.0.1`. The database-name allow-list and the explicit `--yes-reset`
+are the real safeguards, so never give a shared or production database
+one of those names:
 
 Like the API, the seed applies pending migrations first; with
 `DB_MIGRATIONS_RUN=false` it refuses instead of changing the schema.

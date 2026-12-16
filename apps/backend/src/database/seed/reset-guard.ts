@@ -8,6 +8,11 @@
  *   apps/backend/.env.example, `bookverse_dev`, or the test fixture's
  *   `bookverse_test`;
  * - NODE_ENV is not "production".
+ *
+ * The host check cannot tell a remote database reached through an SSH
+ * tunnel or port forward (it also answers on 127.0.0.1) from a local one.
+ * The database-name allow-list and the explicit confirmation are the real
+ * safeguards.
  */
 export const RESETTABLE_DATABASES = ['mydb', 'bookverse_dev', 'bookverse_test'];
 export const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
