@@ -64,3 +64,24 @@ export class BookConnection {
   @Field(() => Int, { description: 'Books in the whole catalog.' })
   totalCount: number;
 }
+
+@ObjectType()
+export class AuthorEdge {
+  @Field()
+  cursor: string;
+
+  @Field(() => AuthorModel)
+  node: AuthorModel;
+}
+
+@ObjectType()
+export class AuthorConnection {
+  @Field(() => [AuthorEdge])
+  edges: AuthorEdge[];
+
+  @Field(() => PageInfo)
+  pageInfo: PageInfo;
+
+  @Field(() => Int, { description: 'Authors in the whole catalog.' })
+  totalCount: number;
+}

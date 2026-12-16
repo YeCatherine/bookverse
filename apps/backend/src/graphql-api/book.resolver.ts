@@ -11,7 +11,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import { Book } from '../book/entities/book.entity';
 import { AuthorLoader } from './author.loader';
-import { decodeCursor, encodeCursor } from './cursor';
+import { toPage } from './connection';
+import { decodeCursor } from './cursor';
 import { AuthorModel, BookConnection, BookModel } from './models';
 import { PaginationArgs } from './pagination.args';
 
@@ -42,18 +43,7 @@ export class BookResolver {
       toModels(query.limit(first + 1)),
       this.bookRepository.count(),
     ]);
-    const edges = rows.slice(0, first).map((node) => ({
-      cursor: encodeCursor('book', node.id),
-      node,
-    }));
-    return {
-      edges,
-      pageInfo: {
-        hasNextPage: rows.length > first,
-        endCursor: edges.at(-1)?.cursor ?? null,
-      },
-      totalCount,
-    };
+    return { ...toPage('book', rows, first), totalCount };
   }
 
   @Query(() => BookModel, { nullable: true })

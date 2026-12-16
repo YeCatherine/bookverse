@@ -198,7 +198,13 @@ query {
 
 - Pages are ordered by id. Pass `pageInfo.endCursor` as `after` to get
   the next page. `first` is 1–100 (default 10); cursors are opaque.
-- The authors of a page are loaded with one batched query.
+- `authors(first, after)` and `author(id)` work the same way.
+  `Author.books` lists an author's books in id order.
+- The authors of a page, and the books of a page of authors, are each
+  loaded with one batched query.
+- The schema is committed as `apps/backend/schema.graphql` for typed
+  clients. A unit test fails when the code and that file differ; run
+  `npm run graphql:schema` in `apps/backend` to regenerate it.
 - Bad input (an invalid cursor, `first` out of range) returns code
   `BAD_USER_INPUT`. Error responses never contain stack traces.
 - Apollo's CSRF prevention is on: send `Content-Type: application/json`.

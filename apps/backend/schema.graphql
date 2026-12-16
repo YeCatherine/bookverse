@@ -1,0 +1,59 @@
+type Author {
+  """Ordered by id."""
+  books: [Book!]!
+  firstName: String!
+  id: Int!
+  lastName: String!
+}
+
+type AuthorConnection {
+  edges: [AuthorEdge!]!
+  pageInfo: PageInfo!
+
+  """Authors in the whole catalog."""
+  totalCount: Int!
+}
+
+type AuthorEdge {
+  cursor: String!
+  node: Author!
+}
+
+type Book {
+  author: Author
+  id: Int!
+  pageCount: Int!
+
+  """Calendar day, "YYYY-MM-DD"."""
+  releaseDate: String!
+  title: String!
+}
+
+type BookConnection {
+  edges: [BookEdge!]!
+  pageInfo: PageInfo!
+
+  """Books in the whole catalog."""
+  totalCount: Int!
+}
+
+type BookEdge {
+  cursor: String!
+  node: Book!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  author(id: Int!): Author
+
+  """Authors ordered by id, a page at a time."""
+  authors(after: String, first: Int! = 10): AuthorConnection!
+  book(id: Int!): Book
+
+  """Books ordered by id, a page at a time."""
+  books(after: String, first: Int! = 10): BookConnection!
+}

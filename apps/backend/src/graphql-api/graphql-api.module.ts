@@ -5,6 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Author } from '../author/entities/author.entity';
 import { Book } from '../book/entities/book.entity';
 import { AuthorLoader } from './author.loader';
+import { AuthorResolver } from './author.resolver';
+import { BooksByAuthorLoader } from './books-by-author.loader';
 import { BookResolver } from './book.resolver';
 import { formatGraphqlError } from './format-error';
 
@@ -28,6 +30,6 @@ import { formatGraphqlError } from './format-error';
       formatError: formatGraphqlError,
     }),
   ],
-  providers: [BookResolver, AuthorLoader],
+  providers: [BookResolver, AuthorResolver, AuthorLoader, BooksByAuthorLoader],
 })
 export class GraphqlApiModule {}

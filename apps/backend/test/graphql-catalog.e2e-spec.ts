@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import * as request from 'supertest';
 import { DataSource, Repository } from 'typeorm';
 import { Author } from '../src/author/entities/author.entity';
+import { Book } from '../src/book/entities/book.entity';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
 
@@ -184,5 +185,83 @@ describe('GraphQL catalog (e2e)', () => {
       .get('/graphql')
       .query({ query: '{ books { totalCount } }' })
       .expect(400);
+  });
+
+  describe('authors', () => {
+    const AUTHORS = `
+      query Authors($first: Int, $after: String) {
+        authors(first: $first, after: $after) {
+          totalCount
+          pageInfo { hasNextPage endCursor }
+          edges { node { id lastName books { title } } }
+        }
+      }`;
+    type AuthorsPage = {
+      authors: {
+        totalCount: number;
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        edges: Array<{
+          node: { id: number; lastName: string; books: { title: string }[] };
+        }>;
+      };
+    };
+
+    it('pages through authors with their books, batched', async () => {
+      const books = app.get<Repository<Book>>(getRepositoryToken(Book));
+      const find = jest.spyOn(books, 'find');
+
+      const first = await gql<AuthorsPage>(AUTHORS, { first: 2 });
+      expect(first.errors).toBeUndefined();
+      expect(first.data!.authors.totalCount).toBe(3);
+      expect(first.data!.authors.pageInfo.hasNextPage).toBe(true);
+      expect(first.data!.authors.edges.map((e) => e.node)).toEqual([
+        {
+          id: authorIds[0],
+          lastName: 'Rowan',
+          books: [
+            { title: 'Volume 1' },
+            { title: 'Volume 4' },
+            { title: 'Volume 7' },
+          ],
+        },
+        {
+          id: authorIds[1],
+          lastName: 'Ellery',
+          books: [{ title: 'Volume 2' }, { title: 'Volume 5' }],
+        },
+      ]);
+      // Both authors' books came from one query.
+      expect(find).toHaveBeenCalledTimes(1);
+
+      const rest = await gql<AuthorsPage>(AUTHORS, {
+        first: 2,
+        after: first.data!.authors.pageInfo.endCursor,
+      });
+      expect(rest.data!.authors.edges.map((e) => e.node.lastName)).toEqual([
+        'Voss',
+      ]);
+      expect(rest.data!.authors.pageInfo.hasNextPage).toBe(false);
+    });
+
+    it('rejects a book cursor for authors', async () => {
+      const page = await gql<BooksPage>(BOOKS, { first: 1 });
+      const { errors } = await gql(AUTHORS, {
+        after: page.data!.books.pageInfo.endCursor,
+      });
+      expect(errors?.[0].extensions).toEqual({ code: 'BAD_USER_INPUT' });
+    });
+
+    it('finds one author by id, or null', async () => {
+      const AUTHOR = `query Author($id: Int!) { author(id: $id) { firstName books { title } } }`;
+      expect((await gql(AUTHOR, { id: authorIds[2] })).data).toEqual({
+        author: {
+          firstName: 'Lena',
+          books: [{ title: 'Volume 3' }, { title: 'Volume 6' }],
+        },
+      });
+      expect(await gql(AUTHOR, { id: 424242 })).toEqual({
+        data: { author: null },
+      });
+    });
   });
 });
