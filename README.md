@@ -306,6 +306,24 @@ before any script runs.
   `packages/e2e/mock-api/server.js`, which shares its fixtures with the
   in-browser mock.
 
+### Reader
+
+Chapter pages (`/book/:id/chapter/:position`) have a "Reading settings"
+panel: font (serif or sans-serif), text size, line spacing, page width
+and theme (match device, light or dark: Forma's own token sets, so
+contrast stays as Forma tested it). Choices are kept in this browser's
+`localStorage` (`bookverse.reader.v1`); anything stored that is not one
+of the offered options reads as the default, so storage never reaches
+the CSS. Escape closes the panel and returns focus to its button.
+
+The reader keeps its place when text reflows. It notes which paragraph
+crosses the line under its toolbar and how far into it (a fraction of
+the paragraph's height), and after any reflow (a setting, a narrower
+window, zoom, a font loading) a `ResizeObserver` scrolls that spot back
+under the toolbar before the next paint. The browser's own scroll
+anchoring is off inside the reader so the two do not fight. Paragraphs
+carry stable ids (`p1`, `p2`, …).
+
 ### Environment variables (names only)
 
 | File                       | Variables                                                                                                                                                                                                                            |
