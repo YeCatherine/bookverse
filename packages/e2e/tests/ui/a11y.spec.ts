@@ -41,7 +41,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.emulateMedia({ colorScheme });
-        await mockApi(page);
+        // Catalog forms are for editors; other pages are checked signed out.
+        await mockApi(page, {
+          signedInAs: /\/(create|edit|delete)$/.test(path)
+            ? 'editor'
+            : undefined,
+        });
         await page.goto(path);
         await expect(page.locator('body')).toContainText(ready);
 

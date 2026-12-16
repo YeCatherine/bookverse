@@ -3,6 +3,7 @@ import * as request from 'supertest';
 import { DataSource } from 'typeorm';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
+import { asEditor } from './support/accounts';
 import { CSRF, signUp, TestReader } from './support/accounts';
 
 const CHAPTER_ONE = [
@@ -33,11 +34,13 @@ describe('Reading progress and annotations (e2e)', () => {
     bruno = await signUp(app, 'Reader Bruno');
     const author = await http()
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Elise', lastName: 'Rowan' })
       .expect(201);
     book = (
       await http()
         .post('/book')
+        .set(asEditor())
         .send({
           title: 'The Quiet Grove',
           authorId: author.body.id,
@@ -346,7 +349,7 @@ describe('Reading progress and annotations (e2e)', () => {
       .put(progressUrl())
       .send(place(1, 0, 0))
       .expect(200);
-    await http().delete(`/book/${book}`).expect(200);
+    await http().delete(`/book/${book}`).set(asEditor()).expect(200);
     expect(await count('reading_progress')).toBe(0);
   });
 });

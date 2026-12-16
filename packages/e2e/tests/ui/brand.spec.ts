@@ -22,7 +22,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await mockApi(page);
+    await mockApi(page, { signedInAs: 'editor' });
 
     for (const path of ['/', '/book', '/author/1']) {
       await page.goto(path);
@@ -54,7 +54,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    await mockApi(page);
+    await mockApi(page, { signedInAs: 'editor' });
     await page.goto('/author/create');
     await expect(page.getByRole('button', { name: 'Submit' })).toHaveCSS(
       'background-color',

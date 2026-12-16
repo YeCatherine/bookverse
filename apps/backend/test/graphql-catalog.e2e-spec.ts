@@ -10,6 +10,7 @@ import { Author } from '../src/author/entities/author.entity';
 import { Book } from '../src/book/entities/book.entity';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
+import { asEditor } from './support/accounts';
 
 interface GqlResponse<T> {
   data?: T;
@@ -74,6 +75,7 @@ describe('GraphQL catalog (e2e)', () => {
     ]) {
       const res = await request(app.getHttpServer())
         .post('/author')
+        .set(asEditor())
         .send({ firstName, lastName })
         .expect(201);
       authorIds.push(res.body.id);
@@ -82,6 +84,7 @@ describe('GraphQL catalog (e2e)', () => {
     for (let i = 0; i < 7; i++) {
       const res = await request(app.getHttpServer())
         .post('/book')
+        .set(asEditor())
         .send({
           title: `Volume ${i + 1}`,
           authorId: authorIds[i % 3],

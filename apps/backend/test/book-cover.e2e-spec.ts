@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { asEditor } from './support/accounts';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
 
@@ -15,10 +16,12 @@ describe('Generated book covers (e2e)', () => {
     await resetDatabase(app);
     const author = await request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Elise', lastName: 'Rowan' })
       .expect(201);
     const book = await request(app.getHttpServer())
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'The Quiet Grove',
         authorId: author.body.id,
@@ -68,6 +71,7 @@ describe('Generated book covers (e2e)', () => {
 
     await request(app.getHttpServer())
       .patch(`/book/${bookId}`)
+      .set(asEditor())
       .send({ title: 'The Cedar Letters' })
       .expect(200);
     const changed = await cover()

@@ -26,6 +26,7 @@
     "migration:show": "npm run typeorm -- migration:show",
     "seed": "ts-node src/database/seed/run-seed.ts",
     "seed:reset": "ts-node src/database/seed/run-seed.ts --reset",
+    "account:role": "ts-node src/account/run-set-role.ts",
     "test:e2e:timezones": "TZ=America/Los_Angeles npm run test:e2e && TZ=Pacific/Kiritimati npm run test:e2e"
   },
   "dependencies": {

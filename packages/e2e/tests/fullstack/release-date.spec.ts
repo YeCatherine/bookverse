@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { createAuthor, getJson, resetData } from './api';
+import { createAuthor, getJson, resetData, signInAsEditor } from './api';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request, context }) => {
   await resetData(request);
+  // The forms are for editors: sign the browser in as one.
+  await signInAsEditor(context);
 });
 
 // Days next to a year and month boundary move first when a date is

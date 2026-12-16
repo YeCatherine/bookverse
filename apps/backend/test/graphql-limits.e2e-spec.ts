@@ -6,6 +6,7 @@ import { Author } from '../src/author/entities/author.entity';
 import { Book } from '../src/book/entities/book.entity';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
+import { asEditor } from './support/accounts';
 
 /**
  * Author.books is a connection like every other list, and a query is
@@ -33,6 +34,7 @@ describe('GraphQL query limits (e2e)', () => {
     ]) {
       const res = await request(app.getHttpServer())
         .post('/author')
+        .set(asEditor())
         .send({ firstName, lastName })
         .expect(201);
       authorIds.push(res.body.id);
@@ -41,6 +43,7 @@ describe('GraphQL query limits (e2e)', () => {
     for (let i = 0; i < 7; i++) {
       const res = await request(app.getHttpServer())
         .post('/book')
+        .set(asEditor())
         .send({
           title: `Volume ${i + 1}`,
           authorId: authorIds[i % 3],
@@ -183,6 +186,7 @@ describe('GraphQL query limits (e2e)', () => {
 
       await request(app.getHttpServer())
         .post('/book')
+        .set(asEditor())
         .send({
           title: 'Volume 8',
           authorId: authorIds[2],

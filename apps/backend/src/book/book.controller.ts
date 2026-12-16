@@ -10,18 +10,26 @@ import {
   Query,
   Headers,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { BookService } from './book.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 import { coverEtag, renderCoverSvg } from './cover/cover-svg';
+import { CsrfGuard } from '../auth/csrf.guard';
+import { EditorGuard } from '../auth/editor.guard';
+import { SessionGuard } from '../auth/session.guard';
+
+/** Catalog writes: editors only, with the session cookie and CSRF header. */
+const EditorsOnly = () => UseGuards(CsrfGuard, SessionGuard, EditorGuard);
 
 @Controller('book')
 export class BookController {
   constructor(private readonly bookService: BookService) {}
 
   @Post()
+  @EditorsOnly()
   create(@Body() createBookDto: CreateBookDto) {
     return this.bookService.create(createBookDto);
   }
@@ -69,6 +77,7 @@ export class BookController {
   }
 
   @Patch(':id')
+  @EditorsOnly()
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateBookDto: UpdateBookDto,
@@ -77,6 +86,7 @@ export class BookController {
   }
 
   @Delete(':id')
+  @EditorsOnly()
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.bookService.remove(id);
   }

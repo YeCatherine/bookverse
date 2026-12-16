@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { API_BASE_URL } from '../../env';
-import { createAuthor, createBook, resetData } from './api';
+import { createAuthor, createBook, resetData, asEditor } from './api';
 
 test.beforeEach(async ({ request }) => {
   await resetData(request);
@@ -48,7 +48,9 @@ test('Discover and the book page are rendered on the server from the real API', 
     .toBeGreaterThan(0);
 
   // Once the book is deleted its address answers 404.
-  const deleted = await request.delete(`${API_BASE_URL}/book/${book.id}`);
+  const deleted = await request.delete(`${API_BASE_URL}/book/${book.id}`, {
+    headers: await asEditor(),
+  });
   expect(deleted.ok()).toBeTruthy();
   expect((await request.get(`/book/${book.id}`)).status()).toBe(404);
 });

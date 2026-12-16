@@ -136,6 +136,21 @@ Reverting never deletes data: a migration whose `down()` would drop a
 table that still holds rows (the baseline's `author` and `book`, or
 `chapter`) stops with an error and changes nothing.
 
+### Editors
+
+Reading the catalog is public. Creating, editing and deleting books and
+authors needs a signed-in **editor**: anonymous requests get 401, readers
+get 403, and every change also needs the `X-BookVerse-CSRF` header. New
+accounts are readers; promote one (it must exist, so sign up first):
+
+```bash
+npm run account:role -- --email you@example.test --role editor   # in apps/backend
+npm run account:role -- --email you@example.test --role reader   # take it back
+```
+
+The create and edit book forms show a draft preview of how the book will
+appear before it is saved.
+
 ### API contract notes
 
 - `GET /author` and `GET /book` take `page` and `limit` query parameters

@@ -20,7 +20,7 @@ function contrastRatio(foreground: string, background: string): number {
 test('author detail explains a missing record', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await mockApi(page);
+  await mockApi(page, { signedInAs: 'editor' });
 
   await page.goto('/author/4242');
 
@@ -38,7 +38,7 @@ test('author detail explains a missing record', async ({ page }) => {
 test('book detail explains a missing record', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await mockApi(page);
+  await mockApi(page, { signedInAs: 'editor' });
 
   await page.goto('/book/4242');
 
@@ -54,7 +54,7 @@ test('book detail explains a missing record', async ({ page }) => {
 test('a failed save keeps the form and shows the API message', async ({
   page,
 }) => {
-  await mockApi(page);
+  await mockApi(page, { signedInAs: 'editor' });
   await page.route('**/author', (route) =>
     route.request().method() === 'POST'
       ? route.fulfill({
@@ -115,7 +115,7 @@ for (const { name, entity, outage, expected } of [
       await page.emulateMedia({ colorScheme });
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
-      await mockApi(page);
+      await mockApi(page, { signedInAs: 'editor' });
       await page.route(`${API_BASE_URL}/${entity}?*`, (route) =>
         outage === 'abort' ? route.abort() : route.fulfill(outage)
       );
@@ -155,7 +155,7 @@ for (const { name, entity, outage, expected } of [
 }
 
 test('"Try again" refetches a list after an outage', async ({ page }) => {
-  await mockApi(page);
+  await mockApi(page, { signedInAs: 'editor' });
   let apiDown = true;
   let requestsAfterRecovery = 0;
   await page.route(`${API_BASE_URL}/book?*`, (route) => {
@@ -184,7 +184,7 @@ test('"Try again" refetches a list after an outage', async ({ page }) => {
 test('"Try again" shows it is busy and says so when the list is still down', async ({
   page,
 }) => {
-  await mockApi(page);
+  await mockApi(page, { signedInAs: 'editor' });
   // Requests wait here until the test lets them fail.
   const held: Array<() => Promise<void>> = [];
   let hold = false;

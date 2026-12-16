@@ -5,6 +5,7 @@ import { readAuthConfig } from './auth-config';
 import { AuthController } from './auth.controller';
 import { AUTH_CONFIG, AuthService } from './auth.service';
 import { CsrfGuard } from './csrf.guard';
+import { EditorGuard } from './editor.guard';
 import { Session } from './entities/session.entity';
 import { LoginThrottle } from './login-throttle';
 import { SessionGuard } from './session.guard';
@@ -16,9 +17,10 @@ import { SessionGuard } from './session.guard';
     AuthService,
     SessionGuard,
     CsrfGuard,
+    EditorGuard,
     { provide: LoginThrottle, useFactory: () => new LoginThrottle() },
     { provide: AUTH_CONFIG, useFactory: () => readAuthConfig() },
   ],
-  exports: [AuthService, SessionGuard, CsrfGuard, AUTH_CONFIG],
+  exports: [AuthService, SessionGuard, CsrfGuard, EditorGuard, AUTH_CONFIG],
 })
 export class AuthModule {}

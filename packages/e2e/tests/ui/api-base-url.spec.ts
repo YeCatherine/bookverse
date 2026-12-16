@@ -8,7 +8,7 @@ test.describe('API base URL', () => {
   }) => {
     // The profile itself is rendered on the server (see author-detail);
     // the browser fetches the covers from the API.
-    const requests = await mockApi(page);
+    const requests = await mockApi(page, { signedInAs: 'editor' });
     await page.goto('/author/1');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Elise Rowan' })
@@ -21,7 +21,7 @@ test.describe('API base URL', () => {
   test('author edit loads and saves through the API base URL', async ({
     page,
   }) => {
-    const requests = await mockApi(page);
+    const requests = await mockApi(page, { signedInAs: 'editor' });
     await page.goto('/author/1/edit');
     await expect(page.getByLabel('First Name:')).toHaveValue('Elise');
     await page.getByLabel('First Name:').fill('Eliza');
@@ -36,7 +36,7 @@ test.describe('API base URL', () => {
   });
 
   test('author create posts to the API base URL', async ({ page }) => {
-    const requests = await mockApi(page);
+    const requests = await mockApi(page, { signedInAs: 'editor' });
     await page.goto('/author/create');
     await page.getByLabel('First Name:').fill('Lena');
     await page.getByLabel('Last Name:').fill('Voss');
@@ -51,7 +51,7 @@ test.describe('API base URL', () => {
   });
 
   test('author delete calls the API base URL', async ({ page }) => {
-    const requests = await mockApi(page);
+    const requests = await mockApi(page, { signedInAs: 'editor' });
     await page.goto('/author/1/delete');
     await page.getByRole('button', { name: 'Yes, Delete' }).click();
     await expect(page).toHaveURL(/\/author$/);
@@ -60,7 +60,7 @@ test.describe('API base URL', () => {
   });
 
   test('author list loads from the API base URL', async ({ page }) => {
-    const requests = await mockApi(page);
+    const requests = await mockApi(page, { signedInAs: 'editor' });
     await page.goto('/author');
     await expect(
       page.getByRole('link', { name: 'Elise Rowan', exact: true })

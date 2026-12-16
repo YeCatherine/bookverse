@@ -1,5 +1,33 @@
-import { APIRequestContext, expect } from '@playwright/test';
-import { API_BASE_URL } from '../../env';
+import { APIRequestContext, BrowserContext, expect } from '@playwright/test';
+import { API_BASE_URL, FIXTURE_CONTROL_URL } from '../../env';
+
+type SessionCookie = { name: string; value: string };
+let editorCookie: Promise<SessionCookie> | undefined;
+
+/** A session cookie for a synthetic editor, from the test-only control port. */
+export function editorSession(): Promise<SessionCookie> {
+  editorCookie ??= fetch(`${FIXTURE_CONTROL_URL}/editor`, { method: 'POST' })
+    .then((res) => {
+      if (res.status !== 201) throw new Error(`/editor answered ${res.status}`);
+      return res.json() as Promise<{ cookie: SessionCookie }>;
+    })
+    .then((body) => body.cookie);
+  return editorCookie;
+}
+
+/** Headers for a catalog write made as the editor. */
+export async function asEditor() {
+  const { name, value } = await editorSession();
+  return { Cookie: `${name}=${value}`, 'X-BookVerse-CSRF': '1' };
+}
+
+/** Signs the browser context in as the editor (the cookie is for the API host). */
+export async function signInAsEditor(context: BrowserContext) {
+  const { name, value } = await editorSession();
+  await context.addCookies([
+    { name, value, url: API_BASE_URL, httpOnly: true, sameSite: 'Lax' },
+  ]);
+}
 
 type Page<T> = { data: T[]; totalPages: number };
 type Row = { id: number };
@@ -13,7 +41,9 @@ async function deleteAll(request: APIRequestContext, entity: string) {
       return;
     }
     for (const row of data) {
-      const del = await request.delete(`${API_BASE_URL}/${entity}/${row.id}`);
+      const del = await request.delete(`${API_BASE_URL}/${entity}/${row.id}`, {
+        headers: await asEditor(),
+      });
       expect(del.ok()).toBeTruthy();
     }
   }
@@ -32,6 +62,7 @@ export async function createAuthor(
 ): Promise<Row> {
   const res = await request.post(`${API_BASE_URL}/author`, {
     data: { firstName, lastName },
+    headers: await asEditor(),
   });
   expect(res.status()).toBe(201);
   return res.json();
@@ -46,7 +77,10 @@ export async function createBook(
     releaseDate: string;
   }
 ): Promise<Row> {
-  const res = await request.post(`${API_BASE_URL}/book`, { data: book });
+  const res = await request.post(`${API_BASE_URL}/book`, {
+    data: book,
+    headers: await asEditor(),
+  });
   expect(res.status()).toBe(201);
   return res.json();
 }

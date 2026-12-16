@@ -5,7 +5,7 @@ import { mockApi } from './api-mock';
 test('deleting a book deletes the book, not the author with that id', async ({
   page,
 }) => {
-  const requests = await mockApi(page);
+  const requests = await mockApi(page, { signedInAs: 'editor' });
   await page.goto('/book/1/delete');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Delete book'
@@ -19,7 +19,7 @@ test('deleting a book deletes the book, not the author with that id', async ({
 });
 
 test('cancelling a book delete returns to the book list', async ({ page }) => {
-  const requests = await mockApi(page);
+  const requests = await mockApi(page, { signedInAs: 'editor' });
   await page.goto('/book/1/delete');
   await page.getByRole('button', { name: 'No, Cancel' }).click();
   await expect(page).toHaveURL(/\/book$/);

@@ -3,7 +3,7 @@ import * as request from 'supertest';
 import { DataSource } from 'typeorm';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
-import { CSRF, signUp, TestReader } from './support/accounts';
+import { CSRF, signUp, TestReader, asEditor } from './support/accounts';
 
 describe('Reading lists (e2e)', () => {
   let app: INestApplication;
@@ -24,12 +24,14 @@ describe('Reading lists (e2e)', () => {
     bruno = await signUp(app, 'Reader Bruno');
     const author = await http()
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Elise', lastName: 'Rowan' })
       .expect(201);
     const book = async (title: string) =>
       (
         await http()
           .post('/book')
+          .set(asEditor())
           .send({
             title,
             authorId: author.body.id,
@@ -295,7 +297,7 @@ describe('Reading lists (e2e)', () => {
     const id = await aliceList();
     await as(alice).put(`/library/lists/${id}/books/${grove}`).expect(200);
     await as(alice).put(`/library/lists/${id}/books/${ledger}`).expect(200);
-    await http().delete(`/book/${grove}`).expect(200);
+    await http().delete(`/book/${grove}`).set(asEditor()).expect(200);
     const after = await as(alice).get(`/library/lists/${id}`).expect(200);
     expect(
       after.body.items.map((i: { book: { id: number } }) => i.book.id),
@@ -377,6 +379,7 @@ describe('Reading lists (e2e)', () => {
     const third = (
       await http()
         .post('/book')
+        .set(asEditor())
         .send({
           title: 'Frost Before Morning',
           authorId: (await db.query('SELECT id FROM author LIMIT 1'))[0].id,

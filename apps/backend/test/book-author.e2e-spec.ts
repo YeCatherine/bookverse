@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { asEditor } from './support/accounts';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
 
@@ -22,6 +23,7 @@ describe('Book ↔ author link (e2e)', () => {
   const author = (firstName: string, lastName: string) =>
     http()
       .post('/author')
+      .set(asEditor())
       .send({ firstName, lastName })
       .expect(201)
       .then((res) => res.body as { id: number });
@@ -29,6 +31,7 @@ describe('Book ↔ author link (e2e)', () => {
   const book = (authorId: number) =>
     http()
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'The Cedar Letters',
         authorId,
@@ -57,6 +60,7 @@ describe('Book ↔ author link (e2e)', () => {
 
     await http()
       .patch(`/book/${created.id}`)
+      .set(asEditor())
       .send({ authorId: lena.id })
       .expect(200);
 
@@ -70,6 +74,7 @@ describe('Book ↔ author link (e2e)', () => {
 
     await http()
       .patch(`/book/${created.id}`)
+      .set(asEditor())
       .send({ pageCount: 250 })
       .expect(200);
 
@@ -83,6 +88,7 @@ describe('Book ↔ author link (e2e)', () => {
   it('rejects an authorId that does not exist', async () => {
     const res = await http()
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'Orphan',
         authorId: 4242,

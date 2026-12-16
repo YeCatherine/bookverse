@@ -52,11 +52,24 @@ export const FAILING_BOOK_ID = mock.FAILING_BOOK_ID;
  * Serves the REST API from fixtures and records every request that
  * reaches the configured API base URL.
  */
-export async function mockApi(page: Page) {
+export async function mockApi(
+  page: Page,
+  { signedInAs }: { signedInAs?: 'editor' | 'reader' } = {}
+) {
   const requests: Request[] = [];
   await page.route(`${API_BASE_URL}/**`, async (route) => {
     const request = route.request();
     requests.push(request);
+    if (signedInAs && new URL(request.url()).pathname === '/auth/me') {
+      return route.fulfill({
+        json: {
+          id: 99,
+          email: `${signedInAs}@example.test`,
+          displayName: signedInAs === 'editor' ? 'Test Editor' : 'Test Reader',
+          role: signedInAs,
+        },
+      });
+    }
     const answer = mock.respond(request.method(), new URL(request.url()), () =>
       request.postDataJSON()
     );

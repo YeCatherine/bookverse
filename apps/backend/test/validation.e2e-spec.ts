@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { asEditor } from './support/accounts';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
 
@@ -21,6 +22,7 @@ describe('Request validation (e2e)', () => {
   const createAuthor = () =>
     request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Elise', lastName: 'Rowan' })
       .expect(201)
       .then((res) => res.body.id as number);
@@ -28,6 +30,7 @@ describe('Request validation (e2e)', () => {
   it('rejects an author without names', async () => {
     const res = await request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({})
       .expect(400);
     expect(res.body.message).toEqual(
@@ -41,6 +44,7 @@ describe('Request validation (e2e)', () => {
   it('rejects empty author names', async () => {
     await request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({ firstName: '', lastName: 'Rowan' })
       .expect(400);
   });
@@ -48,6 +52,7 @@ describe('Request validation (e2e)', () => {
   it('ignores a client-supplied id and other unknown fields', async () => {
     const res = await request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({ id: 999, firstName: 'Elise', lastName: 'Rowan', admin: true })
       .expect(201);
     expect(res.body.id).not.toBe(999);
@@ -58,6 +63,7 @@ describe('Request validation (e2e)', () => {
     const authorId = await createAuthor();
     const res = await request(app.getHttpServer())
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'The Quiet Grove',
         authorId: String(authorId),
@@ -90,6 +96,7 @@ describe('Request validation (e2e)', () => {
     const authorId = await createAuthor();
     await request(app.getHttpServer())
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'The Quiet Grove',
         authorId,
@@ -104,6 +111,7 @@ describe('Request validation (e2e)', () => {
     const authorId = await createAuthor();
     const created = await request(app.getHttpServer())
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'The Quiet Grove',
         authorId,
@@ -113,6 +121,7 @@ describe('Request validation (e2e)', () => {
       .expect(201);
     const res = await request(app.getHttpServer())
       .patch(`/book/${created.body.id}`)
+      .set(asEditor())
       .send({ title: 'The Quiet Grove (2nd ed.)' })
       .expect(200);
     expect(res.body).toMatchObject({

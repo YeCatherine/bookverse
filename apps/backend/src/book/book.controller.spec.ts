@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BookController } from './book.controller';
 import { BookService } from './book.service';
+import { CsrfGuard } from '../auth/csrf.guard';
+import { EditorGuard } from '../auth/editor.guard';
+import { SessionGuard } from '../auth/session.guard';
 
 describe('BookController', () => {
   let controller: BookController;
@@ -30,7 +33,16 @@ describe('BookController', () => {
           useValue: mockBookService,
         },
       ],
-    }).compile();
+    })
+      // Access rules are covered by test/editorial.e2e-spec.ts; here the
+      // guards are stubbed so the controller can be built on its own.
+      .overrideGuard(CsrfGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(SessionGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(EditorGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<BookController>(BookController);
   });

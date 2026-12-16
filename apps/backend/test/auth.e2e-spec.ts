@@ -16,7 +16,8 @@ describe('Accounts and sessions (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await resetDatabase(app);
+    // These tests inspect the account table, so no editor is added.
+    await resetDatabase(app, { editor: false });
   });
 
   afterAll(async () => {

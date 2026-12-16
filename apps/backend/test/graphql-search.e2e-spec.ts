@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
+import { asEditor } from './support/accounts';
 
 interface GqlResponse<T> {
   data?: T;
@@ -50,8 +51,13 @@ describe('GraphQL book search (e2e)', () => {
     app = await createTestApp();
     await resetDatabase(app);
     const author = async (firstName: string, lastName: string) =>
-      (await http().post('/author').send({ firstName, lastName }).expect(201))
-        .body.id as number;
+      (
+        await http()
+          .post('/author')
+          .set(asEditor())
+          .send({ firstName, lastName })
+          .expect(201)
+      ).body.id as number;
     rowan = await author('Elise', 'Rowan');
     ellery = await author('Marin', 'Ellery');
     const zoë = await author('Zoë', 'Brandt');
@@ -64,6 +70,7 @@ describe('GraphQL book search (e2e)', () => {
     ] as const) {
       await http()
         .post('/book')
+        .set(asEditor())
         .send({ title, authorId, pageCount: 200, releaseDate })
         .expect(201);
     }

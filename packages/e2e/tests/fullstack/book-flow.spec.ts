@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { createAuthor, getJson, resetData } from './api';
+import { createAuthor, getJson, resetData, signInAsEditor } from './api';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request, context }) => {
   await resetData(request);
+  // The forms are for editors: sign the browser in as one.
+  await signInAsEditor(context);
 });
 
 test('a book can be created for an author, viewed, edited and deleted', async ({

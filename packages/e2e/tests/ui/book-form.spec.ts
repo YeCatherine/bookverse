@@ -5,7 +5,7 @@ import { mockApi } from './api-mock';
 test('creating a book posts the chosen author and typed values', async ({
   page,
 }) => {
-  const requests = await mockApi(page);
+  const requests = await mockApi(page, { signedInAs: 'editor' });
   await page.goto('/book/create');
 
   const author = page.getByLabel('Author:');
@@ -32,7 +32,7 @@ test('creating a book posts the chosen author and typed values', async ({
 test('a book cannot be submitted without choosing an author', async ({
   page,
 }) => {
-  const requests = await mockApi(page);
+  const requests = await mockApi(page, { signedInAs: 'editor' });
   await page.goto('/book/create');
   await page.getByLabel('Title:').fill('Untitled');
   await page.getByLabel('Page Count:').fill('10');
@@ -46,7 +46,7 @@ test('a book cannot be submitted without choosing an author', async ({
 test('editing a book prefills every field and patches only form fields', async ({
   page,
 }) => {
-  const requests = await mockApi(page);
+  const requests = await mockApi(page, { signedInAs: 'editor' });
   await page.goto('/book/1/edit');
 
   await expect(page.getByLabel('Title:')).toHaveValue('The Quiet Grove');

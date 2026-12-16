@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
+import { asEditor } from './support/accounts';
 
 /**
  * Locks in the REST contract the frontend uses for authors and books:
@@ -29,6 +30,7 @@ describe('Author and book CRUD (e2e)', () => {
   const createAuthor = (firstName: string, lastName: string) =>
     http()
       .post('/author')
+      .set(asEditor())
       .send({ firstName, lastName })
       .expect(201)
       .then((res) => res.body);
@@ -49,6 +51,7 @@ describe('Author and book CRUD (e2e)', () => {
 
       const updated = await http()
         .patch(`/author/${created.id}`)
+        .set(asEditor())
         .send({ lastName: 'Rowan-Hale' })
         .expect(200);
       expect(updated.body).toMatchObject({
@@ -57,7 +60,7 @@ describe('Author and book CRUD (e2e)', () => {
         lastName: 'Rowan-Hale',
       });
 
-      await http().delete(`/author/${created.id}`).expect(200);
+      await http().delete(`/author/${created.id}`).set(asEditor()).expect(200);
       const list = await http().get('/author').expect(200);
       expect(list.body.count).toBe(0);
     });
@@ -112,6 +115,7 @@ describe('Author and book CRUD (e2e)', () => {
       const author = await createAuthor('Lena', 'Voss');
       const created = await http()
         .post('/book')
+        .set(asEditor())
         .send({
           title: 'A Map of Small Kindnesses',
           authorId: author.id,
@@ -147,12 +151,16 @@ describe('Author and book CRUD (e2e)', () => {
 
       await http()
         .patch(`/book/${created.body.id}`)
+        .set(asEditor())
         .send({ title: 'A Map of Small Kindnesses (paperback)' })
         .expect(200);
       const renamed = await http().get(`/book/${created.body.id}`).expect(200);
       expect(renamed.body.title).toBe('A Map of Small Kindnesses (paperback)');
 
-      await http().delete(`/book/${created.body.id}`).expect(200);
+      await http()
+        .delete(`/book/${created.body.id}`)
+        .set(asEditor())
+        .expect(200);
       const list = await http().get('/book').expect(200);
       expect(list.body).toEqual({
         data: [],
@@ -166,6 +174,7 @@ describe('Author and book CRUD (e2e)', () => {
       const author = await createAuthor('Lena', 'Voss');
       await http()
         .post('/book')
+        .set(asEditor())
         .send({
           title: 'A Map of Small Kindnesses',
           authorId: author.id,
@@ -189,6 +198,7 @@ describe('Author and book CRUD (e2e)', () => {
       const author = await createAuthor('Lena', 'Voss');
       const book = await http()
         .post('/book')
+        .set(asEditor())
         .send({
           title: 'A Map of Small Kindnesses',
           authorId: author.id,
@@ -196,7 +206,7 @@ describe('Author and book CRUD (e2e)', () => {
           releaseDate: '2021-03-02',
         })
         .expect(201);
-      await http().delete(`/book/${book.body.id}`).expect(200);
+      await http().delete(`/book/${book.body.id}`).set(asEditor()).expect(200);
       const res = await http().get(`/author/${author.id}`).expect(200);
       expect(res.body.lastName).toBe('Voss');
     });

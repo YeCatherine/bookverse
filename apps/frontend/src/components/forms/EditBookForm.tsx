@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, apiErrorMessage } from '@/lib/api';
+import { accountApi } from '@/lib/account';
+import { EditorsOnly } from '@/components/account/EditorsOnly';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author, Book } from '@/types/ContentItems';
 import { EditFormEntityHeader } from '@/components/ui/EditFormEntityHeader';
@@ -93,15 +95,18 @@ const EditBookForm = ({ entity = 'book' }: { entity: string }) => {
     setError(null);
     try {
       if (id) {
-        await api.patch(`/${entity}/${id}`, payload);
+        await accountApi.patch(`/${entity}/${id}`, payload);
       } else {
-        await api.post(`/${entity}`, payload);
+        await accountApi.post(`/${entity}`, payload);
       }
       router.push(`/${entity}`);
     } catch (err) {
       setError(apiErrorMessage(err));
     }
   };
+  const previewAuthor = optionsList.find(
+    (option) => String(option.id) === contentItem.authorId,
+  );
   return (
     <div className="mx-auto max-w-md px-4 py-8">
       <EditFormEntityHeader entity={entity} id={id} />
@@ -154,7 +159,46 @@ const EditBookForm = ({ entity = 'book' }: { entity: string }) => {
           </Button>
         </form>
       </Card>
+      <section aria-labelledby="book-preview-heading" className="mt-6">
+        <h2
+          id="book-preview-heading"
+          className="font-heading text-xl text-forma-text"
+        >
+          Draft preview
+        </h2>
+        <p className="text-sm text-forma-muted">
+          How the book will appear in the catalog once saved.
+        </p>
+        <Card className="mt-2" data-testid="book-preview">
+          <p className="font-heading text-2xl text-forma-text">
+            {contentItem.title.trim() || 'Untitled'}
+          </p>
+          <p className="text-forma-muted">
+            {previewAuthor
+              ? `by ${previewAuthor.firstName} ${previewAuthor.lastName}`
+              : 'No author chosen yet'}
+          </p>
+          <p className="text-forma-muted">
+            {[
+              contentItem.releaseDate &&
+                `Released ${contentItem.releaseDate.slice(0, 4)}`,
+              contentItem.pageCount && `${contentItem.pageCount} pages`,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'Release date and length not set'}
+          </p>
+        </Card>
+      </section>
     </div>
   );
 };
-export default EditBookForm;
+
+/** The form, for editors only (see EditorsOnly). */
+const EditBookFormForEditors = (
+  props: React.ComponentProps<typeof EditBookForm>,
+) => (
+  <EditorsOnly>
+    <EditBookForm {...props} />
+  </EditorsOnly>
+);
+export default EditBookFormForEditors;

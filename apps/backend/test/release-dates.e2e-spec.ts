@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { asEditor } from './support/accounts';
 import { DataSource } from 'typeorm';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
@@ -24,6 +25,7 @@ describe(`Release dates and timestamps, TZ=${
     await resetDatabase(app);
     const res = await request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Elise', lastName: 'Rowan' })
       .expect(201);
     authorId = res.body.id;
@@ -34,7 +36,7 @@ describe(`Release dates and timestamps, TZ=${
   });
 
   const createBook = (releaseDate: unknown) =>
-    request(app.getHttpServer()).post('/book').send({
+    request(app.getHttpServer()).post('/book').set(asEditor()).send({
       title: 'The Quiet Grove',
       authorId,
       pageCount: 312,
@@ -64,6 +66,7 @@ describe(`Release dates and timestamps, TZ=${
 
       await request(app.getHttpServer())
         .patch(`/book/${id}`)
+        .set(asEditor())
         .send({ releaseDate: '2021-03-02' })
         .expect(200);
       const updated = await request(app.getHttpServer()).get(`/book/${id}`);

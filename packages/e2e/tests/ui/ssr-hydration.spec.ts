@@ -49,7 +49,7 @@ for (const { path, ready } of routes) {
       }
     });
     page.on('pageerror', (error) => problems.push(error.message));
-    await mockApi(page);
+    await mockApi(page, { signedInAs: 'editor' });
     await page.goto(path);
     // Client-side data loading only shows up once the page is hydrated.
     await expect(page.locator('body')).toContainText(ready);

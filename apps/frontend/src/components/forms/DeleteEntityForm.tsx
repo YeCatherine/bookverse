@@ -1,5 +1,7 @@
 import { useParams, useRouter } from 'next/navigation';
-import { api, apiErrorMessage } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/api';
+import { accountApi } from '@/lib/account';
+import { EditorsOnly } from '@/components/account/EditorsOnly';
 import { RequestError } from '@/components/ui/RequestError';
 import React, { useState } from 'react';
 import { Button, Card } from '@forma/ui';
@@ -22,7 +24,7 @@ const DeleteEntityForm = ({ entity = 'author' }: { entity: string }) => {
   const handleDelete = async () => {
     setError(null);
     try {
-      await api.delete(`/${entity}/${id}`);
+      await accountApi.delete(`/${entity}/${id}`);
       router.push(`/${entity}`);
     } catch (err) {
       setError(apiErrorMessage(err));
@@ -46,4 +48,13 @@ const DeleteEntityForm = ({ entity = 'author' }: { entity: string }) => {
     </div>
   );
 };
-export default DeleteEntityForm;
+
+/** The form, for editors only (see EditorsOnly). */
+const DeleteEntityFormForEditors = (
+  props: React.ComponentProps<typeof DeleteEntityForm>,
+) => (
+  <EditorsOnly>
+    <DeleteEntityForm {...props} />
+  </EditorsOnly>
+);
+export default DeleteEntityFormForEditors;

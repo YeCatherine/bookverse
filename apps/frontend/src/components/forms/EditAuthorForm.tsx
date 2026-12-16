@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from 'react';
 
 import { api, apiErrorMessage } from '@/lib/api';
+import { accountApi } from '@/lib/account';
+import { EditorsOnly } from '@/components/account/EditorsOnly';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author } from '@/types/ContentItems';
 import { useParams, useRouter } from 'next/navigation';
@@ -39,9 +41,9 @@ const EditAuthorForm = ({ entity = 'author' }: { entity: string }) => {
     setError(null);
     try {
       if (id) {
-        await api.patch(`/${entity}/${id}`, contentItem);
+        await accountApi.patch(`/${entity}/${id}`, contentItem);
       } else {
-        await api.post(`/${entity}`, contentItem);
+        await accountApi.post(`/${entity}`, contentItem);
       }
       router.push(`/${entity}`);
     } catch (err) {
@@ -76,4 +78,12 @@ const EditAuthorForm = ({ entity = 'author' }: { entity: string }) => {
   );
 };
 
-export default EditAuthorForm;
+/** The form, for editors only (see EditorsOnly). */
+const EditAuthorFormForEditors = (
+  props: React.ComponentProps<typeof EditAuthorForm>,
+) => (
+  <EditorsOnly>
+    <EditAuthorForm {...props} />
+  </EditorsOnly>
+);
+export default EditAuthorFormForEditors;

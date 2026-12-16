@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { asEditor } from './support/accounts';
 import { DataSource } from 'typeorm';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
@@ -19,12 +20,14 @@ describe('Book chapters (e2e)', () => {
     await resetDatabase(app);
     const author = await request(app.getHttpServer())
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Elise', lastName: 'Rowan' })
       .expect(201);
     const createBook = async (title: string) =>
       (
         await request(app.getHttpServer())
           .post('/book')
+          .set(asEditor())
           .send({
             title,
             authorId: author.body.id,
@@ -102,7 +105,7 @@ describe('Book chapters (e2e)', () => {
   });
 
   it('deletes the chapters together with their book', async () => {
-    await http().delete(`/book/${bookId}`).expect(200);
+    await http().delete(`/book/${bookId}`).set(asEditor()).expect(200);
     const [{ n }] = await db.query(
       'SELECT COUNT(*) AS n FROM chapter WHERE bookId = ?',
       [bookId],

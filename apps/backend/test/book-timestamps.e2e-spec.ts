@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { asEditor } from './support/accounts';
 import { DataSource } from 'typeorm';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
@@ -25,10 +26,12 @@ describe('Book timestamps (e2e)', () => {
   it('moves updatedAt forward on update and keeps createdAt', async () => {
     const author = await http()
       .post('/author')
+      .set(asEditor())
       .send({ firstName: 'Lena', lastName: 'Voss' })
       .expect(201);
     const created = await http()
       .post('/book')
+      .set(asEditor())
       .send({
         title: 'A Map of Small Kindnesses',
         authorId: author.body.id,
@@ -45,6 +48,7 @@ describe('Book timestamps (e2e)', () => {
     await pause(1100);
     await http()
       .patch(`/book/${created.body.id}`)
+      .set(asEditor())
       .send({ pageCount: 205 })
       .expect(200);
     const after = (await http().get(`/book/${created.body.id}`).expect(200))
