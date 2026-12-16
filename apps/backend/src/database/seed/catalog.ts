@@ -16,6 +16,8 @@ export interface SeedBook {
   pageCount: number;
   /** YYYY-MM-DD */
   releaseDate: string;
+  /** Rights allow readers to download it (see Book.offlineAllowed). */
+  offlineAllowed?: boolean;
 }
 
 const elise = { firstName: 'Elise', lastName: 'Rowan' };
@@ -40,18 +42,21 @@ export const seedBooks: SeedBook[] = [
     author: elise,
     pageCount: 312,
     releaseDate: '2023-04-18',
+    offlineAllowed: true,
   },
   {
     title: 'The Cedar Letters',
     author: marin,
     pageCount: 248,
     releaseDate: '2022-09-06',
+    offlineAllowed: true,
   },
   {
     title: 'A Map of Small Kindnesses',
     author: lena,
     pageCount: 204,
     releaseDate: '2021-03-02',
+    offlineAllowed: true,
   },
   {
     title: "The Lantern Keeper's Almanac",

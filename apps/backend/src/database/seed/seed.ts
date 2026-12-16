@@ -69,17 +69,20 @@ export async function seedCatalog(
           title: seed.title,
           pageCount: seed.pageCount,
           releaseDate: seed.releaseDate,
+          offlineAllowed: seed.offlineAllowed ?? false,
           author: { id: author.id },
         });
         bookId = identifiers[0].id;
         result.booksCreated++;
       } else if (
         book.pageCount !== seed.pageCount ||
-        book.releaseDate !== seed.releaseDate
+        book.releaseDate !== seed.releaseDate ||
+        book.offlineAllowed !== (seed.offlineAllowed ?? false)
       ) {
         await manager.update(Book, book.id, {
           pageCount: seed.pageCount,
           releaseDate: seed.releaseDate,
+          offlineAllowed: seed.offlineAllowed ?? false,
         });
         result.booksUpdated++;
       }

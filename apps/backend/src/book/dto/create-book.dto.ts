@@ -1,4 +1,6 @@
 import {
+  IsBoolean,
+  IsOptional,
   IsString,
   IsInt,
   IsNotEmpty,
@@ -36,4 +38,13 @@ export class CreateBookDto {
     { message: 'releaseDate must be a real calendar day' },
   )
   readonly releaseDate: string;
+
+  @ApiProperty({
+    example: false,
+    required: false,
+    description: 'Readers may download the book for offline reading',
+  })
+  @IsOptional()
+  @IsBoolean()
+  readonly offlineAllowed?: boolean;
 }

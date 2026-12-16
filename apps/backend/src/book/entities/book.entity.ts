@@ -37,4 +37,11 @@ export class Book {
   /** Calendar day, "YYYY-MM-DD". */
   @Column({ type: 'date' })
   releaseDate: string;
+
+  /**
+   * Whether readers may keep a copy on their device (the rights holder
+   * allows offline reading). Off unless an editor turns it on.
+   */
+  @Column({ default: false })
+  offlineAllowed: boolean;
 }

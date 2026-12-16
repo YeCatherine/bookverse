@@ -1,7 +1,10 @@
 import { spawnSync } from 'child_process';
 import { join } from 'path';
 import { DataSource } from 'typeorm';
-import { dataSourceOptions } from '../src/database/data-source-options';
+import {
+  dataSourceOptions,
+  migrations,
+} from '../src/database/data-source-options';
 import { seedAuthors, seedBooks } from '../src/database/seed/catalog';
 import { seedChapters } from '../src/database/seed/chapters';
 import { seedCatalog } from '../src/database/seed/seed';
@@ -243,7 +246,7 @@ describe('Sample catalog seed (e2e)', () => {
         });
         expect(status).toBe(1);
         expect(output).toContain(
-          '7 migrations are pending and DB_MIGRATIONS_RUN=false',
+          `${migrations.length} migrations are pending and DB_MIGRATIONS_RUN=false`,
         );
         expect(
           (await tablesIn()).filter((name: string) => name !== 'migrations'),

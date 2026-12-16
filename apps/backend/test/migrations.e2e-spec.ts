@@ -81,7 +81,10 @@ describe('Schema migrations (e2e)', () => {
       author,
       book: book.map((row: Record<string, unknown>) => {
         const rest = { ...row };
+        // releaseDate changes type (migration 3); offlineAllowed is a new
+        // flag (migration 8) that comes and goes with its migration.
         delete rest.releaseDate;
+        delete rest.offlineAllowed;
         return rest;
       }),
     };
@@ -137,7 +140,8 @@ describe('Schema migrations (e2e)', () => {
     );
     // Everything else the entities want is book.releaseDate (migration 3),
     // the chapter table (migration 4) or the account and library tables
-    // (migration 5) or the reading tables (migration 7).
+    // (migration 5) or the reading tables (migration 7) or
+    // book.offlineAllowed (migration 8).
     const laterTables = [
       '`chapter`',
       '`account`',
@@ -151,6 +155,7 @@ describe('Schema migrations (e2e)', () => {
       (q) =>
         !q.includes('`updatedAt` `updatedAt`') &&
         !q.includes('`releaseDate`') &&
+        !q.includes('`offlineAllowed`') &&
         !laterTables.some((table) => q.includes(table)),
     );
     expect(unexplained).toEqual([]);
@@ -196,6 +201,19 @@ describe('Schema migrations (e2e)', () => {
     (await ds.query('SELECT name FROM migrations ORDER BY id')).map(
       (r: { name: string }) => r.name,
     );
+
+  /** Applies every migration, then reverts the ones newer than `name`. */
+  const undoableRunUpTo = async (ds: DataSource, name: string) => {
+    await ds.runMigrations();
+    await undoNewerThan(ds, name);
+  };
+
+  /** Reverts the migrations newer than `name`, newest first. */
+  const undoNewerThan = async (ds: DataSource, name: string) => {
+    while ((await appliedMigrations(ds)).at(-1) !== name) {
+      await ds.undoLastMigration();
+    }
+  };
 
   const BASELINE_REFUSAL =
     /BaselineSchema1706566648000 refuses to drop tables that hold data: author \(1 row\), book \(\d rows?\)\. Nothing was changed\./;
@@ -265,18 +283,18 @@ describe('Schema migrations (e2e)', () => {
       "INSERT INTO chapter (position, title, body, bookId) VALUES (1, 'Arrival', 'Sample text.', 1)",
     );
 
-    // The empty reading tables, the shelves column and the empty account
-    // and library tables go first.
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
+    // The later migrations (empty tables, the shelves column, the
+    // offline flag) go first.
+    await undoNewerThan(ds, 'CreateChapter1797375965000');
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateChapter1797375965000 refuses to drop tables that hold data: chapter \(1 row\)\. Nothing was changed\./,
     );
     expect(await ds.query('SELECT title FROM chapter')).toEqual([
       { title: 'Arrival' },
     ]);
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 3);
+    expect((await appliedMigrations(ds)).at(-1)).toBe(
+      'CreateChapter1797375965000',
+    );
 
     // Once the chapters are gone the migration reverts normally.
     await ds.query('DELETE FROM chapter');
@@ -298,16 +316,18 @@ describe('Schema migrations (e2e)', () => {
       'INSERT INTO reading_list_item (position, listId, bookId) VALUES (1, 1, 1)',
     );
 
-    // The empty reading tables go, then shelves revert keeping every row.
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
+    // The offline flag and the empty reading tables go, then shelves
+    // revert keeping every row.
+    await undoNewerThan(ds, 'CreateAccountsAndLibrary1797391699000');
     expect(await ds.query('SELECT name FROM reading_list')).toEqual([
       { name: 'Autumn reading' },
     ]);
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateAccountsAndLibrary1797391699000 refuses to drop tables that hold data: account \(1 row\), reading_list \(1 row\), reading_list_item \(1 row\)\. Nothing was changed\./,
     );
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 2);
+    expect((await appliedMigrations(ds)).at(-1)).toBe(
+      'CreateAccountsAndLibrary1797391699000',
+    );
     expect(await ds.query('SELECT name FROM reading_list')).toEqual([
       { name: 'Autumn reading' },
     ]);
@@ -339,14 +359,41 @@ describe('Schema migrations (e2e)', () => {
     await ds.query(
       "INSERT INTO annotation (clientId, chapter, paragraph, start, end, quote, version, accountId, bookId) VALUES ('7b0c4a8e-2f51-4c51-9a55-0d6f0c1e2a01', 1, 0, 0, 6, 'Sample', 1, 1, 1)",
     );
+    await undoNewerThan(ds, 'CreateReadingProgressAndAnnotations1797404000000');
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateReadingProgressAndAnnotations1797404000000 refuses to drop tables that hold data: annotation \(1 row\), reading_progress \(1 row\)\. Nothing was changed\./,
     );
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length);
+    expect((await appliedMigrations(ds)).at(-1)).toBe(
+      'CreateReadingProgressAndAnnotations1797404000000',
+    );
     // Deleting the book takes its progress and notes with it.
     await ds.query('DELETE FROM book');
     await ds.undoLastMigration();
     expect(Object.keys(await showCreate(ds))).not.toContain('annotation');
+  });
+
+  it('adds the offline flag off for existing books and drops it without losing books', async () => {
+    const ds = await freshDatabase('bv_offline_flag');
+    await undoableRunUpTo(
+      ds,
+      'CreateReadingProgressAndAnnotations1797404000000',
+    );
+    await insertSample(ds);
+    await ds.runMigrations();
+    expect(
+      await ds.query('SELECT title, offlineAllowed FROM book ORDER BY id'),
+    ).toEqual([{ title: 'The Quiet Grove', offlineAllowed: 0 }]);
+
+    await ds.undoLastMigration();
+    const columns = await ds.query(
+      "SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'book'",
+    );
+    expect(columns.map((c: { name: string }) => c.name)).not.toContain(
+      'offlineAllowed',
+    );
+    expect(await ds.query('SELECT title FROM book')).toEqual([
+      { title: 'The Quiet Grove' },
+    ]);
   });
 
   it('adopts a database that synchronize created before migrations', async () => {

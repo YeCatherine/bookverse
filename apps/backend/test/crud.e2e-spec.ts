@@ -140,6 +140,7 @@ describe('Author and book CRUD (e2e)', () => {
         createdAt: iso,
         updatedAt: iso,
         releaseDate: '2021-03-02',
+        offlineAllowed: false,
         author: {
           id: author.id,
           firstName: 'Lena',
@@ -187,6 +188,7 @@ describe('Author and book CRUD (e2e)', () => {
       expect(Object.keys(list.body.data[0]).sort()).toEqual([
         'createdAt',
         'id',
+        'offlineAllowed',
         'pageCount',
         'releaseDate',
         'title',
