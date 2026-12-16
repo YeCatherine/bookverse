@@ -1,3 +1,4 @@
+import { ContinueReading } from '@/components/reader/ContinueReading';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -109,6 +110,7 @@ export default async function BookPage({ params }: Params) {
           <p className="text-forma-muted">{book.pageCount} pages</p>
           <ShareLink url={`${SITE_URL}/book/${book.id}`} title={book.title} />
           <AddToList bookId={book.id} title={book.title} />
+          <ContinueReading bookId={book.id} />
           <ChapterList bookId={book.id} />
         </div>
       </div>

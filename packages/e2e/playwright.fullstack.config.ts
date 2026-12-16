@@ -3,6 +3,7 @@ import {
   E2E_TIMEZONE,
   API_BASE_URL,
   API_PORT,
+  FIXTURE_CONTROL_PORT,
   FRONTEND_URL,
   TEST_MYSQL_PORT,
   frontendServer,
@@ -35,6 +36,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         CORS_ORIGIN: FRONTEND_URL,
         TEST_MYSQL_PORT: String(TEST_MYSQL_PORT),
+        FIXTURE_CONTROL_PORT: String(FIXTURE_CONTROL_PORT),
         ...(E2E_TIMEZONE ? { TZ: E2E_TIMEZONE } : {}),
       },
       // Never reuse: the suite deletes every record it can see, so it must

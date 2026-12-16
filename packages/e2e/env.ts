@@ -11,6 +11,16 @@ export const FRONTEND_URL = `http://localhost:${FRONTEND_PORT}`;
 export const API_BASE_URL = `http://localhost:${API_PORT}`;
 
 /**
+ * FIXTURE_CONTROL_PORT: the full-stack API's test-only control port
+ * (apps/backend/test/support/fixture-control.ts), for data the public API
+ * cannot write, such as chapters.
+ */
+export const FIXTURE_CONTROL_PORT = Number(
+  process.env.FIXTURE_CONTROL_PORT ?? 5304
+);
+export const FIXTURE_CONTROL_URL = `http://127.0.0.1:${FIXTURE_CONTROL_PORT}`;
+
+/**
  * E2E_TIMEZONE (an IANA name) runs the browser and the API process in
  * that time zone, to prove dates do not move between zones.
  */
