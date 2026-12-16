@@ -210,13 +210,58 @@ query {
 - Apollo's CSRF prevention is on: send `Content-Type: application/json`.
   A plain `GET` query without a preflight header is refused.
 
+### Accounts and reading lists
+
+Readers sign up and keep their own reading lists. The catalog (authors,
+books, chapters, GraphQL) stays public, and its REST writes are
+unchanged until the editorial role arrives.
+
+| Route                                         | Does                                                        |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| `POST /auth/register`                         | `{ email, displayName, password }` → `201` account + cookie |
+| `POST /auth/login`                            | `{ email, password }` → `200` account + cookie              |
+| `POST /auth/logout`                           | `204`, ends the session and clears the cookie               |
+| `GET /auth/me`                                | the signed-in account, else `401`                           |
+| `GET /library/lists`                          | own lists with `bookCount`                                  |
+| `POST /library/lists`                         | `{ name }` → `201` new list                                 |
+| `GET` / `PATCH` / `DELETE /library/lists/:id` | read, rename (`{ name }`), delete (`204`)                   |
+| `PUT /library/lists/:id/books/:bookId`        | add a book at the end (adding it again changes nothing)     |
+| `DELETE /library/lists/:id/books/:bookId`     | take a book off the list                                    |
+
+Design choices:
+
+- **Sessions, not JWTs.** Sign-in sets an opaque 256-bit token in the
+  `bookverse_session` cookie: `HttpOnly`, `SameSite=Lax`, `Path=/`, 14
+  days, and `Secure` when `SESSION_COOKIE_SECURE=true` or
+  `NODE_ENV=production`. The database keeps only the token's SHA-256, so
+  sign-out and account deletion end a session at once, which a stateless
+  JWT cannot do without a deny-list. Responses never contain the token.
+- **Passwords** are 12–128 characters, hashed with Argon2id
+  (`@node-rs/argon2`, OWASP minimum parameters; prebuilt binaries, no
+  install script). Emails are trimmed and lower-cased. A wrong password
+  and an unknown email get the same `401` message and take the same time.
+  After five wrong passwords for one email within 15 minutes, sign-in for
+  that email answers `429` until the window ends. The counter lives in
+  the API process (one instance); several instances need a shared store.
+- **CSRF.** Besides `SameSite=Lax`, every `POST`/`PATCH`/`PUT`/`DELETE`
+  under `/auth` and `/library` must send the header `X-BookVerse-CSRF: 1`
+  and, if it sends `Origin`, one listed in `CORS_ORIGIN`; otherwise `403`.
+  Another site cannot add that header without a CORS preflight, which
+  only `CORS_ORIGIN` passes. CORS allows credentials for those origins.
+- **Ownership.** A reader can only see or change their own lists. Another
+  reader's list answers `404` exactly like an id that does not exist, so
+  list ids cannot be probed. An `owner` sent in a body is ignored.
+- Per-account responses send `Cache-Control: no-store`. Deleting an
+  account deletes its sessions and lists; deleting a book takes it off
+  every list. Limits: 100 lists per account, 500 books per list (`409`).
+
 ### Environment variables (names only)
 
-| File                       | Variables                                                                                                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.env` (docker-compose)    | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`                                                                                             |
-| `apps/backend/.env`        | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`), `DB_MIGRATIONS_RUN` (default `true`) |
-| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`)                                                                                                                                                |
+| File                       | Variables                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.env` (docker-compose)    | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`                                                                                                                      |
+| `apps/backend/.env`        | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`), `DB_MIGRATIONS_RUN` (default `true`), `SESSION_COOKIE_SECURE` |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`)                                                                                                                                                                         |
 
 Copy the `.env.example` files and fill in your own local values; never commit
 real credentials.

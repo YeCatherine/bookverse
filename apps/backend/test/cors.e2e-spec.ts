@@ -39,4 +39,25 @@ describe('CORS (e2e)', () => {
       .expect(204);
     expect(res.headers['access-control-allow-methods']).toContain('PATCH');
   });
+
+  it('lets the configured origin send the session cookie and CSRF header', async () => {
+    const res = await request(app.getHttpServer())
+      .options('/library/lists')
+      .set('Origin', 'http://localhost:5301')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type,x-bookverse-csrf')
+      .expect(204);
+    expect(res.headers['access-control-allow-credentials']).toBe('true');
+    expect(res.headers['access-control-allow-headers']).toBe(
+      'content-type,x-bookverse-csrf',
+    );
+    const other = await request(app.getHttpServer())
+      .options('/library/lists')
+      .set('Origin', 'https://evil.example')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type,x-bookverse-csrf');
+    // Without Access-Control-Allow-Origin the browser blocks the call; the
+    // cors package still sends Allow-Credentials, which grants nothing alone.
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });

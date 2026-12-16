@@ -135,13 +135,21 @@ describe('Schema migrations (e2e)', () => {
     expect(pending).toContain(
       'ALTER TABLE `book` CHANGE `updatedAt` `updatedAt` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)',
     );
-    // Everything else the entities want is book.releaseDate (migration 3)
-    // or the chapter table (migration 4).
+    // Everything else the entities want is book.releaseDate (migration 3),
+    // the chapter table (migration 4) or the account and library tables
+    // (migration 5).
+    const laterTables = [
+      '`chapter`',
+      '`account`',
+      '`session`',
+      '`reading_list`',
+      '`reading_list_item`',
+    ];
     const unexplained = pending.filter(
       (q) =>
         !q.includes('`updatedAt` `updatedAt`') &&
         !q.includes('`releaseDate`') &&
-        !q.includes('`chapter`'),
+        !laterTables.some((table) => q.includes(table)),
     );
     expect(unexplained).toEqual([]);
   });
@@ -234,9 +242,13 @@ describe('Schema migrations (e2e)', () => {
 
     await ds.runMigrations();
     expect(Object.keys(await showCreate(ds))).toEqual([
+      'account',
       'author',
       'book',
       'chapter',
+      'reading_list',
+      'reading_list_item',
+      'session',
     ]);
     expect(await pendingSchemaChanges(ds)).toEqual([]);
   });
@@ -249,18 +261,56 @@ describe('Schema migrations (e2e)', () => {
       "INSERT INTO chapter (position, title, body, bookId) VALUES (1, 'Arrival', 'Sample text.', 1)",
     );
 
+    // The account and library tables are empty, so they go first.
+    await ds.undoLastMigration();
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateChapter1797375965000 refuses to drop tables that hold data: chapter \(1 row\)\. Nothing was changed\./,
     );
     expect(await ds.query('SELECT title FROM chapter')).toEqual([
       { title: 'Arrival' },
     ]);
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length);
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 1);
 
     // Once the chapters are gone the migration reverts normally.
     await ds.query('DELETE FROM chapter');
     await ds.undoLastMigration();
     expect(Object.keys(await showCreate(ds))).toEqual(['author', 'book']);
+  });
+
+  it('refuses to drop the account and library tables while they hold rows', async () => {
+    const ds = await freshDatabase('bv_library_rows');
+    await ds.runMigrations();
+    await insertSample(ds);
+    await ds.query(
+      "INSERT INTO account (email, displayName, passwordHash) VALUES ('reader-a@example.test', 'Reader A', 'not-a-real-hash')",
+    );
+    await ds.query(
+      "INSERT INTO reading_list (name, ownerId) VALUES ('Autumn reading', 1)",
+    );
+    await ds.query(
+      'INSERT INTO reading_list_item (position, listId, bookId) VALUES (1, 1, 1)',
+    );
+
+    await expect(ds.undoLastMigration()).rejects.toThrow(
+      /CreateAccountsAndLibrary1797391699000 refuses to drop tables that hold data: account \(1 row\), reading_list \(1 row\), reading_list_item \(1 row\)\. Nothing was changed\./,
+    );
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length);
+    expect(await ds.query('SELECT name FROM reading_list')).toEqual([
+      { name: 'Autumn reading' },
+    ]);
+
+    // Deleting the account empties all of its tables through the cascade.
+    await ds.query('DELETE FROM account');
+    const [{ n }] = await ds.query(
+      'SELECT COUNT(*) AS n FROM reading_list_item',
+    );
+    expect(Number(n)).toBe(0);
+    await ds.undoLastMigration();
+    expect(Object.keys(await showCreate(ds))).toEqual([
+      'author',
+      'book',
+      'chapter',
+    ]);
   });
 
   it('adopts a database that synchronize created before migrations', async () => {

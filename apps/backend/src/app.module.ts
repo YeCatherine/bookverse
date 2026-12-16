@@ -3,10 +3,12 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module';
 import { AuthorModule } from './author/author.module';
 import { BookModule } from './book/book.module';
 import { ChapterModule } from './chapter/chapter.module';
 import { GraphqlApiModule } from './graphql-api/graphql-api.module';
+import { LibraryModule } from './library/library.module';
 import { dataSourceOptions } from './database/data-source-options';
 
 @Module({
@@ -24,6 +26,8 @@ import { dataSourceOptions } from './database/data-source-options';
     BookModule,
     ChapterModule,
     GraphqlApiModule,
+    AuthModule,
+    LibraryModule,
   ],
   controllers: [AppController],
   providers: [AppService],

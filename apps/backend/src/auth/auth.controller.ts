@@ -1,0 +1,95 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { Request, Response } from 'express';
+import { Account } from '../account/entities/account.entity';
+import { AuthConfig } from './auth-config';
+import {
+  AccountView,
+  AUTH_CONFIG,
+  AuthService,
+  SignedIn,
+  toAccountView,
+} from './auth.service';
+import { readCookie, sessionCookie } from './cookies';
+import { CsrfGuard } from './csrf.guard';
+import { LoginDto } from './dto/login.dto';
+import { NoStoreInterceptor } from './no-store.interceptor';
+import { RegisterDto } from './dto/register.dto';
+import { CurrentAccount } from './request-account';
+import { SessionGuard } from './session.guard';
+
+/**
+ * Sign-up, sign-in and sign-out. The session lives in an httpOnly cookie;
+ * the token never appears in a response body.
+ */
+@Controller('auth')
+@UseGuards(CsrfGuard)
+@UseInterceptors(NoStoreInterceptor)
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+  ) {}
+
+  @Post('register')
+  async register(
+    @Body() dto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AccountView> {
+    return this.signedIn(await this.auth.register(dto), res);
+  }
+
+  @Post('login')
+  @HttpCode(200)
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AccountView> {
+    return this.signedIn(await this.auth.login(dto), res);
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.auth.logout(
+      readCookie(req.headers.cookie, this.config.cookieName),
+    );
+    res.setHeader(
+      'Set-Cookie',
+      sessionCookie(this.config.cookieName, '', {
+        secure: this.config.cookieSecure,
+        maxAgeSeconds: 0,
+      }),
+    );
+  }
+
+  @Get('me')
+  @UseGuards(SessionGuard)
+  me(@CurrentAccount() account: Account): AccountView {
+    return toAccountView(account);
+  }
+
+  private signedIn({ account, token }: SignedIn, res: Response): AccountView {
+    res.setHeader(
+      'Set-Cookie',
+      sessionCookie(this.config.cookieName, token, {
+        secure: this.config.cookieSecure,
+        maxAgeSeconds: Math.floor(this.config.sessionTtlMs / 1000),
+      }),
+    );
+    return account;
+  }
+}

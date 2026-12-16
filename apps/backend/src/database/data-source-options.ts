@@ -1,13 +1,26 @@
 import { DataSourceOptions } from 'typeorm';
+import { Account } from '../account/entities/account.entity';
+import { Session } from '../auth/entities/session.entity';
 import { Author } from '../author/entities/author.entity';
 import { Book } from '../book/entities/book.entity';
 import { Chapter } from '../chapter/entities/chapter.entity';
+import { ReadingList } from '../library/entities/reading-list.entity';
+import { ReadingListItem } from '../library/entities/reading-list-item.entity';
 import { BaselineSchema1706566648000 } from './migrations/1706566648000-BaselineSchema';
 import { BookUpdatedAtOnUpdate1797361533000 } from './migrations/1797361533000-BookUpdatedAtOnUpdate';
 import { BookReleaseDateAsDate1797373930000 } from './migrations/1797373930000-BookReleaseDateAsDate';
 import { CreateChapter1797375965000 } from './migrations/1797375965000-CreateChapter';
+import { CreateAccountsAndLibrary1797391699000 } from './migrations/1797391699000-CreateAccountsAndLibrary';
 
-export const entities = [Author, Book, Chapter];
+export const entities = [
+  Author,
+  Book,
+  Chapter,
+  Account,
+  Session,
+  ReadingList,
+  ReadingListItem,
+];
 
 /** Ordered list of schema migrations; append new ones at the end. */
 export const migrations = [
@@ -15,6 +28,7 @@ export const migrations = [
   BookUpdatedAtOnUpdate1797361533000,
   BookReleaseDateAsDate1797373930000,
   CreateChapter1797375965000,
+  CreateAccountsAndLibrary1797391699000,
 ];
 
 /**
