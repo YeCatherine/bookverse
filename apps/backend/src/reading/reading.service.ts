@@ -47,6 +47,24 @@ const isDuplicate = (err: unknown) =>
   err instanceof QueryFailedError &&
   (err as QueryFailedError & { code?: string }).code === 'ER_DUP_ENTRY';
 
+const isDeadlock = (err: unknown) =>
+  err instanceof QueryFailedError &&
+  (err as QueryFailedError & { code?: string }).code === 'ER_LOCK_DEADLOCK';
+
+/**
+ * InnoDB may still pick a transaction as a deadlock victim under load; it
+ * rolled back, so running it again is safe. A few attempts, then the error.
+ */
+async function withDeadlockRetry<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (err) {
+      if (!isDeadlock(err) || attempt >= 3) throw err;
+    }
+  }
+}
+
 const progressView = (row: ReadingProgress): ProgressView => ({
   chapter: row.chapter,
   paragraph: row.paragraph,
@@ -132,20 +150,28 @@ export class ReadingService {
         // Another first save won; compare against it below.
       }
     }
-    return this.dataSource.transaction(async (manager) => {
-      const repo = manager.getRepository(ReadingProgress);
-      const current = await repo.findOneOrFail({
-        where,
-        lock: { mode: 'pessimistic_write' },
-      });
-      const order = comparePlaces(place, current);
-      if (order === 0 || (order < 0 && !dto.backward)) {
-        return { progress: progressView(current), moved: false };
-      }
-      await repo.update({ id: current.id }, place);
-      const saved = await repo.findOneByOrFail({ id: current.id });
-      return { progress: progressView(saved), moved: true };
-    });
+    return withDeadlockRetry(() =>
+      this.dataSource.transaction(async (manager) => {
+        const repo = manager.getRepository(ReadingProgress);
+        // Locks this one row by its own columns. Locking through joins
+        // (as findOne with relations does) also locks the account and book
+        // rows, which racing first saves lock for their foreign keys: that
+        // deadlocked.
+        const current = await repo
+          .createQueryBuilder('progress')
+          .where('progress.accountId = :accountId', { accountId })
+          .andWhere('progress.bookId = :bookId', { bookId })
+          .setLock('pessimistic_write')
+          .getOneOrFail();
+        const order = comparePlaces(place, current);
+        if (order === 0 || (order < 0 && !dto.backward)) {
+          return { progress: progressView(current), moved: false };
+        }
+        await repo.update({ id: current.id }, place);
+        const saved = await repo.findOneByOrFail({ id: current.id });
+        return { progress: progressView(saved), moved: true };
+      }),
+    );
   }
 
   async annotationsOf(

@@ -122,6 +122,32 @@ describe('Reading progress and annotations (e2e)', () => {
     await as(bruno).get(progressUrl()).expect(200, { progress: null });
   });
 
+  it('answers every racing save, first or not, without a deadlock', async () => {
+    // Device bursts: twelve saves at once, ten times over, half of them
+    // racing the first save of the book.
+    for (let round = 0; round < 10; round++) {
+      if (round % 2 === 0) await db.query('DELETE FROM reading_progress');
+      const places = Array.from({ length: 12 }, (_, i) =>
+        place(1 + (i % 2), Math.floor(i / 2) % 2, (round * 37 + i * 83) % 1001),
+      );
+      const results = await Promise.all(
+        places.map((p) => as(alice).put(progressUrl()).send(p)),
+      );
+      expect(results.map((r) => r.status)).toEqual(places.map(() => 200));
+      const furthest = [...places].sort(
+        (a, b) =>
+          b.chapter - a.chapter ||
+          b.paragraph - a.paragraph ||
+          b.offset - a.offset,
+      )[0];
+      if (round % 2 === 0) {
+        expect(
+          (await as(alice).get(progressUrl()).expect(200)).body.progress,
+        ).toMatchObject(furthest);
+      }
+    }
+  });
+
   it('settles racing progress saves on the furthest place', async () => {
     const places = [
       place(1, 0, 100),
