@@ -103,14 +103,17 @@ export async function scrollToParagraph(page: Page, n: number, fraction = 0.3) {
   );
 }
 
-/** Where paragraph `n` sits relative to the toolbar's bottom edge. */
+/**
+ * Where paragraph `n` sits relative to the toolbar's bottom edge; NaN
+ * while the chapter is still loading, so `expect.poll` keeps waiting.
+ */
 export async function paragraphOffset(page: Page, n: number) {
   return page.evaluate((n) => {
-    const bar = document
-      .querySelector('[data-testid="reader"] > div')!
-      .getBoundingClientRect().bottom;
-    const box = document.getElementById(`p${n}`)!.getBoundingClientRect();
-    return (bar - box.top) / box.height;
+    const bar = document.querySelector('[data-testid="reader"] > div');
+    const paragraph = document.getElementById(`p${n}`);
+    if (!bar || !paragraph) return NaN;
+    const box = paragraph.getBoundingClientRect();
+    return (bar.getBoundingClientRect().bottom - box.top) / box.height;
   }, n);
 }
 
