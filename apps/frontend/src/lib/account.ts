@@ -9,9 +9,13 @@ export type Account = {
   role: 'reader' | 'editor';
 };
 
+/** The fixed shelves every reader has; null marks a reader's own list. */
+export type ShelfKind = 'want-to-read' | 'reading' | 'finished';
+
 export type ReadingListSummary = {
   id: number;
   name: string;
+  kind: ShelfKind | null;
   bookCount: number;
   createdAt: string;
   updatedAt: string;
@@ -30,6 +34,7 @@ export type ReadingListItem = {
 export type ReadingList = {
   id: number;
   name: string;
+  kind: ShelfKind | null;
   createdAt: string;
   updatedAt: string;
   items: ReadingListItem[];

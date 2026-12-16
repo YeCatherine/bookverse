@@ -218,7 +218,7 @@ query {
 
 ### Accounts and reading lists
 
-Readers sign up and keep their own reading lists. The catalog (authors,
+Readers sign up and keep shelves and their own reading lists. The catalog (authors,
 books, chapters, GraphQL) stays public, and its REST writes are
 unchanged until the editorial role arrives.
 
@@ -228,11 +228,12 @@ unchanged until the editorial role arrives.
 | `POST /auth/login`                            | `{ email, password }` → `200` account + cookie              |
 | `POST /auth/logout`                           | `204`, ends the session and clears the cookie               |
 | `GET /auth/me`                                | the signed-in account, else `401`                           |
-| `GET /library/lists`                          | own lists with `bookCount`                                  |
+| `GET /library/lists`                          | shelves, then own lists, each with `kind` and `bookCount`   |
 | `POST /library/lists`                         | `{ name }` → `201` new list                                 |
 | `GET` / `PATCH` / `DELETE /library/lists/:id` | read, rename (`{ name }`), delete (`204`)                   |
 | `PUT /library/lists/:id/books/:bookId`        | add a book at the end (adding it again changes nothing)     |
 | `DELETE /library/lists/:id/books/:bookId`     | take a book off the list                                    |
+| `PUT /library/lists/:id/order`                | `{ bookIds }`, every book on it in the new order            |
 
 Design choices:
 
@@ -257,6 +258,19 @@ Design choices:
 - **Ownership.** A reader can only see or change their own lists. Another
   reader's list answers `404` exactly like an id that does not exist, so
   list ids cannot be probed. An `owner` sent in a body is ignored.
+- **Shelves.** Every account has three: Want to read, Reading and
+  Finished (`kind` `want-to-read`, `reading`, `finished`; own lists have
+  `kind: null`). They are made the first time the lists are read, cannot
+  be renamed or deleted (`409`), and hold a book on one of them at a
+  time: putting it on a shelf takes it off the other two. A unique
+  `(ownerId, kind)` index keeps it to one of each, even under races.
+- **Order.** `PUT …/order` must name exactly the books on the list,
+  once each; anything else means the client's copy is stale and answers
+  `409` with nothing changed. The page moves a book at once and saves in
+  the background; if the save fails it goes back to the last order the
+  server accepted and says so, and on `409` it reloads the list. Each
+  book has Move up and Move down buttons (focus stays with the moved
+  book), and a drag handle for pointer users.
 - Per-account responses send `Cache-Control: no-store`. Deleting an
   account deletes its sessions and lists; deleting a book takes it off
   every list. Limits: 100 lists per account, 500 books per list (`409`).

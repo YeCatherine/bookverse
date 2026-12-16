@@ -56,7 +56,11 @@ export function AddToList({
     if (!list) return;
     try {
       await accountApi.put(`/library/lists/${list.id}/books/${bookId}`);
-      setMessage(`Added “${title}” to ${list.name}.`);
+      setMessage(
+        list.kind
+          ? `Put “${title}” on your ${list.name} shelf.`
+          : `Added “${title}” to ${list.name}.`,
+      );
     } catch (err) {
       setError(
         apiResponseMessage(err) ?? 'The book could not be added. Try again.',
@@ -67,7 +71,7 @@ export function AddToList({
   return (
     <section aria-labelledby="add-to-list" className="mt-6">
       <h2 id="add-to-list" className="font-heading text-xl">
-        Save to a reading list
+        Save to a shelf or list
       </h2>
       {error && (
         <p role="alert" className="mt-2 text-forma-danger">
@@ -85,10 +89,10 @@ export function AddToList({
           <form onSubmit={add} className="mt-2 flex flex-wrap items-end gap-4">
             <div className="min-w-48">
               <Select
-                label="Reading list"
+                label="Shelf or list"
                 options={lists.map((l) => ({
                   value: String(l.id),
-                  label: l.name,
+                  label: l.kind ? `Shelf: ${l.name}` : l.name,
                 }))}
                 value={listId}
                 onValueChange={setListId}

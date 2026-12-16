@@ -9,7 +9,11 @@ import { RequestError } from '@/components/ui/RequestError';
 const LOAD_ERROR = 'Your reading lists could not be loaded.';
 const SAVE_ERROR = 'That change could not be saved. Try again.';
 
-/** The signed-in reader's reading lists, with create and delete. */
+const countLabel = (n: number) => `${n} ${n === 1 ? 'book' : 'books'}`;
+const ownLists = (lists: ReadingListSummary[]) =>
+  lists.filter((list) => list.kind === null);
+
+/** The reader's shelves and own reading lists, with create and delete. */
 export function LibraryLists() {
   const [lists, setLists] = useState<ReadingListSummary[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -84,37 +88,71 @@ export function LibraryLists() {
         <RequestError message={LOAD_ERROR} onRetry={load} />
       ) : lists === null ? (
         <p className="mt-6 text-forma-muted">Loading your reading lists…</p>
-      ) : lists.length === 0 ? (
-        <p className="mt-6 text-forma-muted">
-          No reading lists yet. Name one above, then add books from any book
-          page.
-        </p>
       ) : (
-        <ul aria-label="Reading lists" className="mt-6 space-y-3">
-          {lists.map((list) => (
-            <li
-              key={list.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-forma-border bg-forma-surface px-4 py-2"
-            >
-              <Link
-                href={`/library/${list.id}`}
-                className="inline-flex min-h-11 items-center font-heading text-xl text-forma-accent-text underline underline-offset-4"
-              >
-                {list.name}
-              </Link>
-              <span className="text-forma-muted">
-                {list.bookCount} {list.bookCount === 1 ? 'book' : 'books'}
-              </span>
-              <Button
-                variant="ghost"
-                aria-label={`Delete ${list.name}`}
-                onPress={() => remove(list)}
-              >
-                Delete
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <section aria-labelledby="shelves-heading" className="mt-8">
+            <h2 id="shelves-heading" className="font-heading text-2xl">
+              Shelves
+            </h2>
+            <ul aria-label="Shelves" className="mt-4 grid gap-3 sm:grid-cols-3">
+              {lists
+                .filter((list) => list.kind !== null)
+                .map((shelf) => (
+                  <li
+                    key={shelf.id}
+                    className="rounded-card border border-forma-border bg-forma-surface px-4 py-2"
+                  >
+                    <Link
+                      href={`/library/${shelf.id}`}
+                      className="inline-flex min-h-11 items-center font-heading text-xl text-forma-accent-text underline underline-offset-4"
+                    >
+                      {shelf.name}
+                    </Link>
+                    <span className="block text-forma-muted">
+                      {countLabel(shelf.bookCount)}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </section>
+          <section aria-labelledby="lists-heading" className="mt-8">
+            <h2 id="lists-heading" className="font-heading text-2xl">
+              Reading lists
+            </h2>
+            {ownLists(lists).length === 0 ? (
+              <p className="mt-4 text-forma-muted">
+                No reading lists yet. Name one above, then add books from any
+                book page.
+              </p>
+            ) : (
+              <ul aria-label="Reading lists" className="mt-4 space-y-3">
+                {ownLists(lists).map((list) => (
+                  <li
+                    key={list.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-forma-border bg-forma-surface px-4 py-2"
+                  >
+                    <Link
+                      href={`/library/${list.id}`}
+                      className="inline-flex min-h-11 items-center font-heading text-xl text-forma-accent-text underline underline-offset-4"
+                    >
+                      {list.name}
+                    </Link>
+                    <span className="text-forma-muted">
+                      {countLabel(list.bookCount)}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      aria-label={`Delete ${list.name}`}
+                      onPress={() => remove(list)}
+                    >
+                      Delete
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { Browser, expect, Page, test } from '@playwright/test';
+import { expectAccessible } from './accessible';
 import { API_BASE_URL } from '../../env';
 import { createAuthor, createBook, resetData } from './api';
 
@@ -11,23 +11,6 @@ import { createAuthor, createBook, resetData } from './api';
  */
 const password = 'a long synthetic passphrase';
 
-/** axe WCAG 2.1 A/AA (contrast included) in both colour schemes. */
-async function expectAccessible(page: Page) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    // Reduced motion zeroes Forma's transitions, so axe never measures a
-    // colour halfway through the switch between schemes.
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-    expect(
-      violations.map(
-        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`
-      ),
-      colorScheme
-    ).toEqual([]);
-  }
-}
 const uniqueEmail = (name: string) =>
   `${name}-${Date.now()}-${Math.random()
     .toString(36)
@@ -85,9 +68,9 @@ test('a reader saves a book to their own list, which another reader cannot open'
   await expectAccessible(alice);
 
   await alice.goto(`/book/${book.id}`);
-  await expect(alice.getByLabel('Reading list', { exact: true })).toHaveValue(
-    /\d+/
-  );
+  await alice
+    .getByLabel('Shelf or list', { exact: true })
+    .selectOption({ label: 'Autumn reading' });
   await alice.getByRole('button', { name: 'Add to list' }).click();
   await expect(
     alice.getByRole('status').filter({ hasText: 'Added' })
@@ -125,7 +108,7 @@ test('a reader saves a book to their own list, which another reader cannot open'
   await alice
     .getByRole('button', { name: 'Remove The Quiet Grove from this list' })
     .click();
-  await expect(alice.getByText('No books on this list yet.')).toBeVisible();
+  await expect(alice.getByText('No books here yet.')).toBeVisible();
   await alice.getByRole('button', { name: /^Sign out/ }).click();
   await expect(alice).toHaveURL(/\/$/);
   await alice.goto(new URL(listUrl).pathname);
