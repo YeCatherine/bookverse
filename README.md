@@ -163,6 +163,47 @@ table that still holds rows (the baseline's `author` and `book`, or
 - Errors: unknown ids answer `404`, invalid input `400`, and deleting an
   author who still has books `409`.
 
+### GraphQL catalog
+
+The API also serves a read-only GraphQL catalog at `POST /graphql`
+(the REST endpoints are unchanged):
+
+```graphql
+query {
+  books(first: 10, after: null) {
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      cursor
+      node {
+        id
+        title
+        pageCount
+        releaseDate
+        author {
+          firstName
+          lastName
+        }
+      }
+    }
+  }
+  book(id: 1) {
+    title
+  }
+}
+```
+
+- Pages are ordered by id. Pass `pageInfo.endCursor` as `after` to get
+  the next page. `first` is 1–100 (default 10); cursors are opaque.
+- The authors of a page are loaded with one batched query.
+- Bad input (an invalid cursor, `first` out of range) returns code
+  `BAD_USER_INPUT`. Error responses never contain stack traces.
+- Apollo's CSRF prevention is on: send `Content-Type: application/json`.
+  A plain `GET` query without a preflight header is refused.
+
 ### Environment variables (names only)
 
 | File                       | Variables                                                                                                                                                                                                   |

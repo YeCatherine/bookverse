@@ -6,6 +6,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthorModule } from './author/author.module';
 import { BookModule } from './book/book.module';
 import { ChapterModule } from './chapter/chapter.module';
+import { GraphqlApiModule } from './graphql-api/graphql-api.module';
 import { dataSourceOptions } from './database/data-source-options';
 
 @Module({
@@ -22,6 +23,7 @@ import { dataSourceOptions } from './database/data-source-options';
     AuthorModule,
     BookModule,
     ChapterModule,
+    GraphqlApiModule,
   ],
   controllers: [AppController],
   providers: [AppService],
