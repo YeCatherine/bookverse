@@ -9,7 +9,8 @@
     "lint": "eslint src",
     "format": "prettier --write \"src/**/*.tsx\"",
     "typecheck": "tsc --noEmit",
-    "verify:vendor": "cd vendor && shasum -a 256 -c *.sha256"
+    "verify:vendor": "cd vendor && shasum -a 256 -c *.sha256",
+    "demo": "NEXT_PUBLIC_API_BASE_URL=http://localhost:5302 NEXT_PUBLIC_SITE_URL=http://localhost:5301 NEXT_TELEMETRY_DISABLED=1 next build && next start -p 5301"
   },
   "dependencies": {
     "@forma/ui": "file:vendor/forma-ui-0.1.1.tgz",

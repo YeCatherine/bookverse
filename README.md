@@ -63,6 +63,30 @@ npm run test
 
 This will start all necessary services and open the frontend in your default browser.
 
+## Demo in five minutes (local, no Docker)
+
+Runs the real API on a throw-away MySQL with the fictional sample catalog
+and two demo accounts, and the production build of the web app. Needs
+Node from `.nvmrc`; the MySQL server binary is downloaded once.
+
+```bash
+nvm install && nvm use
+HUSKY=0 npm ci
+npm run demo:api -w apps/backend    # terminal 1: API on :5302, data gone when stopped
+npm run demo -w apps/frontend       # terminal 2: builds, then serves :5301
+open http://localhost:5301
+```
+
+Try: search for "ellery" on Discover, open a book and read a chapter
+(highlight a sentence, add a note), then sign in as
+`reader@example.test` / `bookverse-demo` to save books to shelves. Sign
+in as `editor@example.test` (same password) to add, edit or delete books
+and authors, with a live preview of the book. Readers who open those
+screens are told only editors can.
+
+Architecture decisions: [docs/decisions.md](docs/decisions.md). Undoing a
+release: [docs/rollback.md](docs/rollback.md).
+
 ## Clean Install (reproducible)
 
 Use the lockfile and the pinned runtime. `HUSKY=0` skips `husky install` in the
