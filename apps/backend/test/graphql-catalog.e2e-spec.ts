@@ -1,7 +1,11 @@
-import { INestApplication } from '@nestjs/common';
+import {
+  INestApplication,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as request from 'supertest';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { Author } from '../src/author/entities/author.entity';
 import { Book } from '../src/book/entities/book.entity';
 import { createTestApp } from './support/create-test-app';
@@ -178,6 +182,101 @@ describe('GraphQL catalog (e2e)', () => {
     // A readable reason, and no stack trace or exception details.
     expect(errors?.[0].extensions).toEqual({ code: 'BAD_USER_INPUT' });
     expect(errors?.[0].message).toMatch(/cursor|first/);
+  });
+
+  describe('internal failures', () => {
+    // What the mysql driver reports when a table is missing: it names the
+    // schema and table, which clients must never see.
+    const tableMissing = () =>
+      new QueryFailedError(
+        'SELECT 1',
+        [],
+        new Error(
+          "ER_NO_SUCH_TABLE: Table 'bookverse_test.author' doesn't exist",
+        ),
+      );
+    const MASKED = {
+      message: 'Internal server error',
+      extensions: { code: 'INTERNAL_SERVER_ERROR' },
+    };
+
+    it('masks a failing top-level query and logs the cause', async () => {
+      const authors = app.get<Repository<Author>>(getRepositoryToken(Author));
+      jest.spyOn(authors, 'count').mockRejectedValue(tableMissing());
+      const logged = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+
+      const res = await request(app.getHttpServer())
+        .post('/graphql')
+        .send({ query: '{ authors { totalCount } }' });
+
+      expect(res.text).not.toMatch(/ER_NO_SUCH_TABLE|bookverse_test|SELECT/);
+      expect(res.body.data).toBeNull();
+      expect(res.body.errors).toEqual([
+        expect.objectContaining({ ...MASKED, path: ['authors'] }),
+      ]);
+      expect(Object.keys(res.body.errors[0]).sort()).toEqual([
+        'extensions',
+        'locations',
+        'message',
+        'path',
+      ]);
+      // The real cause stays in the server log.
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('ER_NO_SUCH_TABLE'),
+        expect.anything(),
+      );
+    });
+
+    it('masks a failing nested field (Book.author) but keeps the rest', async () => {
+      const authors = app.get<Repository<Author>>(getRepositoryToken(Author));
+      jest.spyOn(authors, 'findBy').mockRejectedValue(tableMissing());
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+      const res = await request(app.getHttpServer()).post('/graphql').send({
+        query: '{ books(first: 1) { edges { node { title author { id } } } } }',
+      });
+
+      expect(res.text).not.toMatch(/ER_NO_SUCH_TABLE|bookverse_test/);
+      expect(res.body.data.books.edges[0].node).toEqual({
+        title: 'Volume 1',
+        author: null,
+      });
+      expect(res.body.errors).toEqual([
+        expect.objectContaining({
+          ...MASKED,
+          path: ['books', 'edges', 0, 'node', 'author'],
+        }),
+      ]);
+    });
+
+    it('masks a server-side HttpException (5xx) as well', async () => {
+      const authors = app.get<Repository<Author>>(getRepositoryToken(Author));
+      jest
+        .spyOn(authors, 'count')
+        .mockRejectedValue(
+          new InternalServerErrorException('pool exhausted on db-primary-2'),
+        );
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+      const res = await request(app.getHttpServer())
+        .post('/graphql')
+        .send({ query: '{ authors { totalCount } }' });
+
+      expect(res.text).not.toMatch(/pool exhausted|db-primary/);
+      expect(res.body.errors).toEqual([expect.objectContaining(MASKED)]);
+    });
+
+    it('still explains query mistakes to the client', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/graphql')
+        .send({ query: '{ books { nope } }' });
+      expect(res.body.errors[0].message).toMatch(/nope/);
+      expect(res.body.errors[0].extensions.code).toBe(
+        'GRAPHQL_VALIDATION_FAILED',
+      );
+    });
   });
 
   it('refuses cross-site style GET queries (CSRF prevention)', async () => {
