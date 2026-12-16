@@ -2,6 +2,7 @@
 import React, { FC, useEffect, useState } from 'react';
 import { api, apiResponseMessage } from '@/lib/api';
 import Link from 'next/link';
+import { Button, Card } from '@forma/ui';
 import { RequestError } from '@/components/ui/RequestError';
 
 /**
@@ -77,7 +78,7 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4">
+    <div className="mx-auto max-w-4xl px-4 py-8">
       <ContentListTopBar entity={entity} />
       {error ? (
         // An outage is not an empty list, so the list is not shown.
@@ -104,23 +105,17 @@ interface ContentListTopBarProps {
   entity: string;
 }
 
-/**
- * Displays the top bar of the content list.
- *
- * @param {ContentListTopBarProps} props - The properties of the component.
- *
- * @returns {React.ReactElement} The React component.
- */
+/** Page heading with the action that adds a new item. */
 const ContentListTopBar: FC<ContentListTopBarProps> = ({ entity }) => (
-  <div className="flex flex-row justify-between">
-    <h1 className="text-2xl font-bold text-gray-800 mb-4">
+  <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <h1 className="font-heading text-4xl text-forma-text">
       {capitalizeFirstLetter(entity)}
     </h1>
     <Link
       href={`/${entity}/create`}
-      className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+      className="inline-flex min-h-11 items-center rounded-control bg-forma-accent px-4 font-semibold text-forma-on-accent transition-colors duration-forma hover:bg-forma-accent-hover"
     >
-      Create new content item
+      Add {entity}
     </Link>
   </div>
 );
@@ -131,48 +126,78 @@ interface ContentListItemsProps {
   contentItemTitle: (item: ContentItem) => string;
 }
 
-/**
- * Lists the content items.
- *
- * @param {ContentListItemsProps} props - The properties of the component.
- *
- * @returns {React.ReactElement} The React component.
- */
+const iconLink =
+  'inline-flex h-11 w-11 items-center justify-center rounded-control text-forma-muted transition-colors duration-forma hover:bg-forma-subtle hover:text-forma-accent-text';
+
+/** The items of the current page as cards with edit and delete actions. */
 const ContentListItems: FC<ContentListItemsProps> = ({
   entity,
   contentItems = [],
   contentItemTitle,
 }) => {
   if (contentItems.length === 0) {
-    return <p>No content items available.</p>;
+    return <p className="text-forma-muted">No content items available.</p>;
   }
 
   return (
-    <>
-      {contentItems.map((contentItem) => (
-        <div
-          key={contentItem.id}
-          className="border-b py-2 flex flex-row justify-between"
-        >
-          <Link
-            href={`/${entity}/${contentItem.id}`}
-            className="text-blue-600 hover:text-blue-800 transition duration-300"
+    <ul className="space-y-3">
+      {contentItems.map((contentItem) => {
+        const title = contentItemTitle(contentItem);
+        return (
+          <Card
+            as="li"
+            key={contentItem.id}
+            className="flex items-center justify-between gap-4"
           >
-            {contentItemTitle(contentItem)}
-          </Link>
-          <div className="flex flex-row">
-            <Link href={`/${entity}/${contentItem.id}/edit`} className="p-2">
-              ✏️
+            <Link
+              href={`/${entity}/${contentItem.id}`}
+              className="font-heading text-xl text-forma-text underline-offset-4 hover:text-forma-accent-text hover:underline"
+            >
+              {title}
             </Link>
-            <Link href={`/${entity}/${contentItem.id}/delete`} className="p-2">
-              🗑
-            </Link>
-          </div>
-        </div>
-      ))}
-    </>
+            <div className="flex shrink-0">
+              <Link
+                href={`/${entity}/${contentItem.id}/edit`}
+                aria-label={`Edit ${title}`}
+                className={iconLink}
+              >
+                <PencilIcon />
+              </Link>
+              <Link
+                href={`/${entity}/${contentItem.id}/delete`}
+                aria-label={`Delete ${title}`}
+                className={iconLink}
+              >
+                <TrashIcon />
+              </Link>
+            </div>
+          </Card>
+        );
+      })}
+    </ul>
   );
 };
+
+const iconProps = {
+  'aria-hidden': true,
+  viewBox: '0 0 24 24',
+  className: 'h-5 w-5 fill-none stroke-current',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+const PencilIcon = () => (
+  <svg {...iconProps}>
+    <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg {...iconProps}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </svg>
+);
 
 export default ContentItemPage;
 
@@ -181,23 +206,26 @@ const Paginator: FC<{
   totalPages: number;
   onPageChange: (page: number) => void;
 }> = ({ currentPage, totalPages, onPageChange }) => (
-  <div className="flex justify-between items-center my-4">
-    <button
-      onClick={() => onPageChange(currentPage - 1)}
+  <nav
+    aria-label="Pagination"
+    className="mt-6 flex items-center justify-between gap-4"
+  >
+    <Button
+      variant="secondary"
+      onPress={() => onPageChange(currentPage - 1)}
       disabled={currentPage <= 1}
-      className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50"
     >
       Previous
-    </button>
-    <span>
+    </Button>
+    <span className="text-forma-muted">
       Page {currentPage} of {totalPages}
     </span>
-    <button
-      onClick={() => onPageChange(currentPage + 1)}
+    <Button
+      variant="secondary"
+      onPress={() => onPageChange(currentPage + 1)}
       disabled={currentPage >= totalPages}
-      className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50"
     >
       Next
-    </button>
-  </div>
+    </Button>
+  </nav>
 );

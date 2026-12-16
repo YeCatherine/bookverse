@@ -29,7 +29,7 @@ test('the author list pages through the real API', async ({
   await expect(page.getByText('Page 2 of 2')).toBeVisible();
   await expect(rows).toHaveCount(2);
   await expect(
-    page.getByRole('link', { name: 'Fixture12 Author' })
+    page.getByRole('link', { name: 'Fixture12 Author', exact: true })
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Next', exact: true })

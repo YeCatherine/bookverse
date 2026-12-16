@@ -25,12 +25,16 @@ const Author = () => {
   }
 
   return (
-    <div>
-      <h1>Author</h1>
-      <h2>First Name : {contentItem?.firstName}</h2>
-      <h2>Last Name : {contentItem?.lastName}</h2>
-      {contentItem?.createdAt}
-      {contentItem?.updatedAt}
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="font-heading text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
+        Author
+      </h1>
+      {contentItem && (
+        <div className="mt-4 space-y-1 font-heading text-2xl">
+          <h2>First Name : {contentItem.firstName}</h2>
+          <h2>Last Name : {contentItem.lastName}</h2>
+        </div>
+      )}
     </div>
   );
 };

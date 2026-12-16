@@ -30,7 +30,9 @@ for (const day of ['2024-01-01', '2023-12-31']) {
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page).toHaveURL(/\/book$/);
 
-    await page.getByRole('link', { name: 'The Quiet Grove' }).click();
+    await page
+      .getByRole('link', { name: 'The Quiet Grove', exact: true })
+      .click();
     await expect(page.getByText(`Release date: ${day}`)).toBeVisible();
     const id = Number(new URL(page.url()).pathname.split('/').pop());
     expect(

@@ -29,28 +29,43 @@ const ChapterPage = () => {
     return null;
   }
 
+  const navLink =
+    'flex min-h-11 items-center rounded-card border border-forma-border bg-forma-surface px-4 py-2 text-forma-accent-text transition-colors duration-forma hover:bg-forma-subtle';
+
   return (
-    <article>
-      <Link href={bookHref}>Back to the book</Link>
-      <h1>
+    <article className="mx-auto max-w-2xl px-4 py-8">
+      <Link
+        href={bookHref}
+        className="inline-flex min-h-11 items-center text-forma-accent-text underline-offset-4 hover:underline"
+      >
+        Back to the book
+      </Link>
+      <h1 className="mt-4 font-heading text-4xl">
         Chapter {chapter.position}: {chapter.title}
       </h1>
-      {chapter.body.split(/\n\s*\n/).map((paragraph, i) => (
-        <p key={i}>{paragraph}</p>
-      ))}
-      <nav aria-label="Chapters">
+      <div className="mt-6 space-y-5 text-lg leading-relaxed">
+        {chapter.body.split(/\n\s*\n/).map((paragraph, i) => (
+          <p key={i}>{paragraph}</p>
+        ))}
+      </div>
+      <nav
+        aria-label="Chapters"
+        className="mt-10 flex flex-wrap justify-between gap-4"
+      >
         {chapter.previous && (
           <Link
             href={`${bookHref}/chapter/${chapter.previous.position}`}
             rel="prev"
+            className={navLink}
           >
             Previous: {chapter.previous.title}
           </Link>
-        )}{' '}
+        )}
         {chapter.next && (
           <Link
             href={`${bookHref}/chapter/${chapter.next.position}`}
             rel="next"
+            className={`${navLink} ml-auto`}
           >
             Next: {chapter.next.title}
           </Link>

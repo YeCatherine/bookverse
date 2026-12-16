@@ -15,7 +15,7 @@ const sections = [
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-12">
+    <div className="mx-auto max-w-5xl px-4 py-12">
       <p className="text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
         Discover
       </p>
@@ -43,6 +43,6 @@ export default function Home() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

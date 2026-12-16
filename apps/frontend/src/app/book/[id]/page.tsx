@@ -27,25 +27,36 @@ const BookContentItemPage = () => {
   }
 
   return (
-    <div>
-      <h1>Book</h1>
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="font-heading text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
+        Book
+      </h1>
       {contentItem && (
-        // The API draws the SVG; next/image would not optimise it anyway.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`${API_BASE_URL}/book/${contentItem.id}/cover.svg`}
-          alt={`Cover of ${contentItem.title}`}
-          width={200}
-          height={300}
-        />
+        <div className="mt-4 grid gap-8 sm:grid-cols-[200px_1fr]">
+          {/* The API draws the SVG; next/image would not optimise it anyway. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`${API_BASE_URL}/book/${contentItem.id}/cover.svg`}
+            alt={`Cover of ${contentItem.title}`}
+            width={200}
+            height={300}
+            className="rounded-card shadow-md"
+          />
+          <div>
+            <h2 className="font-heading text-4xl">{contentItem.title}</h2>
+            {contentItem.author && (
+              <p className="mt-2 text-xl italic text-forma-muted">
+                {contentItem.author.firstName} {contentItem.author.lastName}
+              </p>
+            )}
+            {/* A calendar day from the API, shown as is: converting it to a
+                Date would move it to the previous day west of UTC. */}
+            <p className="mt-4">Release date: {contentItem.releaseDate}</p>
+            <p className="text-forma-muted">{contentItem.pageCount} pages</p>
+            <ChapterList bookId={contentItem.id} />
+          </div>
+        </div>
       )}
-      <h2>title : {contentItem?.title}</h2>
-      {/* A calendar day from the API, shown as is: converting it to a Date
-          would move it to the previous day for readers west of UTC. */}
-      {contentItem && <p>Release date: {contentItem.releaseDate}</p>}
-      {contentItem && <ChapterList bookId={contentItem.id} />}
-      {contentItem?.createdAt}
-      {contentItem?.updatedAt}
     </div>
   );
 };

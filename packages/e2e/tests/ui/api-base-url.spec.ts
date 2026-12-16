@@ -56,7 +56,9 @@ test.describe('API base URL', () => {
   test('author list loads from the API base URL', async ({ page }) => {
     const requests = await mockApi(page);
     await page.goto('/author');
-    await expect(page.getByRole('link', { name: 'Elise Rowan' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Elise Rowan', exact: true })
+    ).toBeVisible();
     expect(requests[0]?.url()).toBe(`${API_BASE_URL}/author?page=1&limit=10`);
   });
 });

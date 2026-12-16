@@ -17,21 +17,30 @@ export const ChapterList = ({ bookId }: { bookId: number }) => {
   }, [bookId]);
 
   if (error) {
-    return <p role="alert">Chapters could not be loaded: {error}</p>;
+    return (
+      <p role="alert" className="text-forma-danger">
+        Chapters could not be loaded: {error}
+      </p>
+    );
   }
   if (!chapters) {
     return null;
   }
   return (
-    <section aria-labelledby="chapters-heading">
-      <h3 id="chapters-heading">Chapters</h3>
+    <section aria-labelledby="chapters-heading" className="mt-8">
+      <h3 id="chapters-heading" className="font-heading text-2xl">
+        Chapters
+      </h3>
       {chapters.length === 0 ? (
-        <p>No chapters yet.</p>
+        <p className="mt-2 text-forma-muted">No chapters yet.</p>
       ) : (
-        <ol>
+        <ol className="mt-2 list-decimal pl-6">
           {chapters.map((chapter) => (
             <li key={chapter.id}>
-              <Link href={`/book/${bookId}/chapter/${chapter.position}`}>
+              <Link
+                href={`/book/${bookId}/chapter/${chapter.position}`}
+                className="inline-flex min-h-11 items-center text-forma-accent-text underline-offset-4 hover:underline"
+              >
                 {chapter.title}
               </Link>
             </li>

@@ -22,7 +22,7 @@ export default function RootLayout({
       <body>
         <FormaProvider brand="bookverse" className="min-h-screen">
           <Nav />
-          <div>{children}</div>
+          <main>{children}</main>
         </FormaProvider>
       </body>
     </html>

@@ -1,0 +1,64 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { mockApi } from './api-mock';
+
+/**
+ * Every page passes axe's WCAG 2.1 A/AA rules, colour contrast included, in
+ * both colour schemes at phone and desktop widths. Set E2E_SCREENSHOT_DIR to
+ * also keep a full-page screenshot of each case.
+ */
+const routes: Array<{ path: string; ready: RegExp }> = [
+  { path: '/', ready: /Find your next book/ },
+  { path: '/book', ready: /The Quiet Grove/ },
+  { path: '/author', ready: /Elise Rowan/ },
+  { path: '/book/1', ready: /Release date: 2023-04-18/ },
+  { path: '/author/1', ready: /First Name : Elise/ },
+  { path: '/book/1/chapter/1', ready: /Chapter 1: Arrival/ },
+  { path: '/book/4242', ready: /Book not found\./ },
+];
+
+const screenshotDir = process.env.E2E_SCREENSHOT_DIR;
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [390, 1440]) {
+    for (const { path, ready } of routes) {
+      test(`${path} is accessible (${colorScheme}, ${width}px)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme });
+        await mockApi(page);
+        await page.goto(path);
+        await expect(page.locator('body')).toContainText(ready);
+
+        if (screenshotDir) {
+          mkdirSync(screenshotDir, { recursive: true });
+          const name =
+            path.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'home';
+          await page.screenshot({
+            path: join(screenshotDir, `${name}-${colorScheme}-${width}.png`),
+            fullPage: true,
+          });
+        }
+
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze();
+        expect(
+          violations.map(
+            (v) =>
+              `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`
+          )
+        ).toEqual([]);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth
+          ),
+          'no horizontal scrolling'
+        ).toBe(true);
+      });
+    }
+  }
+}
