@@ -5,6 +5,7 @@ import '@forma/ui/styles.css';
 import './globals.css';
 import { FormaProvider } from '@forma/ui';
 import Nav from '@/components/Nav';
+import { AccountProvider } from '@/components/account/AccountProvider';
 
 export const metadata: Metadata = {
   title: 'Create Next App',
@@ -22,8 +23,10 @@ export default function RootLayout({
     <html lang="en" data-forma-brand="bookverse">
       <body>
         <FormaProvider brand="bookverse" className="min-h-screen">
-          <Nav />
-          <main>{children}</main>
+          <AccountProvider>
+            <Nav />
+            <main>{children}</main>
+          </AccountProvider>
         </FormaProvider>
       </body>
     </html>

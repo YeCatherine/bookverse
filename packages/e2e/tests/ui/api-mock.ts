@@ -128,6 +128,17 @@ export async function mockApi(page: Page) {
     requests.push(request);
     const url = new URL(request.url());
     const [, entity, id, sub, position] = url.pathname.split('/');
+    if (entity === 'auth' || entity === 'library') {
+      // Nobody is signed in against the mock API.
+      return route.fulfill({
+        status: 401,
+        json: {
+          message: 'Sign in to continue',
+          error: 'Unauthorized',
+          statusCode: 401,
+        },
+      });
+    }
     const rows: Array<Author | Book> | undefined =
       entity === 'author' ? authors : entity === 'book' ? books : undefined;
     if (!rows) {

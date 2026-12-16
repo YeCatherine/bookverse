@@ -23,6 +23,9 @@ const routes: Array<{ path: string; ready: RegExp }> = [
   { path: '/book/1/edit', ready: /Elise Rowan/ },
   { path: '/author/1/delete', ready: /Yes, Delete/ },
   { path: '/book/1/delete', ready: /Yes, Delete/ },
+  { path: '/signin', ready: /New to BookVerse/ },
+  { path: '/signup', ready: /At least 12 characters/ },
+  { path: '/library', ready: /Sign in to see your reading lists/ },
 ];
 
 const screenshotDir = process.env.E2E_SCREENSHOT_DIR;

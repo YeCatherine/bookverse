@@ -1,0 +1,97 @@
+'use client';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { type Account, accountApi } from '@/lib/account';
+
+type AccountState =
+  | { status: 'loading'; account: null }
+  | { status: 'signed-out'; account: null }
+  | { status: 'signed-in'; account: Account };
+
+type AccountContextValue = AccountState & {
+  signIn: (email: string, password: string) => Promise<Account>;
+  signUp: (
+    email: string,
+    displayName: string,
+    password: string,
+  ) => Promise<Account>;
+  signOut: () => Promise<void>;
+};
+
+const AccountContext = createContext<AccountContextValue | null>(null);
+
+/**
+ * Knows who is signed in. It asks the API once per page load (the session
+ * cookie is httpOnly, so only the API can tell) and updates on sign-in
+ * and sign-out.
+ */
+export function AccountProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<AccountState>({
+    status: 'loading',
+    account: null,
+  });
+
+  useEffect(() => {
+    let active = true;
+    accountApi
+      .get<Account>('/auth/me')
+      .then(({ data }) => {
+        if (active) setState({ status: 'signed-in', account: data });
+      })
+      .catch(() => {
+        // 401 means signed out; if the API cannot be reached the reader is
+        // treated as signed out too, and signing in reports the failure.
+        if (active) setState({ status: 'signed-out', account: null });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const { data } = await accountApi.post<Account>('/auth/login', {
+      email,
+      password,
+    });
+    setState({ status: 'signed-in', account: data });
+    return data;
+  }, []);
+
+  const signUp = useCallback(
+    async (email: string, displayName: string, password: string) => {
+      const { data } = await accountApi.post<Account>('/auth/register', {
+        email,
+        displayName,
+        password,
+      });
+      setState({ status: 'signed-in', account: data });
+      return data;
+    },
+    [],
+  );
+
+  const signOut = useCallback(async () => {
+    await accountApi.post('/auth/logout');
+    setState({ status: 'signed-out', account: null });
+  }, []);
+
+  const value = useMemo(
+    () => ({ ...state, signIn, signUp, signOut }),
+    [state, signIn, signUp, signOut],
+  );
+  return (
+    <AccountContext.Provider value={value}>{children}</AccountContext.Provider>
+  );
+}
+
+export function useAccount(): AccountContextValue {
+  const value = useContext(AccountContext);
+  if (!value) throw new Error('useAccount needs an AccountProvider');
+  return value;
+}

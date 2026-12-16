@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAccount } from '@/components/account/AccountProvider';
 
 const links = [
   { href: '/', text: 'Discover' },
@@ -25,6 +26,52 @@ const BookMark = () => (
     <path d="M15 4C11 1.5 6 1 1 2v19c5-1 10-.5 14 2V4zm2 0v19c4-2.5 9-3 14-2V2c-5-1-10-.5-14 2z" />
   </svg>
 );
+
+const accountLinkClass =
+  'flex min-h-11 items-center py-3 text-lg text-forma-text underline-offset-4 hover:text-forma-accent-text hover:underline';
+
+/** Sign-in link, or the reader's library and a sign-out button. */
+const AccountNav = ({ pathname }: { pathname: string }) => {
+  const { status, account, signOut } = useAccount();
+  const router = useRouter();
+  if (status === 'loading') return null;
+  if (status === 'signed-out') {
+    return (
+      <Link
+        href="/signin"
+        aria-current={pathname === '/signin' ? 'page' : undefined}
+        className={accountLinkClass}
+      >
+        Sign in
+      </Link>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-6">
+      <Link
+        href="/library"
+        aria-current={isCurrent(pathname, '/library') ? 'page' : undefined}
+        className={accountLinkClass}
+      >
+        Your library
+      </Link>
+      <button
+        type="button"
+        className={accountLinkClass}
+        onClick={async () => {
+          try {
+            await signOut();
+            router.push('/');
+          } catch {
+            // Still signed in (the API kept the session): stay put.
+          }
+        }}
+      >
+        Sign out<span className="sr-only"> {account.displayName}</span>
+      </button>
+    </div>
+  );
+};
 
 const Nav = () => {
   const pathname = usePathname() ?? '/';
@@ -60,6 +107,9 @@ const Nav = () => {
             })}
           </ul>
         </nav>
+        <div className="ml-auto">
+          <AccountNav pathname={pathname} />
+        </div>
       </div>
     </header>
   );

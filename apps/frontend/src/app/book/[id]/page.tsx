@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { API_BASE_URL, api, apiErrorMessage, isNotFound } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import { ChapterList } from '@/components/ui/ChapterList';
+import { AddToList } from '@/components/library/AddToList';
 import type { Book } from '@/types/ContentItems';
 
 const BookContentItemPage = () => {
@@ -53,6 +54,7 @@ const BookContentItemPage = () => {
                 Date would move it to the previous day west of UTC. */}
             <p className="mt-4">Release date: {contentItem.releaseDate}</p>
             <p className="text-forma-muted">{contentItem.pageCount} pages</p>
+            <AddToList bookId={contentItem.id} title={contentItem.title} />
             <ChapterList bookId={contentItem.id} />
           </div>
         </div>
