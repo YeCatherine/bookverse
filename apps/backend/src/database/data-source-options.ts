@@ -6,12 +6,15 @@ import { Book } from '../book/entities/book.entity';
 import { Chapter } from '../chapter/entities/chapter.entity';
 import { ReadingList } from '../library/entities/reading-list.entity';
 import { ReadingListItem } from '../library/entities/reading-list-item.entity';
+import { Annotation } from '../reading/entities/annotation.entity';
+import { ReadingProgress } from '../reading/entities/reading-progress.entity';
 import { BaselineSchema1706566648000 } from './migrations/1706566648000-BaselineSchema';
 import { BookUpdatedAtOnUpdate1797361533000 } from './migrations/1797361533000-BookUpdatedAtOnUpdate';
 import { BookReleaseDateAsDate1797373930000 } from './migrations/1797373930000-BookReleaseDateAsDate';
 import { CreateChapter1797375965000 } from './migrations/1797375965000-CreateChapter';
 import { CreateAccountsAndLibrary1797391699000 } from './migrations/1797391699000-CreateAccountsAndLibrary';
 import { AddReadingListShelves1797397719000 } from './migrations/1797397719000-AddReadingListShelves';
+import { CreateReadingProgressAndAnnotations1797404000000 } from './migrations/1797404000000-CreateReadingProgressAndAnnotations';
 
 export const entities = [
   Author,
@@ -21,6 +24,8 @@ export const entities = [
   Session,
   ReadingList,
   ReadingListItem,
+  ReadingProgress,
+  Annotation,
 ];
 
 /** Ordered list of schema migrations; append new ones at the end. */
@@ -31,6 +36,7 @@ export const migrations = [
   CreateChapter1797375965000,
   CreateAccountsAndLibrary1797391699000,
   AddReadingListShelves1797397719000,
+  CreateReadingProgressAndAnnotations1797404000000,
 ];
 
 /**

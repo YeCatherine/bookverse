@@ -9,6 +9,7 @@ import { BookModule } from './book/book.module';
 import { ChapterModule } from './chapter/chapter.module';
 import { GraphqlApiModule } from './graphql-api/graphql-api.module';
 import { LibraryModule } from './library/library.module';
+import { ReadingModule } from './reading/reading.module';
 import { dataSourceOptions } from './database/data-source-options';
 
 @Module({
@@ -28,6 +29,7 @@ import { dataSourceOptions } from './database/data-source-options';
     GraphqlApiModule,
     AuthModule,
     LibraryModule,
+    ReadingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

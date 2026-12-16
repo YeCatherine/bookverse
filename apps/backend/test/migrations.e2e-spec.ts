@@ -137,13 +137,15 @@ describe('Schema migrations (e2e)', () => {
     );
     // Everything else the entities want is book.releaseDate (migration 3),
     // the chapter table (migration 4) or the account and library tables
-    // (migration 5).
+    // (migration 5) or the reading tables (migration 7).
     const laterTables = [
       '`chapter`',
       '`account`',
       '`session`',
       '`reading_list`',
       '`reading_list_item`',
+      '`reading_progress`',
+      '`annotation`',
     ];
     const unexplained = pending.filter(
       (q) =>
@@ -243,11 +245,13 @@ describe('Schema migrations (e2e)', () => {
     await ds.runMigrations();
     expect(Object.keys(await showCreate(ds))).toEqual([
       'account',
+      'annotation',
       'author',
       'book',
       'chapter',
       'reading_list',
       'reading_list_item',
+      'reading_progress',
       'session',
     ]);
     expect(await pendingSchemaChanges(ds)).toEqual([]);
@@ -261,7 +265,9 @@ describe('Schema migrations (e2e)', () => {
       "INSERT INTO chapter (position, title, body, bookId) VALUES (1, 'Arrival', 'Sample text.', 1)",
     );
 
-    // The shelves column and the empty account and library tables go first.
+    // The empty reading tables, the shelves column and the empty account
+    // and library tables go first.
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     await expect(ds.undoLastMigration()).rejects.toThrow(
@@ -270,7 +276,7 @@ describe('Schema migrations (e2e)', () => {
     expect(await ds.query('SELECT title FROM chapter')).toEqual([
       { title: 'Arrival' },
     ]);
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 2);
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 3);
 
     // Once the chapters are gone the migration reverts normally.
     await ds.query('DELETE FROM chapter');
@@ -292,7 +298,8 @@ describe('Schema migrations (e2e)', () => {
       'INSERT INTO reading_list_item (position, listId, bookId) VALUES (1, 1, 1)',
     );
 
-    // Shelves revert first and keep every row.
+    // The empty reading tables go, then shelves revert keeping every row.
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     expect(await ds.query('SELECT name FROM reading_list')).toEqual([
       { name: 'Autumn reading' },
@@ -300,7 +307,7 @@ describe('Schema migrations (e2e)', () => {
     await expect(ds.undoLastMigration()).rejects.toThrow(
       /CreateAccountsAndLibrary1797391699000 refuses to drop tables that hold data: account \(1 row\), reading_list \(1 row\), reading_list_item \(1 row\)\. Nothing was changed\./,
     );
-    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 1);
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length - 2);
     expect(await ds.query('SELECT name FROM reading_list')).toEqual([
       { name: 'Autumn reading' },
     ]);
@@ -317,6 +324,29 @@ describe('Schema migrations (e2e)', () => {
       'book',
       'chapter',
     ]);
+  });
+
+  it('refuses to drop the reading tables while they hold progress or notes', async () => {
+    const ds = await freshDatabase('bv_reading_rows');
+    await ds.runMigrations();
+    await insertSample(ds);
+    await ds.query(
+      "INSERT INTO account (email, displayName, passwordHash) VALUES ('reader-b@example.test', 'Reader B', 'not-a-real-hash')",
+    );
+    await ds.query(
+      'INSERT INTO reading_progress (chapter, paragraph, offset, accountId, bookId) VALUES (1, 0, 0, 1, 1)',
+    );
+    await ds.query(
+      "INSERT INTO annotation (clientId, chapter, paragraph, start, end, quote, version, accountId, bookId) VALUES ('7b0c4a8e-2f51-4c51-9a55-0d6f0c1e2a01', 1, 0, 0, 6, 'Sample', 1, 1, 1)",
+    );
+    await expect(ds.undoLastMigration()).rejects.toThrow(
+      /CreateReadingProgressAndAnnotations1797404000000 refuses to drop tables that hold data: annotation \(1 row\), reading_progress \(1 row\)\. Nothing was changed\./,
+    );
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length);
+    // Deleting the book takes its progress and notes with it.
+    await ds.query('DELETE FROM book');
+    await ds.undoLastMigration();
+    expect(Object.keys(await showCreate(ds))).not.toContain('annotation');
   });
 
   it('adopts a database that synchronize created before migrations', async () => {

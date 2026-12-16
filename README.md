@@ -275,6 +275,43 @@ Design choices:
   account deletes its sessions and lists; deleting a book takes it off
   every list. Limits: 100 lists per account, 500 books per list (`409`).
 
+### Reading progress, highlights and notes
+
+Signed-in readers' place in each book and their highlights live under
+`/reading` (same session cookie, CSRF header and `no-store` as the
+library; another reader's items answer `404`).
+
+| Route                                     | Does                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `GET /reading/books/:bookId/progress`     | `{ progress }`, `null` before the first save                        |
+| `PUT /reading/books/:bookId/progress`     | `{ chapter, paragraph, offset, backward? }` → `{ progress, moved }` |
+| `GET /reading/books/:bookId/annotations`  | the reader's highlights in reading order                            |
+| `POST /reading/books/:bookId/annotations` | `{ clientId, chapter, paragraph, start, end, quote, note? }`        |
+| `PATCH /reading/annotations/:id`          | `{ note, version }` → `200`, or `409` with `current`                |
+| `DELETE /reading/annotations/:id`         | `204`                                                               |
+
+- **Anchors.** A place is chapter position, paragraph (from 0; chapter
+  text splits into paragraphs at blank lines, as the reader renders
+  them) and `offset`, thousandths of the way through that paragraph. A
+  highlight is a character range in one paragraph plus the exact text it
+  covers; the API checks the quote against the chapter (`400` if not),
+  so a later edit of the chapter can be detected and the quote found
+  again.
+- **Progress only moves forward** unless the request says
+  `backward: true`. A tab left open on an earlier page cannot undo
+  reading done on another device: its save answers `moved: false` with
+  the furthest place, and the reader decides whether to jump there or
+  make this their place. Saves compare under a row lock, so racing
+  devices end on the furthest place.
+- **No duplicates.** The device picks `clientId` (a UUID) for each new
+  highlight. Sending it again (a retry, an offline replay) returns the
+  first one with `200`; the same id for a different span is `409`.
+- **Concurrent edits.** Each highlight has a `version`. An edit must send
+  the version it started from; if another device saved first, the answer
+  is `409` with the current highlight and nothing changes.
+- Deleting a book or an account deletes its progress and highlights;
+  migration 7's `down()` refuses while either table holds rows.
+
 ### Server-rendered pages
 
 Discover (`/`), search, author profiles and the book page are rendered by the Next.js

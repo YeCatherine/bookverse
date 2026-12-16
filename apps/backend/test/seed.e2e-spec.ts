@@ -243,7 +243,7 @@ describe('Sample catalog seed (e2e)', () => {
         });
         expect(status).toBe(1);
         expect(output).toContain(
-          '6 migrations are pending and DB_MIGRATIONS_RUN=false',
+          '7 migrations are pending and DB_MIGRATIONS_RUN=false',
         );
         expect(
           (await tablesIn()).filter((name: string) => name !== 'migrations'),
@@ -258,12 +258,14 @@ describe('Sample catalog seed (e2e)', () => {
         expect({ status, output }).toMatchObject({ status: 0 });
         expect(await tablesIn()).toEqual([
           'account',
+          'annotation',
           'author',
           'book',
           'chapter',
           'migrations',
           'reading_list',
           'reading_list_item',
+          'reading_progress',
           'session',
         ]);
       }, 60_000);
