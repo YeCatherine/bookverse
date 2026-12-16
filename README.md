@@ -117,6 +117,9 @@ runs only against a database on this machine (`MYSQL_HOST` localhost,
 and never with `NODE_ENV=production`. Anything else is refused before
 any data is touched:
 
+Like the API, the seed applies pending migrations first; with
+`DB_MIGRATIONS_RUN=false` it refuses instead of changing the schema.
+
 ```bash
 npm run seed                        # in apps/backend
 npm run seed:reset -- --yes-reset   # wipe local data, then seed

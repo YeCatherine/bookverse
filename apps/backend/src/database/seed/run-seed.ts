@@ -6,7 +6,7 @@
  */
 import 'reflect-metadata';
 import { config } from 'dotenv';
-import { DataSource } from 'typeorm';
+import { DataSource, MigrationExecutor } from 'typeorm';
 import { dataSourceOptions } from '../data-source-options';
 import { assertResetAllowed } from './reset-guard';
 import { seedCatalog } from './seed';
@@ -25,15 +25,32 @@ async function main() {
       nodeEnv: process.env.NODE_ENV,
     });
   }
-  const dataSource = await new DataSource({
-    ...dataSourceOptions(process.env),
-    migrationsRun: true,
-  }).initialize();
+  // Like the API: pending migrations run first unless
+  // DB_MIGRATIONS_RUN=false, in which case the schema is left alone.
+  const dataSource = await new DataSource(
+    dataSourceOptions(process.env),
+  ).initialize();
   try {
+    await refusePendingMigrations(dataSource);
     const result = await seedCatalog(dataSource, { reset, confirmReset });
     console.log(`Seeded sample catalog${reset ? ' after reset' : ''}:`, result);
   } finally {
     await dataSource.destroy();
+  }
+}
+
+/** Seeding needs the current schema; never create it behind the user's back. */
+async function refusePendingMigrations(dataSource: DataSource) {
+  const pending = await new MigrationExecutor(
+    dataSource,
+  ).getPendingMigrations();
+  if (pending.length > 0) {
+    throw new Error(
+      `${pending.length} migration${pending.length === 1 ? ' is' : 's are'} ` +
+        'pending and DB_MIGRATIONS_RUN=false, ' +
+        'so the seed will not change the schema. Run `npm run migration:run` ' +
+        'first, or seed without DB_MIGRATIONS_RUN=false.',
+    );
   }
 }
 

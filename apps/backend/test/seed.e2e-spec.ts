@@ -216,5 +216,53 @@ describe('Sample catalog seed (e2e)', () => {
       expect(await count('author')).toBe(seedAuthors.length);
       expect(await count('book')).toBe(seedBooks.length);
     }, 60_000);
+
+    describe('on a database without the schema', () => {
+      const database = 'bv_seed_unmigrated';
+      const tablesIn = async () =>
+        (
+          await ds.query(
+            'SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME',
+            [database],
+          )
+        ).map((r: { name: string }) => r.name);
+
+      beforeEach(async () => {
+        await ds.query(`DROP DATABASE IF EXISTS \`${database}\``);
+        await ds.query(`CREATE DATABASE \`${database}\``);
+      });
+
+      afterAll(async () => {
+        await ds.query(`DROP DATABASE IF EXISTS \`${database}\``);
+      });
+
+      it('leaves the schema alone when DB_MIGRATIONS_RUN=false', async () => {
+        const { status, output } = runSeedCli([], {
+          MYSQL_DATABASE: database,
+          DB_MIGRATIONS_RUN: 'false',
+        });
+        expect(status).toBe(1);
+        expect(output).toContain(
+          '4 migrations are pending and DB_MIGRATIONS_RUN=false',
+        );
+        expect(
+          (await tablesIn()).filter((name: string) => name !== 'migrations'),
+        ).toEqual([]);
+      }, 60_000);
+
+      it('applies pending migrations first by default', async () => {
+        const { status, output } = runSeedCli([], {
+          MYSQL_DATABASE: database,
+          DB_MIGRATIONS_RUN: 'true',
+        });
+        expect({ status, output }).toMatchObject({ status: 0 });
+        expect(await tablesIn()).toEqual([
+          'author',
+          'book',
+          'chapter',
+          'migrations',
+        ]);
+      }, 60_000);
+    });
   });
 });
