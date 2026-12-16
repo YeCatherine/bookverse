@@ -42,6 +42,8 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  // Bumped by "Try again" to run the fetch effect once more.
+  const [attempt, setAttempt] = useState(0);
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -66,7 +68,7 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
     };
 
     fetchData();
-  }, [entity, currentPage]);
+  }, [entity, currentPage, attempt]);
 
   const handlePageChange = (newPage: number) => {
     if (newPage > 0 && newPage <= totalPages) {
@@ -82,7 +84,10 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
       <ContentListTopBar entity={entity} />
       {error ? (
         // An outage is not an empty list, so the list is not shown.
-        <RequestError message={error} />
+        <RequestError
+          message={error}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       ) : (
         <>
           <ContentListItems

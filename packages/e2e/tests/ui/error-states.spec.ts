@@ -140,3 +140,30 @@ for (const { name, entity, outage, expected } of [
     });
   }
 }
+
+test('"Try again" refetches a list after an outage', async ({ page }) => {
+  await mockApi(page);
+  let apiDown = true;
+  let requestsAfterRecovery = 0;
+  await page.route(`${API_BASE_URL}/book?*`, (route) => {
+    if (apiDown) return route.abort();
+    requestsAfterRecovery += 1;
+    return route.fallback();
+  });
+
+  await page.goto('/book');
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'Could not load the book list' });
+  await expect(alert).toBeVisible();
+
+  apiDown = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+
+  await expect(
+    page.getByRole('link', { name: 'The Quiet Grove', exact: true })
+  ).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  expect(requestsAfterRecovery).toBeGreaterThanOrEqual(1);
+});
