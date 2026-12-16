@@ -24,7 +24,9 @@ test('a book can be created for an author, viewed, edited and deleted', async ({
     .getByRole('link', { name: 'The Cedar Letters', exact: true })
     .click();
   await expect(page).toHaveURL(/\/book\/\d+$/);
-  await expect(page.getByText('The Cedar Letters')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'The Cedar Letters'
+  );
   const id = Number(new URL(page.url()).pathname.split('/').pop());
 
   const stored = await getJson<{

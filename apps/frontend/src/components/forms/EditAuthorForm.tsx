@@ -5,7 +5,7 @@ import { api, apiErrorMessage } from '@/lib/api';
 import { RequestError } from '@/components/ui/RequestError';
 import type { Author } from '@/types/ContentItems';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { EditFormEntityHeader } from '@/components/ui/EditFormEntityHeader';
 import { Button, Card, Input } from '@forma/ui';
 
 const EditAuthorForm = ({ entity = 'author' }: { entity: string }) => {
@@ -51,15 +51,7 @@ const EditAuthorForm = ({ entity = 'author' }: { entity: string }) => {
 
   return (
     <div className="mx-auto max-w-md px-4 py-8">
-      <h3 className="mb-6 font-heading text-2xl text-forma-text">
-        {id ? 'Update' : 'Create'} &quot;{entity}&quot; content item |{' '}
-        <Link
-          href={`/${entity}`}
-          className="text-forma-accent-text underline underline-offset-4"
-        >
-          Back to {entity} list
-        </Link>
-      </h3>
+      <EditFormEntityHeader entity={entity} id={id} />
       {error && <RequestError message={error} />}
       <Card>
         <form onSubmit={handleSubmit} className="space-y-4">

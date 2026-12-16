@@ -255,13 +255,36 @@ Design choices:
   account deletes its sessions and lists; deleting a book takes it off
   every list. Limits: 100 lists per account, 500 books per list (`409`).
 
+### Server-rendered pages
+
+Discover (`/`) and the book page (`/book/:id`) are rendered by the Next.js
+server on every request: the HTML already holds the books, so they show
+before any script runs.
+
+- Discover reads `books(first: 12)` with authors from GraphQL. If the API
+  is down only the catalogue section says so; the page still renders.
+- The book page sets a stable title, description, canonical link
+  (`NEXT_PUBLIC_SITE_URL` + `/book/:id`), Open Graph `book` data and
+  schema.org `Book` JSON-LD, all derived from the record alone. "Share
+  this book" uses the system share sheet, else copies the canonical link.
+- Unknown or malformed ids answer HTTP `404` (`noindex`); API failures
+  show an error with "Try again". Next 16 renders a page's own
+  `notFound()` in the browser, so that 404 body needs JavaScript; an
+  address with no route at all is a fully server-rendered 404.
+- Covers keep a reserved 2:3 box; the book page's cover is fetched first
+  (`fetchpriority=high`), Discover lazy-loads covers past the first row,
+  and the layout preconnects to the API origin.
+- The UI test suite answers the server's requests with
+  `packages/e2e/mock-api/server.js`, which shares its fixtures with the
+  in-browser mock.
+
 ### Environment variables (names only)
 
 | File                       | Variables                                                                                                                                                                                                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `.env` (docker-compose)    | `MYSQL_ROOT_PASSWORD`, `PMA_HOST`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`                                                                                                                      |
 | `apps/backend/.env`        | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `PORT` (default 3000), `CORS_ORIGIN` (comma-separated, default `http://localhost:3030`), `DB_MIGRATIONS_RUN` (default `true`), `SESSION_COOKIE_SECURE` |
-| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`)                                                                                                                                                                         |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:3000`), `NEXT_PUBLIC_SITE_URL` (canonical links, default `http://localhost:3030`), `API_INTERNAL_BASE_URL` (server-side API calls, default `NEXT_PUBLIC_API_BASE_URL`)         |
 
 Copy the `.env.example` files and fill in your own local values; never commit
 real credentials.

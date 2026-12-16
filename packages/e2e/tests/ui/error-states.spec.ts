@@ -17,26 +17,39 @@ function contrastRatio(foreground: string, background: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-for (const [entity, label] of [
-  ['author', 'Author'],
-  ['book', 'Book'],
-] as const) {
-  test(`${entity} detail explains a missing record`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await mockApi(page);
+test('author detail explains a missing record', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await mockApi(page);
 
-    await page.goto(`/${entity}/4242`);
+  await page.goto('/author/4242');
 
-    await expect(
-      page.getByRole('alert').filter({ hasText: `${label} not found.` })
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: `Back to ${entity} list` })
-    ).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-}
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Author not found.' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Back to author list' })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// The server-rendered book page answers a missing book with its 404 page
+// (see book-ssr.spec.ts for the status code).
+test('book detail explains a missing record', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await mockApi(page);
+
+  await page.goto('/book/4242');
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Book not found.'
+  );
+  await expect(
+    page.getByRole('link', { name: 'Browse all books' })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test('a failed save keeps the form and shows the API message', async ({
   page,

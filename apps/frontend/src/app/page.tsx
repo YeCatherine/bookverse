@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import React from 'react';
+import { BookCover } from '@/components/BookCover';
+import { authorName, type BookCard, getDiscoverBooks } from '@/lib/server-api';
 
 const sections = [
   {
@@ -13,7 +16,21 @@ const sections = [
   },
 ];
 
-export default function Home() {
+/** Covers in the first row load at once; the rest when scrolled near. */
+const EAGER_COVERS = 4;
+
+/**
+ * Discover, rendered on the server: the catalogue's books arrive in the
+ * HTML, so they show before any script runs and links can be shared.
+ */
+export default async function Home() {
+  let books: BookCard[] | null;
+  try {
+    books = await getDiscoverBooks(12);
+  } catch {
+    books = null;
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
       <p className="text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
@@ -22,7 +39,62 @@ export default function Home() {
       <h1 className="mt-2 font-heading text-4xl text-forma-text sm:text-5xl">
         Find your next book
       </h1>
-      <ul className="mt-8 grid gap-6 sm:grid-cols-2">
+
+      <section aria-labelledby="catalogue-heading" className="mt-10">
+        <h2
+          id="catalogue-heading"
+          className="font-heading text-2xl text-forma-text"
+        >
+          From the catalogue
+        </h2>
+        {books === null ? (
+          <p role="alert" className="mt-4 text-forma-danger">
+            The catalogue could not be loaded right now.{' '}
+            <Link
+              href="/"
+              className="text-forma-accent-text underline underline-offset-4"
+            >
+              Try again
+            </Link>
+          </p>
+        ) : books.length === 0 ? (
+          <p className="mt-4 text-forma-muted">
+            No books yet.{' '}
+            <Link
+              href="/book/create"
+              className="text-forma-accent-text underline underline-offset-4"
+            >
+              Add the first one
+            </Link>
+          </p>
+        ) : (
+          <ul className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+            {books.map((book, index) => (
+              <li key={book.id}>
+                <Link href={`/book/${book.id}`} className="group block">
+                  <BookCover
+                    id={book.id}
+                    title={book.title}
+                    width={240}
+                    priority={index < EAGER_COVERS}
+                    className="h-auto w-full transition-shadow duration-forma group-hover:shadow-lg"
+                  />
+                  <span className="mt-3 block font-heading text-lg text-forma-text group-hover:text-forma-accent-text group-hover:underline">
+                    {book.title}
+                  </span>
+                </Link>
+                {book.author && (
+                  <span className="block italic text-forma-muted">
+                    {authorName(book.author)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <ul className="mt-12 grid gap-6 sm:grid-cols-2">
         {sections.map((section) => (
           <li key={section.href}>
             <Link

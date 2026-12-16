@@ -10,14 +10,16 @@ export const EditFormEntityHeader = ({
   id?: string;
 }) => {
   return (
-    <h3 className="mb-6 font-heading text-2xl text-forma-text">
-      {id ? 'Update' : 'Create'} &quot;{entity}&quot; content item |{' '}
+    <div className="mb-6">
       <Link
         href={`/${entity}`}
-        className="text-forma-accent-text underline underline-offset-4"
+        className="inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4"
       >
         Back to {entity} list
       </Link>
-    </h3>
+      <h1 className="font-heading text-3xl text-forma-text">
+        {id ? `Edit ${entity}` : `Add ${entity}`}
+      </h1>
+    </div>
   );
 };

@@ -7,8 +7,8 @@ test('deleting a book deletes the book, not the author with that id', async ({
 }) => {
   const requests = await mockApi(page);
   await page.goto('/book/1/delete');
-  await expect(page.getByRole('heading', { level: 3 })).toContainText(
-    'Delete "book"'
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Delete book'
   );
 
   await page.getByRole('button', { name: 'Yes, Delete' }).click();

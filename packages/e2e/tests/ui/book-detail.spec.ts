@@ -11,7 +11,13 @@ test('book detail renders the book instead of a server error', async ({
   const response = await page.goto('/book/1');
 
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Book');
-  await expect(page.getByText('The Quiet Grove')).toBeVisible();
+  // The book's title is the page's only top-level heading.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'The Quiet Grove'
+  );
+  await expect(page.getByRole('link', { name: 'Elise Rowan' })).toHaveAttribute(
+    'href',
+    '/author/1'
+  );
   expect(errors).toEqual([]);
 });

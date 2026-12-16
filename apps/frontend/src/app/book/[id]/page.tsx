@@ -1,66 +1,117 @@
-'use client';
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { API_BASE_URL, api, apiErrorMessage, isNotFound } from '@/lib/api';
-import { RequestError } from '@/components/ui/RequestError';
-import { ChapterList } from '@/components/ui/ChapterList';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import React from 'react';
+import { BookCover } from '@/components/BookCover';
+import { ShareLink } from '@/components/ShareLink';
 import { AddToList } from '@/components/library/AddToList';
+import { ChapterList } from '@/components/ui/ChapterList';
+import { API_BASE_URL } from '@/lib/api';
+import { authorName, getBook, SITE_URL } from '@/lib/server-api';
 import type { Book } from '@/types/ContentItems';
 
-const BookContentItemPage = () => {
-  const { id } = useParams<{ id: string }>();
-  const [contentItem, setContentItem] = useState<Book | null>(null);
-  const entity = 'book';
+type Params = { params: Promise<{ id: string }> };
 
-  const [error, setError] = useState<string | null>(null);
+/** "The Quiet Grove by Elise Rowan. 312 pages, released 2023-04-18." */
+function describe(book: Book): string {
+  const author = authorName(book.author);
+  return (
+    `${book.title}${author ? ` by ${author}` : ''}. ` +
+    `${book.pageCount} pages, released ${book.releaseDate}.`
+  );
+}
 
-  useEffect(() => {
-    api
-      .get<Book>(`/${entity}/${id}`)
-      .then((result) => setContentItem(result.data))
-      .catch((err) =>
-        setError(isNotFound(err) ? 'Book not found.' : apiErrorMessage(err)),
-      );
-  }, [id]);
+/**
+ * Title, description, canonical link and Open Graph data come only from
+ * the book record, so the same book always gets the same metadata.
+ */
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const book = await getBook((await params).id);
+  if (!book) return { title: 'Book not found' };
+  const path = `/book/${book.id}`;
+  const description = describe(book);
+  const author = authorName(book.author);
+  return {
+    title: book.title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'book',
+      title: book.title,
+      description,
+      url: path,
+      siteName: 'BookVerse',
+      releaseDate: book.releaseDate,
+      authors: author ? [author] : undefined,
+      images: [
+        {
+          url: `${API_BASE_URL}/book/${book.id}/cover.svg`,
+          width: 400,
+          height: 600,
+          alt: `Cover of ${book.title}`,
+        },
+      ],
+    },
+  };
+}
 
-  if (error) {
-    return <RequestError message={error} entity={entity} />;
-  }
+/** schema.org Book data for search engines and link previews. */
+function structuredData(book: Book) {
+  const author = authorName(book.author);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Book',
+    name: book.title,
+    url: `${SITE_URL}/book/${book.id}`,
+    image: `${API_BASE_URL}/book/${book.id}/cover.svg`,
+    numberOfPages: book.pageCount,
+    datePublished: book.releaseDate,
+    ...(author ? { author: { '@type': 'Person', name: author } } : {}),
+  };
+}
+
+/** JSON for a <script> element: "<" escaped so no text can close it. */
+const scriptJson = (value: unknown) =>
+  JSON.stringify(value).replace(/</g, '\\u003c');
+
+/** A book, rendered on the server with its author and cover. */
+export default async function BookPage({ params }: Params) {
+  const book = await getBook((await params).id);
+  if (!book) notFound();
+  const author = authorName(book.author);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="font-heading text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
-        Book
-      </h1>
-      {contentItem && (
-        <div className="mt-4 grid gap-8 sm:grid-cols-[200px_1fr]">
-          {/* The API draws the SVG; next/image would not optimise it anyway. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`${API_BASE_URL}/book/${contentItem.id}/cover.svg`}
-            alt={`Cover of ${contentItem.title}`}
-            width={200}
-            height={300}
-            className="rounded-card shadow-md"
-          />
-          <div>
-            <h2 className="font-heading text-4xl">{contentItem.title}</h2>
-            {contentItem.author && (
-              <p className="mt-2 text-xl italic text-forma-muted">
-                {contentItem.author.firstName} {contentItem.author.lastName}
-              </p>
-            )}
-            {/* A calendar day from the API, shown as is: converting it to a
-                Date would move it to the previous day west of UTC. */}
-            <p className="mt-4">Release date: {contentItem.releaseDate}</p>
-            <p className="text-forma-muted">{contentItem.pageCount} pages</p>
-            <AddToList bookId={contentItem.id} title={contentItem.title} />
-            <ChapterList bookId={contentItem.id} />
-          </div>
+    <article className="mx-auto max-w-4xl px-4 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: scriptJson(structuredData(book)) }}
+      />
+      <div className="grid gap-8 sm:grid-cols-[200px_1fr]">
+        <BookCover id={book.id} title={book.title} width={200} priority />
+        <div>
+          <p className="font-heading text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
+            Book
+          </p>
+          <h1 className="mt-2 font-heading text-4xl">{book.title}</h1>
+          {book.author && (
+            <p className="mt-2 text-xl italic text-forma-muted">
+              <Link
+                href={`/author/${book.author.id}`}
+                className="underline-offset-4 hover:text-forma-accent-text hover:underline"
+              >
+                {author}
+              </Link>
+            </p>
+          )}
+          {/* A calendar day from the API, shown as is: converting it to a
+              Date would move it to the previous day west of UTC. */}
+          <p className="mt-4">Release date: {book.releaseDate}</p>
+          <p className="text-forma-muted">{book.pageCount} pages</p>
+          <ShareLink url={`${SITE_URL}/book/${book.id}`} title={book.title} />
+          <AddToList bookId={book.id} title={book.title} />
+          <ChapterList bookId={book.id} />
         </div>
-      )}
-    </div>
+      </div>
+    </article>
   );
-};
-
-export default BookContentItemPage;
+}
