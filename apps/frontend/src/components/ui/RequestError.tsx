@@ -12,18 +12,34 @@ export const RequestError = ({
   message,
   entity,
   onRetry,
+  retrying = false,
+  failures = 1,
 }: {
   message: string;
   entity?: string;
   /** Shows a "Try again" button that calls this. */
   onRetry?: () => void;
+  /** A retry is running: the button shows it is busy. */
+  retrying?: boolean;
+  /**
+   * Failed attempts so far. After a failed retry the alert is replaced (a
+   * new live region is announced again, an unchanged one is not) and says
+   * the request is still failing; the button keeps focus.
+   */
+  failures?: number;
 }) => (
   <div className="mx-auto my-4 max-w-4xl px-4">
-    <p role="alert" className="text-forma-danger">
+    <p key={failures} role="alert" className="text-forma-danger">
       {message}
+      {failures > 1 && ` Still unavailable after ${failures} tries.`}
     </p>
     {onRetry && (
-      <Button variant="secondary" onPress={onRetry} className="mt-3">
+      <Button
+        variant="secondary"
+        onPress={onRetry}
+        loading={retrying}
+        className="mt-3"
+      >
         Try again
       </Button>
     )}

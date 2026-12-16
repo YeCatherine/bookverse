@@ -44,18 +44,28 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
   const [totalPages, setTotalPages] = useState(1);
   // Bumped by "Try again" to run the fetch effect once more.
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  // Failed loads in a row, so a retry that fails again can say so.
+  const [failures, setFailures] = useState(0);
   const itemsPerPage = 10;
 
   useEffect(() => {
+    // A superseded load (another page, or StrictMode's second run) must
+    // not overwrite or count against the current one.
+    let current = true;
     const fetchData = async () => {
       try {
         const result = await api.get(
           `/${entity}?page=${currentPage}&limit=${itemsPerPage}`,
         );
+        if (!current) return;
         setContentItems(result.data.data);
         setTotalPages(result.data.totalPages);
         setError(null);
+        setFailures(0);
       } catch (err: unknown) {
+        if (!current) return;
+        setFailures((n) => n + 1);
         // Only the API's own message is worth showing; transport text such
         // as "Network Error" means nothing to a reader.
         const reason = apiResponseMessage(err);
@@ -64,10 +74,15 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
             ? `Could not load the ${entity} list: ${reason}`
             : `Could not load the ${entity} list. Please try again later.`,
         );
+      } finally {
+        if (current) setRetrying(false);
       }
     };
 
     fetchData();
+    return () => {
+      current = false;
+    };
   }, [entity, currentPage, attempt]);
 
   const handlePageChange = (newPage: number) => {
@@ -86,7 +101,13 @@ const ContentItemPage: FC<ContentItemPageProps> = ({
         // An outage is not an empty list, so the list is not shown.
         <RequestError
           message={error}
-          onRetry={() => setAttempt((n) => n + 1)}
+          failures={failures}
+          retrying={retrying}
+          onRetry={() => {
+            if (retrying) return;
+            setRetrying(true);
+            setAttempt((n) => n + 1);
+          }}
         />
       ) : (
         <>

@@ -118,6 +118,29 @@ describe('GraphQL catalog (e2e)', () => {
     expect(seen).toEqual(bookIds);
   });
 
+  it('ends exactly on a page boundary without promising more', async () => {
+    // 7 books: a page of 7 is all of them, a page of 6 is not.
+    const all = await gql<BooksPage>(BOOKS, { first: 7 });
+    expect(all.data!.books.edges).toHaveLength(7);
+    expect(all.data!.books.pageInfo.hasNextPage).toBe(false);
+    const six = await gql<BooksPage>(BOOKS, { first: 6 });
+    expect(six.data!.books.pageInfo.hasNextPage).toBe(true);
+
+    // The last page of 3 + 3 + 1 ends exactly too: 3 + 4 with first 4.
+    const head = await gql<BooksPage>(BOOKS, { first: 3 });
+    const tail = await gql<BooksPage>(BOOKS, {
+      first: 4,
+      after: head.data!.books.pageInfo.endCursor,
+    });
+    expect(tail.data!.books.edges).toHaveLength(4);
+    expect(tail.data!.books.pageInfo.hasNextPage).toBe(false);
+
+    const authors = await gql<{
+      authors: { pageInfo: { hasNextPage: boolean } };
+    }>('{ authors(first: 3) { pageInfo { hasNextPage } } }');
+    expect(authors.data!.authors.pageInfo.hasNextPage).toBe(false);
+  });
+
   it('returns typed fields and each book with its author', async () => {
     const { data, errors } = await gql<BooksPage>(BOOKS, { first: 2 });
     expect(errors).toBeUndefined();

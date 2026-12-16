@@ -180,3 +180,46 @@ test('"Try again" refetches a list after an outage', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   expect(requestsAfterRecovery).toBeGreaterThanOrEqual(1);
 });
+
+test('"Try again" shows it is busy and says so when the list is still down', async ({
+  page,
+}) => {
+  await mockApi(page);
+  // Requests wait here until the test lets them fail.
+  const held: Array<() => Promise<void>> = [];
+  let hold = false;
+  await page.route(`${API_BASE_URL}/book?*`, (route) => {
+    if (!hold) return route.abort();
+    held.push(() => route.abort());
+  });
+
+  await page.goto('/book');
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'Could not load the book list' });
+  await expect(alert).toHaveText(
+    'Could not load the book list. Please try again later.'
+  );
+  const firstAlert = await alert.elementHandle();
+  const retry = page.getByRole('button', { name: 'Try again' });
+
+  hold = true;
+  await retry.click();
+  // Busy while the attempt runs, and still the focused control.
+  await expect(retry).toHaveAttribute('aria-busy', 'true');
+  await expect(retry).toBeFocused();
+  await expect.poll(() => held.length).toBe(1);
+  await held.shift()!();
+
+  // A new alert (so screen readers announce it again) that says it failed again.
+  await expect(alert).toHaveText(
+    'Could not load the book list. Please try again later. Still unavailable after 2 tries.'
+  );
+  expect(await firstAlert!.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(retry).not.toHaveAttribute('aria-busy', 'true');
+  await expect(retry).toBeFocused();
+
+  hold = false;
+  await retry.click();
+  await expect(alert).toHaveText(/Still unavailable after 3 tries\.$/);
+});
