@@ -3,13 +3,19 @@ import { API_BASE_URL } from '../../env';
 import { mockApi } from './api-mock';
 
 test.describe('API base URL', () => {
-  test('author detail loads from NEXT_PUBLIC_API_BASE_URL', async ({
+  test('author detail covers load from NEXT_PUBLIC_API_BASE_URL', async ({
     page,
   }) => {
+    // The profile itself is rendered on the server (see author-detail);
+    // the browser fetches the covers from the API.
     const requests = await mockApi(page);
     await page.goto('/author/1');
-    await expect(page.getByText('Rowan')).toBeVisible();
-    expect(requests.map((r) => r.url())).toContain(`${API_BASE_URL}/author/1`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Elise Rowan' })
+    ).toBeVisible();
+    await expect
+      .poll(() => requests.map((r) => r.url()))
+      .toContain(`${API_BASE_URL}/book/1/cover.svg`);
   });
 
   test('author edit loads and saves through the API base URL', async ({

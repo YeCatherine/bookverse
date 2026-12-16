@@ -18,7 +18,7 @@ for (const width of [390, 1440]) {
     ).toHaveAttribute('href', '/');
     const nav = banner.getByRole('navigation', { name: 'Main' });
     const links = nav.getByRole('link');
-    await expect(links).toHaveText(['Discover', 'Books', 'Authors']);
+    await expect(links).toHaveText(['Discover', 'Books', 'Authors', 'Search']);
 
     const current = nav.getByRole('link', { name: 'Books' });
     await expect(current).toHaveAttribute('aria-current', 'page');

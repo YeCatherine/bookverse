@@ -30,6 +30,36 @@
         "createdAt": "2024-01-02T03:04:05.000Z",
         "updatedAt": "2024-01-02T03:04:05.000Z"
       }
+    },
+    {
+      "id": 2,
+      "title": "The Cedar Letters",
+      "pageCount": 248,
+      "releaseDate": "2022-09-06",
+      "createdAt": "2024-01-05T03:04:05.000Z",
+      "updatedAt": "2024-01-05T03:04:05.000Z",
+      "author": {
+        "id": 2,
+        "firstName": "Marin",
+        "lastName": "Ellery",
+        "createdAt": "2024-01-03T03:04:05.000Z",
+        "updatedAt": "2024-01-03T03:04:05.000Z"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Harbour Lights",
+      "pageCount": 196,
+      "releaseDate": "2019-03-03",
+      "createdAt": "2024-01-06T03:04:05.000Z",
+      "updatedAt": "2024-01-06T03:04:05.000Z",
+      "author": {
+        "id": 2,
+        "firstName": "Marin",
+        "lastName": "Ellery",
+        "createdAt": "2024-01-03T03:04:05.000Z",
+        "updatedAt": "2024-01-03T03:04:05.000Z"
+      }
     }
   ],
   "chapters": [

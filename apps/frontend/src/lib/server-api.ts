@@ -65,37 +65,137 @@ const DISCOVER_QUERY = `query Discover($first: Int!) {
   }
 }`;
 
-type DiscoverResult = {
-  data?: {
-    books: {
-      edges: {
-        node: BookCard;
-      }[];
-    };
-  };
-  errors?: unknown[];
-};
-
 /** The first `first` books of the catalogue with their authors (GraphQL). */
 export async function getDiscoverBooks(first = 12): Promise<BookCard[]> {
-  let res: Response;
-  try {
-    res = await fetch(`${SERVER_API_BASE_URL}/graphql`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: DISCOVER_QUERY, variables: { first } }),
-      cache: 'no-store',
-    });
-  } catch (error) {
-    throw new ApiUnavailableError('the books', error);
-  }
-  const result = (await res.json().catch(() => ({}))) as DiscoverResult;
-  if (!res.ok || !result.data || result.errors) {
-    throw new ApiUnavailableError('the books', result.errors ?? res.status);
-  }
-  return result.data.books.edges.map(({ node }) => node);
+  const { data } = await graphql<{ books: { edges: { node: BookCard }[] } }>(
+    'Discover',
+    DISCOVER_QUERY,
+    { first },
+    'the books',
+  );
+  if (!data) throw new ApiUnavailableError('the books');
+  return data.books.edges.map(({ node }) => node);
 }
 
 /** "Elise Rowan", or null for a book without an author. */
 export const authorName = (author: Book['author'] | BookCard['author']) =>
   author ? `${author.firstName} ${author.lastName}` : null;
+
+/** POSTs a GraphQL operation for the server render; null data on errors. */
+async function graphql<T>(
+  operationName: string,
+  query: string,
+  variables: Record<string, unknown>,
+  what: string,
+): Promise<{ data: T | null; userError: string | null }> {
+  let res: Response;
+  try {
+    res = await fetch(`${SERVER_API_BASE_URL}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operationName, query, variables }),
+      cache: 'no-store',
+    });
+  } catch (error) {
+    throw new ApiUnavailableError(what, error);
+  }
+  const result = (await res.json().catch(() => ({}))) as {
+    data?: T | null;
+    errors?: { message: string; extensions?: { code?: string } }[];
+  };
+  const userError = result.errors?.find(
+    (e) => e.extensions?.code === 'BAD_USER_INPUT',
+  );
+  if (userError) return { data: null, userError: userError.message };
+  if (!result.data || result.errors) {
+    throw new ApiUnavailableError(what, result.errors ?? res.status);
+  }
+  return { data: result.data, userError: null };
+}
+
+export type BookFilter = {
+  query?: string;
+  authorId?: number;
+  releasedFrom?: number;
+  releasedTo?: number;
+};
+
+export type SearchResult = {
+  books: BookCard[];
+  totalCount: number;
+  endCursor: string | null;
+  hasNextPage: boolean;
+};
+
+const SEARCH_QUERY = `query Search($filter: BookFilter, $first: Int!, $after: String) {
+  books(filter: $filter, first: $first, after: $after) {
+    totalCount
+    pageInfo { hasNextPage endCursor }
+    edges { node { id title releaseDate author { id firstName lastName } } }
+  }
+}`;
+
+/** Books matching `filter`, 20 at a time; `userError` for a bad filter. */
+export async function searchBooks(
+  filter: BookFilter,
+  after?: string,
+): Promise<{ result: SearchResult | null; userError: string | null }> {
+  const { data, userError } = await graphql<{
+    books: {
+      totalCount: number;
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      edges: { node: BookCard }[];
+    };
+  }>(
+    'Search',
+    SEARCH_QUERY,
+    { filter, first: 20, after: after ?? null },
+    'the search results',
+  );
+  if (!data) return { result: null, userError };
+  return {
+    userError: null,
+    result: {
+      books: data.books.edges.map(({ node }) => node),
+      totalCount: data.books.totalCount,
+      endCursor: data.books.pageInfo.endCursor,
+      hasNextPage: data.books.pageInfo.hasNextPage,
+    },
+  };
+}
+
+export type AuthorOption = { id: number; firstName: string; lastName: string };
+
+const AUTHOR_OPTIONS_QUERY = `query AuthorOptions {
+  authors(first: 100) { edges { node { id firstName lastName } } }
+}`;
+
+/** Up to 100 authors, for the search form's author filter. */
+export async function getAuthorOptions(): Promise<AuthorOption[]> {
+  const { data } = await graphql<{
+    authors: { edges: { node: AuthorOption }[] };
+  }>('AuthorOptions', AUTHOR_OPTIONS_QUERY, {}, 'the authors');
+  return (data?.authors.edges ?? []).map(({ node }) => node);
+}
+
+export type AuthorProfile = AuthorOption & {
+  books: { id: number; title: string; releaseDate: string }[];
+};
+
+const AUTHOR_PROFILE_QUERY = `query AuthorProfile($id: Int!) {
+  author(id: $id) { id firstName lastName books { id title releaseDate } }
+}`;
+
+/** An author with their books, or null when there is no such author. */
+export const getAuthorProfile = cache(
+  async (id: string): Promise<AuthorProfile | null> => {
+    if (!/^[1-9]\d{0,9}$/.test(id)) return null;
+    const { data } = await graphql<{ author: AuthorProfile | null }>(
+      'AuthorProfile',
+      AUTHOR_PROFILE_QUERY,
+      { id: Number(id) },
+      'this author',
+    );
+    return data?.author ?? null;
+  },
+);

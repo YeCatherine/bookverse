@@ -7,6 +7,7 @@ const links = [
   { href: '/', text: 'Discover' },
   { href: '/book', text: 'Books' },
   { href: '/author', text: 'Authors' },
+  { href: '/search', text: 'Search' },
 ];
 
 /** True when `pathname` is the section `href` or a page inside it. */

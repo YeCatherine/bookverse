@@ -4,7 +4,7 @@
   "private": true,
   "description": "Browser tests for the BookVerse frontend (Playwright)",
   "scripts": {
-    "test": "node --test 'tests/config/*.test.js'",
+    "test": "node --test 'tests/config/*.test.js' 'tests/unit/*.test.mts'",
     "e2e": "npm run e2e:ui && npm run e2e:fullstack",
     "e2e:ui": "playwright test",
     "e2e:fullstack": "playwright test --config playwright.fullstack.config.ts",

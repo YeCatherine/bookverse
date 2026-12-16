@@ -17,7 +17,10 @@ test('an author can be created, viewed, renamed and deleted', async ({
   await expect(page).toHaveURL(/\/author$/);
   await page.getByRole('link', { name: 'Elise Rowan', exact: true }).click();
   await expect(page).toHaveURL(/\/author\/\d+$/);
-  await expect(page.getByText('First Name : Elise')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Elise Rowan'
+  );
+  await expect(page.getByText('0 books', { exact: true })).toBeVisible();
   const id = Number(new URL(page.url()).pathname.split('/').pop());
 
   await page.goto('/author');

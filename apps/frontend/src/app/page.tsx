@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import React from 'react';
+import { Button, Input } from '@forma/ui';
 import { BookCover } from '@/components/BookCover';
 import { authorName, type BookCard, getDiscoverBooks } from '@/lib/server-api';
 
@@ -39,6 +40,23 @@ export default async function Home() {
       <h1 className="mt-2 font-heading text-4xl text-forma-text sm:text-5xl">
         Find your next book
       </h1>
+      <form
+        role="search"
+        aria-label="Books"
+        action="/search"
+        method="get"
+        className="mt-6 flex max-w-xl flex-wrap items-end gap-4"
+      >
+        <div className="min-w-60 flex-1">
+          <Input
+            label="Title or author"
+            name="q"
+            type="search"
+            maxLength={100}
+          />
+        </div>
+        <Button type="submit">Search</Button>
+      </form>
 
       <section aria-labelledby="catalogue-heading" className="mt-10">
         <h2

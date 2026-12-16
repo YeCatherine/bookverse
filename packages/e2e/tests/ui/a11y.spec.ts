@@ -14,7 +14,7 @@ const routes: Array<{ path: string; ready: RegExp }> = [
   { path: '/book', ready: /The Quiet Grove/ },
   { path: '/author', ready: /Elise Rowan/ },
   { path: '/book/1', ready: /Release date: 2023-04-18/ },
-  { path: '/author/1', ready: /First Name : Elise/ },
+  { path: '/author/1', ready: /Books by Elise Rowan/ },
   { path: '/book/1/chapter/1', ready: /Chapter 1: Arrival/ },
   { path: '/book/4242', ready: /Book not found\./ },
   { path: '/author/create', ready: /First Name/ },
@@ -26,6 +26,9 @@ const routes: Array<{ path: string; ready: RegExp }> = [
   { path: '/signin', ready: /New to BookVerse/ },
   { path: '/signup', ready: /At least 12 characters/ },
   { path: '/library', ready: /Sign in to see your reading lists/ },
+  { path: '/search', ready: /narrow by author or release year/ },
+  { path: '/search?q=ellery', ready: /2 books found/ },
+  { path: '/search?q=zzz&author=2', ready: /No books match this search/ },
 ];
 
 const screenshotDir = process.env.E2E_SCREENSHOT_DIR;

@@ -24,11 +24,11 @@ test('author detail explains a missing record', async ({ page }) => {
 
   await page.goto('/author/4242');
 
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Author not found.'
+  );
   await expect(
-    page.getByRole('alert').filter({ hasText: 'Author not found.' })
-  ).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'Back to author list' })
+    page.getByRole('link', { name: 'Browse all authors' })
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

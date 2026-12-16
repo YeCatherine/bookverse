@@ -62,32 +62,137 @@ function chapterRoute(bookId, position) {
   };
 }
 
-/** A GraphQL `books` connection of every fixture book, authors included. */
-function booksConnection() {
-  return {
-    data: {
-      books: {
-        totalCount: books.length,
-        pageInfo: { hasNextPage: false, endCursor: null },
-        edges: books.map((book) => ({
-          cursor: `fixture:${book.id}`,
-          node: {
-            id: book.id,
-            title: book.title,
-            pageCount: book.pageCount,
-            releaseDate: book.releaseDate,
-            author: book.author
+/** Lower case without accents, as MySQL's default collation compares. */
+/** @param {string} text */
+const fold = (text) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** @param {{ id: number, firstName: string, lastName: string }} author */
+const authorNode = ({ id, firstName, lastName }) => ({
+  id,
+  firstName,
+  lastName,
+});
+
+/**
+ * @typedef {{ query?: string, authorId?: number, releasedFrom?: number, releasedTo?: number }} BookFilter
+ * @param {BookFilter | null | undefined} filter
+ */
+function matchingBooks(filter) {
+  if (!filter) return books;
+  const words = fold(filter.query ?? '')
+    .split(/\s+/)
+    .filter(Boolean);
+  return books.filter((book) => {
+    const haystack = fold(
+      `${book.title} ${book.author?.firstName ?? ''} ${
+        book.author?.lastName ?? ''
+      }`
+    );
+    const year = Number(book.releaseDate.slice(0, 4));
+    return (
+      words.every((word) => haystack.includes(word)) &&
+      (filter.authorId == null || book.author?.id === filter.authorId) &&
+      (filter.releasedFrom == null || year >= filter.releasedFrom) &&
+      (filter.releasedTo == null || year <= filter.releasedTo)
+    );
+  });
+}
+
+/**
+ * The GraphQL operations the frontend sends, by operation name. The
+ * fixtures are few, so every match fits on one page.
+ *
+ * @param {{ operationName?: string, variables?: Record<string, any> }} body
+ * @returns {MockResponse}
+ */
+function graphqlRoute(body) {
+  const variables = body.variables ?? {};
+  switch (body.operationName) {
+    case 'Discover':
+    case 'Search': {
+      const filter = variables.filter;
+      if (
+        filter?.releasedFrom != null &&
+        filter?.releasedTo != null &&
+        filter.releasedFrom > filter.releasedTo
+      ) {
+        return {
+          json: {
+            data: null,
+            errors: [
+              {
+                message: 'releasedFrom must not be later than releasedTo',
+                extensions: { code: 'BAD_USER_INPUT' },
+              },
+            ],
+          },
+        };
+      }
+      const found = matchingBooks(filter).slice(0, variables.first ?? 10);
+      return {
+        json: {
+          data: {
+            books: {
+              totalCount: matchingBooks(filter).length,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              edges: found.map((book) => ({
+                cursor: `fixture:${book.id}`,
+                node: {
+                  id: book.id,
+                  title: book.title,
+                  pageCount: book.pageCount,
+                  releaseDate: book.releaseDate,
+                  author: book.author ? authorNode(book.author) : null,
+                },
+              })),
+            },
+          },
+        },
+      };
+    }
+    case 'AuthorOptions':
+      return {
+        json: {
+          data: {
+            authors: {
+              edges: authors.map((author) => ({ node: authorNode(author) })),
+            },
+          },
+        },
+      };
+    case 'AuthorProfile': {
+      const author = authors.find((a) => a.id === variables.id);
+      return {
+        json: {
+          data: {
+            author: author
               ? {
-                  id: book.author.id,
-                  firstName: book.author.firstName,
-                  lastName: book.author.lastName,
+                  ...authorNode(author),
+                  books: books
+                    .filter((b) => b.author?.id === author.id)
+                    .map(({ id, title, releaseDate }) => ({
+                      id,
+                      title,
+                      releaseDate,
+                    })),
                 }
               : null,
           },
-        })),
-      },
-    },
-  };
+        },
+      };
+    }
+    default:
+      return {
+        status: 400,
+        json: {
+          errors: [{ message: `Unknown operation ${body.operationName}` }],
+        },
+      };
+  }
 }
 
 /**
@@ -112,7 +217,7 @@ function respond(method, url, readJson) {
     };
   }
   if (entity === 'graphql' && method === 'POST') {
-    return { json: booksConnection() };
+    return graphqlRoute(/** @type {any} */ (readJson()));
   }
   if (entity === '' || entity === undefined) {
     return { body: 'Hello World!', contentType: 'text/html' };

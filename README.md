@@ -205,6 +205,12 @@ query {
 - The schema is committed as `apps/backend/schema.graphql` for typed
   clients. A unit test fails when the code and that file differ; run
   `npm run graphql:schema` in `apps/backend` to regenerate it.
+- `books(filter: { query, authorId, releasedFrom, releasedTo })` narrows
+  the list (all optional, combined with AND); `totalCount` counts the
+  matches. Every word of `query` must appear in the title or the author's
+  first or last name, ignoring case and accents (MySQL's default
+  collation); `%` and `_` are plain characters. Years are inclusive, and
+  `releasedFrom` after `releasedTo` is `BAD_USER_INPUT`.
 - Bad input (an invalid cursor, `first` out of range) returns code
   `BAD_USER_INPUT`. Error responses never contain stack traces.
 - Apollo's CSRF prevention is on: send `Content-Type: application/json`.
@@ -257,7 +263,7 @@ Design choices:
 
 ### Server-rendered pages
 
-Discover (`/`) and the book page (`/book/:id`) are rendered by the Next.js
+Discover (`/`), search, author profiles and the book page are rendered by the Next.js
 server on every request: the HTML already holds the books, so they show
 before any script runs.
 
@@ -274,6 +280,14 @@ before any script runs.
 - Covers keep a reserved 2:3 box; the book page's cover is fetched first
   (`fetchpriority=high`), Discover lazy-loads covers past the first row,
   and the layout preconnects to the API origin.
+- `/search?q=&author=&from=&to=` is a server-rendered GET form (results
+  can be bookmarked; 20 per page with "More results"). With no matches it
+  offers links that drop one filter at a time, search each word alone,
+  or clear everything, plus a few books to start with. Bad years or an
+  impossible range are explained instead of searched.
+- `/author/:id` is a server-rendered profile: name, book count, books
+  newest first with covers, "Search … books", canonical link, Open Graph
+  `profile` and schema.org `Person` data.
 - The UI test suite answers the server's requests with
   `packages/e2e/mock-api/server.js`, which shares its fixtures with the
   in-browser mock.
