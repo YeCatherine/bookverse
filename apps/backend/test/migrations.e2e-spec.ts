@@ -9,9 +9,10 @@ import { BookReleaseDateAsDate1797373930000 } from '../src/database/migrations/1
 
 /**
  * Proves the migrations own the schema: they rebuild exactly what
- * `synchronize` produced, they are reversible without losing rows, and a
- * database that synchronize created before migrations existed adopts them
- * in place.
+ * `synchronize` produced, they are reversible without losing rows (a
+ * migration whose down() would drop tables holding rows refuses instead),
+ * and a database that synchronize created before migrations existed
+ * adopts them in place.
  */
 describe('Schema migrations (e2e)', () => {
   const opened: DataSource[] = [];
@@ -181,7 +182,15 @@ describe('Schema migrations (e2e)', () => {
     expect(await otherColumns(upgraded)).toEqual(kept);
   });
 
-  it('reverts and re-applies every migration without losing rows', async () => {
+  const appliedMigrations = async (ds: DataSource) =>
+    (await ds.query('SELECT name FROM migrations ORDER BY id')).map(
+      (r: { name: string }) => r.name,
+    );
+
+  const BASELINE_REFUSAL =
+    /BaselineSchema1706566648000 refuses to drop tables that hold data: author \(1 row\), book \(\d rows?\)\. Nothing was changed\./;
+
+  it('reverts every migration above the baseline without losing rows, then refuses to drop the baseline tables', async () => {
     const ds = await freshDatabase('bv_roundtrip');
     await ds.runMigrations();
     await insertSample(ds);
@@ -201,21 +210,57 @@ describe('Schema migrations (e2e)', () => {
     );
     expect(EXTRA).not.toMatch(/on update/i);
 
+    // Reverting the baseline would drop author and book with their rows.
+    await expect(ds.undoLastMigration()).rejects.toThrow(BASELINE_REFUSAL);
+    expect(await appliedMigrations(ds)).toEqual([
+      'BaselineSchema1706566648000',
+    ]);
+    expect(await otherColumns(ds)).toEqual(kept);
+
     await ds.runMigrations();
     expect(await rows(ds)).toEqual(before);
     expect(await pendingSchemaChanges(ds)).toEqual([]);
+  });
 
-    await ds.undoLastMigration();
-    for (let i = 1; i < migrations.length; i++) {
+  it('reverts every migration on an empty database and re-applies them', async () => {
+    const ds = await freshDatabase('bv_roundtrip_empty');
+    await ds.runMigrations();
+
+    for (let i = 0; i < migrations.length; i++) {
       await ds.undoLastMigration();
     }
     expect(await showCreate(ds)).toEqual({});
+    expect(await appliedMigrations(ds)).toEqual([]);
+
     await ds.runMigrations();
     expect(Object.keys(await showCreate(ds))).toEqual([
       'author',
       'book',
       'chapter',
     ]);
+    expect(await pendingSchemaChanges(ds)).toEqual([]);
+  });
+
+  it('refuses to drop the chapter table while it holds chapters', async () => {
+    const ds = await freshDatabase('bv_chapter_rows');
+    await ds.runMigrations();
+    await insertSample(ds);
+    await ds.query(
+      "INSERT INTO chapter (position, title, body, bookId) VALUES (1, 'Arrival', 'Sample text.', 1)",
+    );
+
+    await expect(ds.undoLastMigration()).rejects.toThrow(
+      /CreateChapter1797375965000 refuses to drop tables that hold data: chapter \(1 row\)\. Nothing was changed\./,
+    );
+    expect(await ds.query('SELECT title FROM chapter')).toEqual([
+      { title: 'Arrival' },
+    ]);
+    expect(await appliedMigrations(ds)).toHaveLength(migrations.length);
+
+    // Once the chapters are gone the migration reverts normally.
+    await ds.query('DELETE FROM chapter');
+    await ds.undoLastMigration();
+    expect(Object.keys(await showCreate(ds))).toEqual(['author', 'book']);
   });
 
   it('adopts a database that synchronize created before migrations', async () => {
@@ -243,6 +288,25 @@ describe('Schema migrations (e2e)', () => {
       ['The Cedar Letters', '2022-09-06 00:00:00'],
     ]);
     expect(await pendingSchemaChanges(upgraded)).toEqual([]);
+
+    // Reverting everything on the adopted database stops at the baseline,
+    // whose tables hold rows it never created.
+    for (let i = 1; i < migrations.length; i++) {
+      await upgraded.undoLastMigration();
+    }
+    await expect(upgraded.undoLastMigration()).rejects.toThrow(
+      BASELINE_REFUSAL,
+    );
+    expect(await appliedMigrations(upgraded)).toEqual([
+      'BaselineSchema1706566648000',
+    ]);
+    expect(await otherColumns(upgraded)).toEqual(kept);
+    // Migration 3 keeps the calendar day only; its down() cannot restore
+    // the time of day a legacy row had.
+    expect(await releaseDates(upgraded)).toEqual([
+      ['The Quiet Grove', '2023-04-18 00:00:00'],
+      ['The Cedar Letters', '2022-09-06 00:00:00'],
+    ]);
   });
 
   async function freshDatabaseWithoutReset(

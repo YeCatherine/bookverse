@@ -122,6 +122,9 @@ npm run seed:reset   # wipe local data, then seed
 A database created by the old `synchronize: true` setup adopts the
 migrations in place: the baseline migration only creates missing tables,
 so existing rows are kept.
+Reverting never deletes data: a migration whose `down()` would drop a
+table that still holds rows (the baseline's `author` and `book`, or
+`chapter`) stops with an error and changes nothing.
 
 ### API contract notes
 

@@ -1,9 +1,11 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToDropTablesWithRows } from '../refuse-to-drop-data';
 
 /**
  * Chapters of a book, numbered from 1 by `position` (unique per book).
  * Deleting a book deletes its chapters. The DDL is what the Chapter
  * entity makes TypeORM expect, so the schema still equals synchronize.
+ * down() refuses to drop the table while it holds chapters.
  */
 export class CreateChapter1797375965000 implements MigrationInterface {
   name = 'CreateChapter1797375965000';
@@ -29,6 +31,7 @@ export class CreateChapter1797375965000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToDropTablesWithRows(queryRunner, this.name, ['chapter']);
     await queryRunner.query('DROP TABLE `chapter`');
   }
 }

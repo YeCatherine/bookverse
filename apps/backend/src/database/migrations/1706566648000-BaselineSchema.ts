@@ -1,4 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToDropTablesWithRows } from '../refuse-to-drop-data';
 
 /**
  * The schema exactly as `synchronize: true` created it at the baseline
@@ -7,6 +8,9 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * `IF NOT EXISTS` lets databases that synchronize already created adopt
  * migrations without touching their tables or rows; fresh databases get
  * the same tables, index and foreign key.
+ *
+ * Because an adopted database may hold rows this migration never
+ * created, down() refuses to drop author or book while either has rows.
  */
 export class BaselineSchema1706566648000 implements MigrationInterface {
   name = 'BaselineSchema1706566648000';
@@ -39,6 +43,10 @@ export class BaselineSchema1706566648000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToDropTablesWithRows(queryRunner, this.name, [
+      'author',
+      'book',
+    ]);
     await queryRunner.query('DROP TABLE `book`');
     await queryRunner.query('DROP TABLE `author`');
   }
