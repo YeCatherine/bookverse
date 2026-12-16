@@ -37,6 +37,7 @@ export function Reader({
   startAt = null,
   onPlaceChange,
   notice,
+  actions,
   renderParagraph,
 }: {
   heading: string;
@@ -48,6 +49,8 @@ export function Reader({
   onPlaceChange?: (anchor: ReadingAnchor) => void;
   /** Shown under the toolbar, inside the sticky bar. */
   notice?: React.ReactNode;
+  /** More toolbar controls, before "Reading settings". */
+  actions?: React.ReactNode;
   /** A paragraph's content (for highlights); its text by default. */
   renderParagraph?: (text: string, index: number) => React.ReactNode;
 }) {
@@ -178,7 +181,8 @@ export function Reader({
           }
         }}
       >
-        <div className="mx-auto flex max-w-5xl items-center justify-end px-4 py-1">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-end gap-x-2 px-4 py-1">
+          {actions}
           <Button
             variant="ghost"
             aria-expanded={open}

@@ -116,3 +116,55 @@ export async function paragraphOffset(page: Page, n: number) {
 
 export const isProgressSave = (url: string, method: string) =>
   method === 'PUT' && /\/reading\/books\/\d+\/progress$/.test(url);
+
+/** Selects characters [start, end) of paragraph `n` (1-based), marks or not. */
+export async function selectInParagraph(
+  page: Page,
+  n: number,
+  start: number,
+  end: number
+) {
+  await page.evaluate(
+    ([n, start, end]) => {
+      const paragraph = document.getElementById(`p${n}`)!;
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let seen = 0;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const length = node.textContent!.length;
+        if (start >= seen && start <= seen + length) {
+          range.setStart(node, start - seen);
+        }
+        if (end >= seen && end <= seen + length) {
+          range.setEnd(node, end - seen);
+          break;
+        }
+        seen += length;
+      }
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    },
+    [n, start, end] as const
+  );
+}
+
+export type SavedAnnotation = {
+  id: number;
+  paragraph: number;
+  quote: string;
+  note: string | null;
+  version: number;
+};
+
+/** The reader's highlights in a book, as the API stores them. */
+export async function savedAnnotations(
+  page: Page,
+  bookId: number
+): Promise<SavedAnnotation[]> {
+  const res = await page
+    .context()
+    .request.get(`${API_BASE_URL}/reading/books/${bookId}/annotations`);
+  expect(res.ok()).toBeTruthy();
+  return res.json();
+}
