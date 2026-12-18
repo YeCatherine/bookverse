@@ -472,8 +472,15 @@ node mobile/scripts/web-reader.mjs note 1 0 "Note from the web"
 $F mobile/maestro/ios/2b-reconnect.yaml
 node mobile/scripts/web-reader.mjs show    # chapter 3, each note once
 # end the app process, then:
-$F mobile/maestro/ios/2c-after-restart.yaml mobile/maestro/ios/3-sign-out.yaml
+$F mobile/maestro/ios/2c-after-restart.yaml
+# upgrade: restart Metro with "version": "1.0.1" in mobile/app.json, end the app process, then:
+$F mobile/maestro/ios/4-upgrade.yaml mobile/maestro/ios/3-sign-out.yaml   # and set the version back
 ```
+
+"Upgrade" is a new JavaScript bundle (1.0.0 → 1.0.1, shown as "Version …" at
+the bottom of the library) opening over the session, place and notes 1.0.0
+kept, in Expo Go; installing a newer native binary over an older one was not
+tried.
 
 Verified on the iOS simulator and the Android emulator only, not on
 physical devices.

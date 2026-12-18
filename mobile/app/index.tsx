@@ -13,6 +13,7 @@ import { RequestError } from '../src/model';
 import { Screen } from '../src/Screen';
 import { useStore } from '../src/store';
 import { SyncStatus } from '../src/SyncStatus';
+import { APP_VERSION } from '../src/version';
 
 function SignIn() {
   const { signIn } = useStore();
@@ -127,6 +128,7 @@ export default function Library() {
           <Button variant="ghost" onPress={() => void signOut()}>
             Sign out
           </Button>
+          <FormaText variant="caption">{`Version ${APP_VERSION}`}</FormaText>
         </View>
       }
     />
