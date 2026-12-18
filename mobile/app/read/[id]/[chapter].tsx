@@ -39,6 +39,10 @@ export default function Reader() {
   const list = useRef<FlatList<string>>(null);
   // Until the first scroll lands, the rows on screen are not the reader's place.
   const settled = useRef(false);
+  // Only the reader's own scrolling moves the place; a programmatic scroll
+  // or a late layout pass must not (a short chapter cannot bring its last
+  // paragraph to the top, so "first visible" would be the one before it).
+  const dragged = useRef(false);
 
   const load = useCallback(async () => {
     setChapter(undefined);
@@ -77,7 +81,7 @@ export default function Reader() {
     onViewable.current = (seen) => {
       const first = seen.find((v) => v.isViewable)?.index;
       if (first == null) return;
-      if (settled.current)
+      if (settled.current && dragged.current)
         setPlace(bookId, { chapter: position, paragraph: first, offset: 0 });
     };
   }, [bookId, position, setPlace]);
@@ -91,6 +95,7 @@ export default function Reader() {
   useEffect(() => {
     if (paragraphs.length === 0) return;
     settled.current = false;
+    dragged.current = false;
     const index = Math.min(startAt, paragraphs.length - 1);
     // The start of a chapter keeps its title and place line in view.
     const scroll = setTimeout(
@@ -141,6 +146,9 @@ export default function Reader() {
           () => list.current?.scrollToIndex({ index, animated: false }),
           100
         );
+      }}
+      onScrollBeginDrag={() => {
+        dragged.current = true;
       }}
       viewabilityConfig={viewability.current}
       onViewableItemsChanged={onViewableItemsChanged.current}
