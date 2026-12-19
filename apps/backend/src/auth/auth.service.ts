@@ -75,7 +75,8 @@ export class AuthService {
   }
 
   async login({ email, password }: LoginDto): Promise<SignedIn> {
-    const waitMs = this.throttle.retryAfterMs(email);
+    // Counted now, before the slow hash: parallel guesses share the limit.
+    const waitMs = this.throttle.begin(email);
     if (waitMs > 0) {
       const minutes = Math.ceil(waitMs / 60000);
       throw new HttpException(
@@ -98,10 +99,7 @@ export class AuthService {
     const valid = account
       ? await verifyPassword(account.passwordHash, password)
       : await verifyAgainstDummy(password);
-    if (!account || !valid) {
-      this.throttle.recordFailure(email);
-      throw new UnauthorizedException(WRONG_CREDENTIALS);
-    }
+    if (!account || !valid) throw new UnauthorizedException(WRONG_CREDENTIALS);
     this.throttle.recordSuccess(email);
     return this.startSession(account);
   }

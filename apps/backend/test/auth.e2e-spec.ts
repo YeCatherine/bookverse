@@ -196,4 +196,23 @@ describe('Accounts and sessions (e2e)', () => {
       .send({ email: 'reader-free@example.test', password })
       .expect(200);
   });
+
+  it('allows no more than five guesses when they arrive at the same time', async () => {
+    await signUp(app, 'Reader Raced');
+    const attempt = () =>
+      http().post('/auth/login').set(CSRF).send({
+        email: 'reader-raced@example.test',
+        password: 'wrong passphrase',
+      });
+    const statuses = (
+      await Promise.all(Array.from({ length: 20 }, attempt))
+    ).map((r) => r.status);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(5);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(15);
+    await http()
+      .post('/auth/login')
+      .set(CSRF)
+      .send({ email: 'reader-raced@example.test', password })
+      .expect(429);
+  });
 });

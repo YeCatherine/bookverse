@@ -2,6 +2,7 @@ import {
   FAILED_SIGN_IN_WINDOW_MS,
   LoginThrottle,
   MAX_FAILED_SIGN_INS,
+  MAX_TRACKED,
 } from './login-throttle';
 
 describe('LoginThrottle', () => {
@@ -47,5 +48,22 @@ describe('LoginThrottle', () => {
     throttle.recordSuccess('a@example.test');
     fail('a@example.test', MAX_FAILED_SIGN_INS - 1);
     expect(throttle.retryAfterMs('a@example.test')).toBe(0);
+  });
+
+  it('counts an attempt when it begins, so a burst shares the limit', () => {
+    const results = Array.from({ length: 20 }, () =>
+      throttle.begin('a@example.test'),
+    );
+    expect(results.filter((w) => w === 0)).toHaveLength(MAX_FAILED_SIGN_INS);
+    throttle.recordSuccess('a@example.test');
+    expect(throttle.begin('a@example.test')).toBe(0);
+  });
+
+  it('stays bounded when many emails are tried', () => {
+    for (let i = 0; i < MAX_TRACKED + 50; i++)
+      throttle.recordFailure(`u${i}@example.test`);
+    expect(throttle.size).toBeLessThanOrEqual(MAX_TRACKED);
+    // The newest are kept.
+    expect(throttle.retryAfterMs(`u${MAX_TRACKED + 49}@example.test`)).toBe(0);
   });
 });
