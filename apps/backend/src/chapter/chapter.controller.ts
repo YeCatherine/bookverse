@@ -1,4 +1,12 @@
-import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseIntPipe,
+  UseGuards,
+} from '@nestjs/common';
+import { SessionGuard } from '../auth/session.guard';
 import { ChapterService } from './chapter.service';
 
 /** Read-only: chapters are loaded by the seed or by migrations. */
@@ -20,8 +28,12 @@ export class ChapterController {
   }
 }
 
-/** A whole book for offline reading, when its rights allow it (else 403). */
+/**
+ * A whole book for offline reading, for a signed-in reader (else 401), when
+ * its rights allow it (else 403).
+ */
 @Controller('book/:bookId/download')
+@UseGuards(SessionGuard)
 export class BookDownloadController {
   constructor(private readonly chapterService: ChapterService) {}
 

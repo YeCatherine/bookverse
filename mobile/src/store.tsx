@@ -19,9 +19,11 @@ import {
   quoteFor,
   readSaved,
   RequestError,
+  mayKeepOffline,
   signedIn,
   signedOut,
   uuid,
+  withBooks,
 } from './model';
 import type { Chapter, Place, Saved } from './model';
 
@@ -149,7 +151,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refreshBooks = useCallback(async () => {
     const books = await online(api.listBooks);
-    if (books) update((s) => ({ ...s, books }));
+    // Rights may have changed: kept text of online-only titles is dropped.
+    if (books) update((s) => withBooks(s, books));
     return books !== null;
   }, [online, update]);
 
@@ -185,7 +188,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (bookId: number, position: number) => {
       const key = `${bookId}:${position}`;
       const chapter = await online(() => api.readChapter(bookId, position));
-      if (chapter)
+      // Kept for offline reading only where the title's rights allow it.
+      if (chapter && mayKeepOffline(current.current, bookId))
         update((s) => ({ ...s, text: { ...s.text, [key]: chapter } }));
       return chapter ?? current.current.text[key] ?? null;
     },

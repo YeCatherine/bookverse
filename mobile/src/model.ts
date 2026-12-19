@@ -11,7 +11,13 @@ export type { AnchorSpan };
 export type Place = { chapter: number; paragraph: number; offset: number };
 
 export type Account = { id: number; email: string; displayName: string };
-export type Book = { id: number; title: string; releaseDate: string | null };
+export type Book = {
+  id: number;
+  title: string;
+  releaseDate: string | null;
+  /** The editor allows keeping this title on a device for offline reading. */
+  offlineAllowed?: boolean;
+};
 export type ChapterSummary = { id: number; position: number; title: string };
 export type Chapter = ChapterSummary & { body: string };
 
@@ -263,6 +269,24 @@ export function signedIn(s: Saved, account: Account): Saved {
   return mine
     ? { ...base, ...mine, account, parked: others }
     : { ...base, account };
+}
+
+/** Whether chapter text of this book may be kept on the device. */
+export const mayKeepOffline = (s: Saved, bookId: number) =>
+  s.books.some((b) => b.id === bookId && b.offlineAllowed === true);
+
+/**
+ * With a fresh book list: drop kept chapter text of every title whose
+ * rights no longer allow offline reading (or that left the catalogue).
+ */
+export function withBooks(s: Saved, books: Book[]): Saved {
+  const allowed = new Set(
+    books.filter((b) => b.offlineAllowed === true).map((b) => String(b.id))
+  );
+  const text = Object.fromEntries(
+    Object.entries(s.text).filter(([key]) => allowed.has(key.split(':')[0]))
+  );
+  return { ...s, books, text };
 }
 
 /** A refusal that may succeed later: the server is down, busy or slow. */

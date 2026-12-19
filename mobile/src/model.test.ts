@@ -12,8 +12,10 @@ import {
   readSaved,
   RequestError,
   uuid,
+  mayKeepOffline,
   signedIn,
   signedOut,
+  withBooks,
 } from './model';
 import type {
   Annotation,
@@ -315,6 +317,39 @@ describe('server errors and accounts', () => {
     const me = { id: 7, email: 'reader@example.test', displayName: 'Reader' };
     const raw = JSON.stringify(signedOut({ ...queued, account: me }));
     expect(readSaved(raw).parked['7'].outbox).toHaveLength(2);
+  });
+});
+
+describe('offline-reading rights', () => {
+  const chapter = (id: number) => ({
+    id,
+    position: 1,
+    title: 'One',
+    body: 'Text.',
+  });
+  const kept = {
+    ...EMPTY,
+    books: [
+      { id: 1, title: 'Allowed', releaseDate: null, offlineAllowed: true },
+      { id: 2, title: 'Online only', releaseDate: null, offlineAllowed: false },
+    ],
+    text: { '1:1': chapter(1), '2:1': chapter(2), '3:1': chapter(3) },
+  };
+
+  it('keeps chapter text only for titles that allow offline reading', () => {
+    expect(mayKeepOffline(kept, 1)).toBe(true);
+    expect(mayKeepOffline(kept, 2)).toBe(false);
+    expect(mayKeepOffline(kept, 9)).toBe(false);
+  });
+
+  it('drops kept text when an editor withdraws the right or the title goes', () => {
+    const next = withBooks(kept, [
+      { id: 1, title: 'Allowed', releaseDate: null, offlineAllowed: false },
+      { id: 2, title: 'Online only', releaseDate: null, offlineAllowed: false },
+    ]);
+    expect(next.text).toEqual({});
+    const same = withBooks(kept, kept.books);
+    expect(Object.keys(same.text)).toEqual(['1:1']);
   });
 });
 

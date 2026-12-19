@@ -75,7 +75,10 @@ export function OfflineDownload({
     setMessage('');
     setState({ kind: 'saving' });
     try {
-      const { data } = await api.get<BookDownload>(`/book/${bookId}/download`);
+      // Downloads need the reader's session cookie (the API is another origin).
+      const { data } = await api.get<BookDownload>(`/book/${bookId}/download`, {
+        withCredentials: true,
+      });
       const { book, persisted } = await saveBook(deps, data);
       setState({ kind: 'saved', bytes: book.bytes });
       setMessage(

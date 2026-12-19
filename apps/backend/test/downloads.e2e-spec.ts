@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
-import { asEditor } from './support/accounts';
+import { asEditor, signUp, TestReader } from './support/accounts';
 import { createTestApp } from './support/create-test-app';
 import { resetDatabase } from './support/reset-database';
 
@@ -10,6 +10,7 @@ describe('Book downloads (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
   let authorId: number;
+  let reader: TestReader;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -25,6 +26,7 @@ describe('Book downloads (e2e)', () => {
         .send({ firstName: 'Elise', lastName: 'Rowan' })
         .expect(201)
     ).body.id;
+    reader = await signUp(app, 'Reader Offline');
   });
 
   afterAll(async () => {
@@ -32,6 +34,9 @@ describe('Book downloads (e2e)', () => {
   });
 
   const http = () => request(app.getHttpServer());
+  /** A download as the signed-in reader. */
+  const download = (bookId: number | string) =>
+    http().get(`/book/${bookId}/download`).set('Cookie', reader.cookie);
   const createBook = async (title: string, offlineAllowed?: boolean) =>
     (
       await http()
@@ -69,7 +74,7 @@ describe('Book downloads (e2e)', () => {
   it('a permitted book downloads whole, chapters in reading order', async () => {
     const book = await createBook('The Quiet Grove', true);
     await addChapters(book.id);
-    const res = await http().get(`/book/${book.id}/download`).expect(200);
+    const res = await download(book.id).expect(200);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body).toMatchObject({
       id: book.id,
@@ -90,7 +95,7 @@ describe('Book downloads (e2e)', () => {
   it('a book whose rights do not allow it cannot be downloaded', async () => {
     const book = await createBook('Notes from the Lower Field');
     await addChapters(book.id);
-    const res = await http().get(`/book/${book.id}/download`).expect(403);
+    const res = await download(book.id).expect(403);
     expect(res.body.message).toMatch(/only be read online/);
     expect(JSON.stringify(res.body)).not.toContain('Second paragraph');
   });
@@ -102,13 +107,13 @@ describe('Book downloads (e2e)', () => {
       .set(asEditor())
       .send({ offlineAllowed: true })
       .expect(200);
-    await http().get(`/book/${book.id}/download`).expect(200);
+    await download(book.id).expect(200);
     await http()
       .patch(`/book/${book.id}`)
       .set(asEditor())
       .send({ offlineAllowed: false })
       .expect(200);
-    await http().get(`/book/${book.id}/download`).expect(403);
+    await download(book.id).expect(403);
   });
 
   it('rejects a flag that is not a boolean', async () => {
@@ -126,6 +131,13 @@ describe('Book downloads (e2e)', () => {
   });
 
   it('404 for a missing book', async () => {
-    await http().get('/book/999999/download').expect(404);
+    await download(999999).expect(404);
+  });
+
+  it('a download needs a signed-in reader, even for a permitted book', async () => {
+    const book = await createBook('The Quiet Grove', true);
+    await addChapters(book.id);
+    const res = await http().get(`/book/${book.id}/download`).expect(401);
+    expect(res.body.message).toBe('Sign in to continue');
   });
 });
