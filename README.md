@@ -33,6 +33,23 @@ Follow these steps to prepare your environment:
      nvm use
      ```
 
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    WEB["Next.js app (apps/frontend)<br/>catalogue, reader, shelves, editor"]
+    PWA["PWA offline downloads<br/>titles marked offline-allowed"]
+    MOB["Expo app (mobile/)<br/>reader, notes, outbox sync"]
+  end
+  API["NestJS API (apps/backend)<br/>REST + GraphQL<br/>session cookie + CSRF, roles"]
+  DB[("MySQL 8<br/>TypeORM migrations")]
+  WEB -->|REST / GraphQL, cookie| API
+  PWA -->|"download (signed-in reader)"| API
+  MOB -->|"REST, queued writes<br/>retried on 5xx"| API
+  API --> DB
+```
+
 ## Project Initialization:
 
 - Install project dependencies: Execute `npm install`.
