@@ -21,6 +21,9 @@ npm run prettier
 step "unit tests (backend unit + GraphQL schema contract, frontend, e2e helpers)"
 npm test
 
+step "mobile app: unit tests and type check (outside the npm workspaces)"
+(cd mobile && npm test && npx tsc --noEmit)
+
 step "backend: type check and build"
 (cd apps/backend && npx tsc --noEmit && npm run build)
 
