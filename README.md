@@ -104,6 +104,14 @@ screens are told only editors can.
 Architecture decisions: [docs/decisions.md](docs/decisions.md). Undoing a
 release: [docs/rollback.md](docs/rollback.md).
 
+Named local URLs instead of ports ([portless](https://github.com/vercel-labs/portless)):
+
+```bash
+npm run proxy:start                       # once: plain HTTP on :1355, no sudo, nothing added to the trust store
+npm run demo:api:named -w apps/backend    # http://api.bookverse.localhost:1355
+npm run dev:named -w apps/frontend        # http://bookverse.localhost:1355
+```
+
 ## Clean Install (reproducible)
 
 Use the lockfile and the pinned runtime. `HUSKY=0` skips `husky install` in the
@@ -134,6 +142,7 @@ HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
 | `npm run e2e -w e2e`                | root            | both suites. Run `npx playwright install chromium` once                                                                                                                                                                                                                                                                                          |
 | `npm run e2e:fullstack:prod -w e2e` | root            | the full-stack suite against `next build` + `next start` instead of `next dev` (`e2e:ui:prod` does the same for the UI suite); set `E2E_FRONTEND=production` to use it with any Playwright command                                                                                                                                               |
 | `npm run e2e:visual -w e2e`         | root            | Visual regression: 6 key pages × light/dark × 390/1440 px on the production build, compared with `packages/e2e/tests/visual/__screenshots__`; update with `-- --update-snapshots` and review each changed image                                                                                                                                  |
+| `npm test -w apps/frontend`         | root            | Component tests (Vitest, React Testing Library, jsdom) in `apps/frontend/src/**/*.test.tsx`: sharing fallbacks, the reading-place notice, editor-only forms, reordering with rollback                                                                                                                                                            |
 
 ### Database migrations
 

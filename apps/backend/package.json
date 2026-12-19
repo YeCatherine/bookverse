@@ -28,7 +28,8 @@
     "seed:reset": "ts-node src/database/seed/run-seed.ts --reset",
     "account:role": "ts-node src/account/run-set-role.ts",
     "demo:api": "SEED_SAMPLE_CATALOG=true DEMO_ACCOUNTS=true PORT=5302 CORS_ORIGIN=http://localhost:5301 ts-node test/support/serve-with-fixture-db.ts",
-    "test:e2e:timezones": "TZ=America/Los_Angeles npm run test:e2e && TZ=Pacific/Kiritimati npm run test:e2e"
+    "test:e2e:timezones": "TZ=America/Los_Angeles npm run test:e2e && TZ=Pacific/Kiritimati npm run test:e2e",
+    "demo:api:named": "SEED_SAMPLE_CATALOG=true DEMO_ACCOUNTS=true CORS_ORIGIN=http://bookverse.localhost:1355 portless api.bookverse ts-node test/support/serve-with-fixture-db.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.4",
