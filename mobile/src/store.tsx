@@ -19,6 +19,8 @@ import {
   quoteFor,
   readSaved,
   RequestError,
+  signedIn,
+  signedOut,
   uuid,
 } from './model';
 import type { Chapter, Place, Saved } from './model';
@@ -114,9 +116,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const account = await api.signIn(email, password);
       // Another account's place and notes never carry over.
-      update((s) =>
-        s.account?.id === account.id ? { ...s, account } : { ...EMPTY, account }
-      );
+      // Another account's place and notes never show; its unsent changes wait.
+      update((s) => signedIn(s, account));
       setSync('idle');
     },
     [update]
@@ -124,7 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api.signOut().catch(() => undefined);
-    update(() => EMPTY);
+    update(signedOut);
     setSync('idle');
   }, [update]);
 

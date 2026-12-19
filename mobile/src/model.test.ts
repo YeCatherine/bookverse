@@ -12,6 +12,8 @@ import {
   readSaved,
   RequestError,
   uuid,
+  signedIn,
+  signedOut,
 } from './model';
 import type {
   Annotation,
@@ -242,6 +244,77 @@ describe('reconciling offline changes with the web', () => {
     expect(r.refused.map((x) => x.status)).toEqual([400]);
     expect(r.stopped).toBe('signed-out');
     expect(applyFlush(saved, r).outbox.map((o) => o.id)).toEqual(['n']);
+  });
+});
+
+describe('server errors and accounts', () => {
+  const queued = withOutbox([
+    { id: 'p', kind: 'progress', bookId: 1, place: at(2, 0) },
+    {
+      id: 'n',
+      kind: 'annotate',
+      bookId: 1,
+      annotation: note('44444444-4444-4444-8444-444444444444', 'on a plane'),
+    },
+  ]);
+
+  for (const status of [500, 502, 503, 408, 429]) {
+    it(`keeps every change when the API answers ${status}`, async () => {
+      const down: SyncApi = {
+        saveProgress: async () => {
+          throw new RequestError(status, 'busy');
+        },
+        createAnnotation: async () => {
+          throw new RequestError(status, 'busy');
+        },
+      };
+      const r = await flush(queued.outbox, down);
+      expect(r.refused).toEqual([]);
+      expect(r.stopped).toBe('offline');
+      expect(applyFlush(queued, r).outbox.map((o) => o.id)).toEqual(['p', 'n']);
+    });
+  }
+
+  it('keeps unsent changes through sign-out and gives them back to the same account only', () => {
+    const me = { id: 7, email: 'reader@example.test', displayName: 'Reader' };
+    const other = {
+      id: 8,
+      email: 'friend@example.test',
+      displayName: 'Friend',
+    };
+    const mine = { ...queued, account: me };
+
+    const out = signedOut(mine);
+    expect(out.account).toBeNull();
+    expect(out.outbox).toEqual([]);
+    expect(out.text).toEqual({});
+
+    const friend = signedIn(out, other);
+    expect(friend.outbox).toEqual([]);
+    expect(friend.annotations).toEqual({});
+
+    const back = signedIn(signedOut(friend), me);
+    expect(back.account).toEqual(me);
+    expect(back.outbox.map((o) => o.id)).toEqual(['p', 'n']);
+    expect(back.parked).toEqual({});
+  });
+
+  it('parks the previous account when another signs in without signing out', () => {
+    const me = { id: 7, email: 'reader@example.test', displayName: 'Reader' };
+    const other = {
+      id: 8,
+      email: 'friend@example.test',
+      displayName: 'Friend',
+    };
+    const friend = signedIn({ ...queued, account: me }, other);
+    expect(friend.outbox).toEqual([]);
+    expect(friend.parked['7'].outbox).toHaveLength(2);
+  });
+
+  it('reads parked changes back from storage', () => {
+    const me = { id: 7, email: 'reader@example.test', displayName: 'Reader' };
+    const raw = JSON.stringify(signedOut({ ...queued, account: me }));
+    expect(readSaved(raw).parked['7'].outbox).toHaveLength(2);
   });
 });
 

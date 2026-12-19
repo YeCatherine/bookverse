@@ -47,7 +47,14 @@ export type Saved = {
   places: Record<string, Place>;
   annotations: Record<string, Annotation[]>;
   outbox: Op[];
+  /**
+   * Unsent changes of accounts that signed out, by account id: they wait on
+   * the device and go out when that account signs in again.
+   */
+  parked: Record<string, Parked>;
 };
+
+export type Parked = Pick<Saved, 'places' | 'annotations' | 'outbox'>;
 
 export const EMPTY: Saved = {
   version: 1,
@@ -58,6 +65,7 @@ export const EMPTY: Saved = {
   places: {},
   annotations: {},
   outbox: [],
+  parked: {},
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -106,6 +114,11 @@ export function readSaved(raw: string | null): Saved {
         Array.isArray(y)
       ),
       outbox: Array.isArray(v.outbox) ? v.outbox.filter(isOp) : [],
+      parked: record(
+        v.parked,
+        (y): y is Parked =>
+          isObject(y) && Array.isArray(y.outbox) && y.outbox.every(isOp)
+      ),
     };
   } catch {
     return EMPTY;
@@ -223,9 +236,45 @@ export type FlushResult = {
 };
 
 /**
- * Sends queued changes in order. A connection failure stops and keeps the
- * rest for later; a 401 stops too (sign in again, nothing is lost); any
- * other refusal drops that one change and is reported.
+ * Signing out keeps this account's unsent changes on the device (parked under
+ * its id) and clears everything else, chapter text included.
+ */
+export function signedOut(s: Saved): Saved {
+  const parked = { ...s.parked };
+  if (s.account && s.outbox.length > 0) {
+    parked[s.account.id] = {
+      places: s.places,
+      annotations: s.annotations,
+      outbox: s.outbox,
+    };
+  }
+  return { ...EMPTY, parked };
+}
+
+/**
+ * The same account keeps its state; another account starts clean (the
+ * previous one's unsent changes are parked, never shown or sent as the new
+ * one's) and gets back whatever it parked earlier.
+ */
+export function signedIn(s: Saved, account: Account): Saved {
+  if (s.account?.id === account.id) return { ...s, account };
+  const base = s.account ? signedOut(s) : { ...EMPTY, parked: s.parked };
+  const { [account.id]: mine, ...others } = base.parked;
+  return mine
+    ? { ...base, ...mine, account, parked: others }
+    : { ...base, account };
+}
+
+/** A refusal that may succeed later: the server is down, busy or slow. */
+export const isTransient = (status: number) =>
+  status >= 500 || status === 408 || status === 429;
+
+/**
+ * Sends queued changes in order. A connection failure, or a server that is
+ * down or busy (5xx, 408, 429), stops and keeps the rest for later; a 401
+ * stops too (sign in again, nothing is lost); any other refusal (a 4xx the
+ * API will always give for that change) drops that one change and is
+ * reported.
  */
 export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
   const result: FlushResult = {
@@ -252,7 +301,7 @@ export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
       result.done.push(op.id);
     } catch (e) {
       const status = e instanceof RequestError ? e.status : 'offline';
-      if (status === 'offline' || status === 401) {
+      if (status === 'offline' || status === 401 || isTransient(status)) {
         result.stopped = status === 401 ? 'signed-out' : 'offline';
         return result;
       }
