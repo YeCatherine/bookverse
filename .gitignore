@@ -11,3 +11,5 @@ node_modules/
 **/out/
 **/build/
 **/dist/
+# Lighthouse CI runs (npm -w packages/e2e run perf)
+.lighthouseci/
