@@ -28,9 +28,9 @@ export const ChapterList = ({ bookId }: { bookId: number }) => {
   }
   return (
     <section aria-labelledby="chapters-heading" className="mt-8">
-      <h3 id="chapters-heading" className="font-heading text-2xl">
+      <h2 id="chapters-heading" className="font-heading text-2xl">
         Chapters
-      </h3>
+      </h2>
       {chapters.length === 0 ? (
         <p className="mt-2 text-forma-muted">No chapters yet.</p>
       ) : (

@@ -139,6 +139,32 @@ describe('Accounts and sessions (e2e)', () => {
     await http().get('/auth/me').set('Cookie', reader.cookie).expect(401);
   });
 
+  it('tells pages who is signed in without failing for visitors', async () => {
+    const anonymous = await http().get('/auth/session').expect(200);
+    expect(anonymous.body).toEqual({ account: null });
+    expect(anonymous.headers['cache-control']).toContain('no-store');
+    await http()
+      .get('/auth/session')
+      .set('Cookie', 'bookverse_session=made-up-token')
+      .expect(200, { account: null });
+
+    const reader = await signUp(app, 'Reader A');
+    const me = await http()
+      .get('/auth/me')
+      .set('Cookie', reader.cookie)
+      .expect(200);
+    await http()
+      .get('/auth/session')
+      .set('Cookie', reader.cookie)
+      .expect(200, { account: me.body });
+
+    await db.query('UPDATE session SET expiresAt = NOW(6) - INTERVAL 1 SECOND');
+    await http()
+      .get('/auth/session')
+      .set('Cookie', reader.cookie)
+      .expect(200, { account: null });
+  });
+
   it('signs out: the cookie is cleared and its token stops working', async () => {
     const reader = await signUp(app, 'Reader A');
     const res = await http()

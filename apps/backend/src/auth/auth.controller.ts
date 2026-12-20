@@ -76,6 +76,19 @@ export class AuthController {
     );
   }
 
+  /**
+   * Who is signed in, for pages that work either way: 200 with the account
+   * or with null, so a signed-out visit is not reported as a failed
+   * request. /auth/me stays for callers that require a session.
+   */
+  @Get('session')
+  async session(@Req() req: Request): Promise<{ account: AccountView | null }> {
+    const account = await this.auth.accountForToken(
+      readCookie(req.headers.cookie, this.config.cookieName),
+    );
+    return { account: account ? toAccountView(account) : null };
+  }
+
   @Get('me')
   @UseGuards(SessionGuard)
   me(@CurrentAccount() account: Account): AccountView {

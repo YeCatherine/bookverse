@@ -39,14 +39,21 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    // /auth/session answers 200 either way, so a signed-out visit does not
+    // log a failed request in every visitor's console.
     accountApi
-      .get<Account>('/auth/me')
+      .get<{ account: Account | null }>('/auth/session')
       .then(({ data }) => {
-        if (active) setState({ status: 'signed-in', account: data });
+        if (!active) return;
+        setState(
+          data.account
+            ? { status: 'signed-in', account: data.account }
+            : { status: 'signed-out', account: null },
+        );
       })
       .catch(() => {
-        // 401 means signed out; if the API cannot be reached the reader is
-        // treated as signed out too, and signing in reports the failure.
+        // If the API cannot be reached the reader is treated as signed out,
+        // and signing in reports the failure.
         if (active) setState({ status: 'signed-out', account: null });
       });
     return () => {

@@ -60,15 +60,18 @@ export async function mockApi(
   await page.route(`${API_BASE_URL}/**`, async (route) => {
     const request = route.request();
     requests.push(request);
-    if (signedInAs && new URL(request.url()).pathname === '/auth/me') {
-      return route.fulfill({
-        json: {
-          id: 99,
-          email: `${signedInAs}@example.test`,
-          displayName: signedInAs === 'editor' ? 'Test Editor' : 'Test Reader',
-          role: signedInAs,
-        },
-      });
+    const path = new URL(request.url()).pathname;
+    const account = signedInAs && {
+      id: 99,
+      email: `${signedInAs}@example.test`,
+      displayName: signedInAs === 'editor' ? 'Test Editor' : 'Test Reader',
+      role: signedInAs,
+    };
+    if (path === '/auth/session') {
+      return route.fulfill({ json: { account: account || null } });
+    }
+    if (account && path === '/auth/me') {
+      return route.fulfill({ json: account });
     }
     const answer = mock.respond(request.method(), new URL(request.url()), () =>
       request.postDataJSON()
