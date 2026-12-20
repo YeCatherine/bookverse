@@ -77,6 +77,26 @@ const launch = (dir: string, offline = false) =>
     serviceWorkers: 'allow',
   });
 
+/**
+ * Downloads need a signed-in reader (the offline-reading right is
+ * checked on the server). Signs a new reader up in this browser profile,
+ * so the session cookie lives on the "device" like a real sign-in.
+ */
+async function signInReader(context: BrowserContext) {
+  const email = `reader-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}@example.test`;
+  const res = await context.request.post(`${API_BASE_URL}/auth/register`, {
+    headers: { 'x-bookverse-csrf': '1', origin: FRONTEND_URL },
+    data: {
+      email,
+      displayName: 'Offline Reader',
+      password: 'a long synthetic passphrase',
+    },
+  });
+  expect(res.status()).toBe(201);
+}
+
 /** Waits until the worker controls the page and has the offline shell. */
 async function workerReady(page: Page) {
   await page.waitForFunction(
@@ -91,6 +111,7 @@ async function workerReady(page: Page) {
 }
 
 async function download(page: Page, bookId: number) {
+  await signInReader(page.context());
   await page.goto(`/book/${bookId}`);
   await workerReady(page);
   await page
@@ -202,6 +223,7 @@ test('a download that does not fit is refused and stores nothing', async () => {
     Object.defineProperty(navigator.storage, 'estimate', { value: estimate });
   });
   const page = await context.newPage();
+  await signInReader(context);
   await page.goto(`/book/${allowedId}`);
   await page
     .getByRole('button', { name: 'Download for offline reading' })
