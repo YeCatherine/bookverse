@@ -16,7 +16,7 @@ test('search runs from the address, so results can be shared', async ({
     .getByRole('search', { name: 'Books' })
     .getByLabel('Title or author')
     .fill('ellery');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/\/search\?q=ellery$/);
   const results = page.getByRole('list', { name: 'Search results' });
   await expect(
@@ -25,7 +25,7 @@ test('search runs from the address, so results can be shared', async ({
 
   // Narrowing by year keeps the words and the address in step.
   await page.getByLabel('Released from').fill('2020');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/\/search\?q=ellery&author=&from=2020&to=$/);
   await expect(
     page.getByRole('heading', { name: '1 book found' })

@@ -29,7 +29,7 @@ test('search, author profile and no-results recovery against the real API', asyn
     .getByRole('search', { name: 'Books' })
     .getByLabel('Title or author')
     .fill('letters');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: '2 books found' })
   ).toBeVisible();
@@ -38,7 +38,7 @@ test('search, author profile and no-results recovery against the real API', asyn
     label: 'Marin Ellery',
   });
   await page.getByLabel('Released up to').fill('2020');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'No books match this search' })
   ).toBeVisible();

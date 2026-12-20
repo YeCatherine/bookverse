@@ -410,6 +410,30 @@ before any script runs.
   `packages/e2e/mock-api/server.js`, which shares its fixtures with the
   in-browser mock.
 
+### Search palette (shadcn/ui)
+
+Ctrl+K (⌘K on a Mac), or the "Search books" button in the header, opens a
+search dialog from any page. It searches the catalog as you type (GraphQL
+`books(filter)`, six results, 200 ms after the last key). The arrow keys
+move through the results, Enter opens the highlighted book, and the last option
+opens the full `/search` page for the same words. Escape closes the dialog and
+puts focus back on the button.
+
+- **Components:** shadcn/ui's Dialog (Radix) and Command (cmdk), added under
+  `apps/frontend/src/components/ui` (`components.json` is the shadcn config).
+  Their classes use Forma's Tailwind tokens (`bg-forma-surface-raised`,
+  `rounded-card`, …), so Forma stays the only source of colour, radius and
+  motion, in both colour schemes.
+- **Loading:** the dialog's code (about 30 KB) is its own chunk, fetched on
+  first open or as soon as the pointer or keyboard focus reaches the button.
+  Pages that never open it don't download it, which keeps them inside the
+  Lighthouse script budget (`npm run perf -w e2e`). Anything typed before
+  the chunk arrives goes into a stand-in field and is carried over.
+- **Tests:** component tests (`SearchCommand.test.tsx`), the full-stack
+  `search-palette.spec.ts` (real API, axe in both schemes, typing while the
+  chunk is held back), and visual snapshots of the open palette at 390 and
+  1440 px in light and dark.
+
 ### Reader
 
 Chapter pages (`/book/:id/chapter/:position`) have a "Reading settings"

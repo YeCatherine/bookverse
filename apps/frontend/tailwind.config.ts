@@ -27,6 +27,7 @@ const config: Config = {
           border: token('color-border'),
           'border-strong': token('color-border-strong'),
           'focus-ring': token('color-focus-ring'),
+          overlay: token('color-overlay'),
           danger: token('color-danger'),
           'danger-subtle': token('color-danger-subtle'),
         },

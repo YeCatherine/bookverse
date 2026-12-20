@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAccount } from '@/components/account/AccountProvider';
+import { SearchCommand } from '@/components/SearchCommand';
 
 const links = [
   { href: '/', text: 'Discover' },
@@ -117,7 +118,8 @@ const Nav = () => {
             })}
           </ul>
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2 py-2">
+          <SearchCommand />
           <AccountNav pathname={pathname} />
         </div>
       </div>
