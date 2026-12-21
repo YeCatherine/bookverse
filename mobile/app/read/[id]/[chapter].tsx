@@ -8,7 +8,7 @@ import {
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { resolveAnchor } from '../../../../apps/frontend/src/lib/annotations';
+import { resolveAnchor } from '@bookverse/annotations';
 import { notesOf, paragraphsOf } from '../../../src/model';
 import type { Chapter } from '../../../src/model';
 import { Screen } from '../../../src/Screen';

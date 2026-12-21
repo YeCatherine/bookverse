@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type ResolvedAnchor, resolveAnchor } from '@/lib/annotations';
+import { type ResolvedAnchor, resolveAnchor } from '@bookverse/annotations';
 import {
   type Annotation,
   createAnnotation,

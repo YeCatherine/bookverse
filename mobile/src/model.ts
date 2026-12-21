@@ -3,7 +3,7 @@
  * the API. Pure functions only: the store and the screens call these, and
  * the unit tests drive them with a fake API.
  */
-import type { AnchorSpan } from '../../apps/frontend/src/lib/annotations';
+import type { AnchorSpan } from '@bookverse/annotations';
 
 export type { AnchorSpan };
 

@@ -469,9 +469,11 @@ browser profile, a full device, removal).
 
 An Expo (SDK 58, Expo Router) app for iOS and Android, outside the npm
 workspaces so React Native never touches the web app's dependencies. It
-uses the same API and session cookie as the web app, the web reader's
-anchor rules (`apps/frontend/src/lib/annotations.ts`, through Metro) and
-Forma's native components (`mobile/vendor/forma-ui-0.2.0.tgz`).
+uses the same API and session cookie as the web app, the reader's anchor
+rules from the shared workspace package `@bookverse/annotations`
+(`packages/annotations`, linked as `file:../packages/annotations`; it never
+imports the web app) and Forma's native components
+(`mobile/vendor/forma-ui-0.2.0.tgz`).
 
 - **Library and reader** with native stack navigation (system back
   gesture and header back button). Text follows the system text size,

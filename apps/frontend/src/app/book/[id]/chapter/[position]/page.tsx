@@ -15,7 +15,7 @@ import { Reader } from '@/components/reader/Reader';
 import { FurtherNotice } from '@/components/reader/FurtherNotice';
 import { AnnotationsPanel } from '@/components/reader/AnnotationsPanel';
 import { useAnnotations } from '@/components/reader/useAnnotations';
-import { markSegments } from '@/lib/annotations';
+import { markSegments } from '@bookverse/annotations';
 import { useReadingProgress } from '@/components/reader/useReadingProgress';
 import { useAccount } from '@/components/account/AccountProvider';
 import { placeFromQuery, placeHref } from '@/lib/reading';

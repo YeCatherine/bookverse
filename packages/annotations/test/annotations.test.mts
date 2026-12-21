@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  markSegments,
-  resolveAnchor,
-} from '../../../../apps/frontend/src/lib/annotations.ts';
+import { markSegments, resolveAnchor } from '../src/index.ts';
 
 const chapter = [
   'The river ran low that summer.',

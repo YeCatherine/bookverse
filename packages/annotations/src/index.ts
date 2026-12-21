@@ -34,7 +34,7 @@ function occurrences(text: string, quote: string): number[] {
 /** The occurrence nearest `near`; the earlier one on a tie. */
 function nearest(starts: number[], near: number): number {
   return starts.reduce((best, at) =>
-    Math.abs(at - near) < Math.abs(best - near) ? at : best,
+    Math.abs(at - near) < Math.abs(best - near) ? at : best
   );
 }
 
@@ -46,7 +46,7 @@ function nearest(starts: number[], near: number): number {
  */
 export function resolveAnchor(
   anchor: AnchorSpan,
-  paragraphs: readonly string[],
+  paragraphs: readonly string[]
 ): ResolvedAnchor {
   const { paragraph, start, end, quote } = anchor;
   if (!quote) return { kind: 'orphan' };
@@ -100,7 +100,7 @@ export type MarkSegment = { text: string; ids: number[] };
  */
 export function markSegments(
   text: string,
-  spans: readonly MarkSpan[],
+  spans: readonly MarkSpan[]
 ): MarkSegment[] {
   const clipped = spans
     .map(({ id, start, end }) => ({
@@ -110,7 +110,7 @@ export function markSegments(
     }))
     .filter(({ start, end }) => end > start);
   const cuts = Array.from(
-    new Set([0, text.length, ...clipped.flatMap((s) => [s.start, s.end])]),
+    new Set([0, text.length, ...clipped.flatMap((s) => [s.start, s.end])])
   ).sort((a, b) => a - b);
 
   const segments: MarkSegment[] = [];

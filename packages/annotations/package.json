@@ -1,0 +1,17 @@
+{
+  "name": "@bookverse/annotations",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Where a reader's highlights land in a chapter whose text changed; shared by the web reader and the native app",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test 'test/*.test.mts'",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --ext .ts,.mts ."
+  }
+}
