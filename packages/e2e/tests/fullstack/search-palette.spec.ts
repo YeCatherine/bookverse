@@ -45,7 +45,10 @@ test('search palette finds books by keyboard and opens them', async ({
 
   // Arrow keys move through the results; Enter opens the book.
   const titles = await options.allTextContents();
-  const second = titles[1].includes('Salt Roads') ? roads : marsh;
+  // createBook only types the id; the title is the one created above.
+  const second = titles[1].includes('Salt Roads')
+    ? { id: roads.id, title: 'Salt Roads' }
+    : { id: marsh.id, title: 'Salt Marsh Letters' };
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/book/${second.id}$`));
