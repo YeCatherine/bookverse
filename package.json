@@ -13,8 +13,13 @@
     "eslint:fix": "eslint --fix --ext .js,.jsx,.ts,.tsx .",
     "prettier": "npx prettier . --check",
     "prettier:fix": "npx prettier . --write --ignore-unknown",
-    "dev": "lerna run dev",
-    "test": "lerna run test",
+    "dev": "nx run-many -t dev",
+    "build": "nx run-many -t build",
+    "test": "nx run-many -t test",
+    "typecheck": "nx run-many -t typecheck",
+    "lint": "nx run-many -t lint",
+    "affected": "nx affected -t lint typecheck test",
+    "graph": "nx graph",
     "proxy:start": "portless proxy start -p 1355 --no-tls --skip-trust"
   },
   "lint-staged": {
@@ -38,8 +43,8 @@
     "eslint-plugin-promise": "^6.1.1",
     "eslint-plugin-react": "^7.33.2",
     "husky": "^8.0.3",
-    "lerna": "^8.0.1",
     "lint-staged": "^15.2.0",
+    "nx": "24.1.1",
     "portless": "^0.19.0",
     "prettier": "^3.1.1",
     "typescript": "^5.3.3"

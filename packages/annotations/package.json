@@ -13,5 +13,12 @@
     "test": "node --test 'test/*.test.mts'",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --ext .ts,.mts ."
+  },
+  "nx": {
+    "tags": [
+      "type:lib",
+      "platform:any",
+      "lang:ts"
+    ]
   }
 }

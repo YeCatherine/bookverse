@@ -5,6 +5,7 @@
   "description": "Browser tests for the BookVerse frontend (Playwright)",
   "scripts": {
     "test": "node --test 'tests/config/*.test.js' 'tests/unit/*.test.mts'",
+    "lint": "eslint --ext .js,.ts,.mts .",
     "e2e": "npm run e2e:ui && npm run e2e:fullstack",
     "e2e:ui": "playwright test",
     "e2e:fullstack": "playwright test --config playwright.fullstack.config.ts",
@@ -19,5 +20,17 @@
     "@axe-core/playwright": "^4.14.1",
     "@lhci/cli": "^0.18.0",
     "@playwright/test": "1.66.0"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "platform:web",
+      "lang:ts",
+      "role:e2e"
+    ],
+    "implicitDependencies": [
+      "book-author-frontend",
+      "backend"
+    ]
   }
 }
