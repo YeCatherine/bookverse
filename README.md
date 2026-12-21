@@ -7,6 +7,7 @@
 3. [Project Initialization](#Project-Initialization)
 4. [Quick Start](#quick-start)
 5. [Clean Install (reproducible)](#clean-install-reproducible)
+6. [Monorepo (Nx)](#monorepo-nx)
 
 ### Requirements:
 
@@ -48,6 +49,49 @@ flowchart LR
   PWA -->|"download (signed-in reader)"| API
   MOB -->|"REST, queued writes<br/>retried on 5xx"| API
   API --> DB
+```
+
+## Monorepo (Nx)
+
+Nx 24 runs every project in the repository: the npm workspaces
+(`apps/*`, `packages/*`) are discovered from their `package.json` files and
+the Expo app, which stays outside the workspaces with its own lockfile, from
+`mobile/project.json`. Each project keeps its own toolchain (Nest CLI and
+Jest, Next.js and Vitest, Playwright and `node --test`, Expo and Vitest); Nx
+adds the dependency graph, caching of build, lint, typecheck and test, and
+`nx affected`. It runs locally only (`neverConnectToCloud`).
+
+```mermaid
+flowchart LR
+  anchors["@bookverse/annotations<br/>type:lib"]
+  web["book-author-frontend<br/>type:app · web"]
+  mobile["bookverse-mobile<br/>type:app · mobile"]
+  e2e["e2e<br/>type:app · web · role:e2e"]
+  api["backend<br/>type:service · server"]
+  web --> anchors
+  mobile --> anchors
+  e2e --> web
+  e2e --> api
+```
+
+The arrows are build dependencies. At run time the web and native apps call
+the API over HTTP. `scripts/workspace.test.mjs` (part of `npm test`) reads
+the graph and enforces the rules behind it: libraries depend only on
+libraries, services never on apps, and apps are peers. The one exception is
+the e2e suite, which drives the web app. The native app reaches shared code
+only through packages (`@bookverse/annotations`), never by importing the web
+app; because Nx does not see relative imports that leave `mobile/`, the test
+also checks the native app's sources and its Metro `watchFolders`.
+
+```bash
+npm run build             # nx run-many -t build (Nest to dist/, next build)
+npm test                  # nx run-many -t test, then the graph rules
+npm run typecheck         # tsc in every project
+npm run lint              # ESLint in every project
+npm run affected          # lint, typecheck and test only what changed since master
+npm run graph             # the Nx project graph in the browser
+npx nx run-many -t test --projects=backend   # one project
+npx nx reset              # clear the local cache (.nx/)
 ```
 
 ## Project Initialization:
@@ -122,14 +166,15 @@ you want them.
 ```bash
 nvm install && nvm use          # Node 24.24.0 from .nvmrc
 HUSKY=0 npm ci                  # installs all workspaces from package-lock.json
+(cd mobile && npm ci)           # the Expo app, from mobile/package-lock.json
 ```
 
 ### Commands
 
 | Command                             | Where           | What it does                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                       | root            | `lerna run dev`: Nest backend + Next frontend                                                                                                                                                                                                                                                                                                                    |
-| `npm test`                          | root            | `lerna run test`: backend unit tests (Jest) and the e2e package's Playwright config tests (`node --test`)                                                                                                                                                                                                                                                        |
+| `npm run dev`                       | root            | `nx run-many -t dev`: Nest backend + Next frontend                                                                                                                                                                                                                                                                                                               |
+| `npm test`                          | root            | `nx run-many -t test`: backend unit tests (Jest), frontend component tests (Vitest), the anchor rules and the e2e package's config and unit tests (`node --test`), the native app's unit tests (Vitest); then the graph rules in `scripts/workspace.test.mjs`                                                                                                    |
 | `npm run eslint`                    | root            | ESLint over the repository                                                                                                                                                                                                                                                                                                                                       |
 | `npm run prettier`                  | root            | Prettier check                                                                                                                                                                                                                                                                                                                                                   |
 | `npm run build`                     | `apps/backend`  | `nest build` to `apps/backend/dist`                                                                                                                                                                                                                                                                                                                              |

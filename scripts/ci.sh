@@ -11,34 +11,36 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n=== %s ===\n' "$1"; }
 
-step "install (lockfile only)"
+step "install (lockfiles only: the npm workspaces, then the Expo app)"
 npm ci --no-audit --no-fund
+(cd mobile && npm ci --no-audit --no-fund)
 
-step "lint and formatting"
+# Nx runs each project's own tools (nx.json, mobile/project.json); the
+# Next.js build runs once here and is reused from the local cache.
+export NEXT_TELEMETRY_DISABLED=1
+
+step "lint and formatting (every project through Nx, then the whole tree)"
+npm run lint
 npm run eslint
 npm run prettier
 
-step "unit tests (backend unit + GraphQL schema contract, frontend, e2e helpers)"
+step "types (tsc in every project, Expo app included)"
+npm run typecheck
+
+step "unit tests (backend unit + GraphQL schema contract, frontend, anchor rules, e2e helpers, Expo app) and the project graph rules"
 npm test
 
-step "mobile app: unit tests and type check (outside the npm workspaces)"
-(cd mobile && npm test && npx tsc --noEmit)
-
-step "backend: type check and build"
-(cd apps/backend && npx tsc --noEmit && npm run build)
+step "builds (backend dist/, frontend production build)"
+npm run build
 
 step "backend: API, migrations and fixture reset (two time zones)"
 # Includes migrations.e2e-spec (run, revert, refusing to drop rows) and
 # seed.e2e-spec (seed, idempotent re-seed, guarded reset).
 (cd apps/backend && TEST_MYSQL_PORT=5308 npm run test:e2e:timezones)
 
-step "frontend: type check, lint and production build"
-(cd apps/frontend && npm run typecheck && npm run lint && NEXT_TELEMETRY_DISABLED=1 npm run build)
-
 step "browser suites (mocked API, then real API + fixture database)"
 (
   cd packages/e2e
-  npx tsc --noEmit -p .
   # On CI (Linux) also install the system libraries Chromium needs.
   npx playwright install ${CI:+--with-deps} chromium
   npx playwright test
