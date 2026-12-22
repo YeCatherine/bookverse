@@ -52,9 +52,30 @@ are in `git log`.
 What the rights flag protects: it stops a title being kept on a device
 without permission. On the phone, chapter text is kept only for titles the
 API marks `offlineAllowed`, and dropped on the next book-list refresh after
-the right is withdrawn. On the web, downloads are deleted at sign-out and
-checked against the API whenever the downloads page or the offline reader is
-opened online. Reading online stays open.
+the right is withdrawn. On the web, downloads are deleted at sign-out and when a
+different account signs in or is found at page load, and are checked against
+the API whenever the downloads page or the offline reader is opened online.
+A copy counts as withdrawn when the flag is off or when the API itself
+answers 404 (its error shape); a 404 from a portal or proxy does not remove
+it. Reading online stays open.
+
+Third round, from a principal re-review. Each test below was run against the
+old code first. The ones that guard a changed behaviour failed and the fix made
+them pass. Four checks passed before and after, as regression guards: the heading
+test in `SyncStatus.test.tsx`, the "stay when the same account signs in again"
+case, the idle assertion added to `store.test.tsx`, and the unit tests of the new
+per-address class (it has no old code; the e2e and service tests failed).
+
+| Defect found                                                                                                                            | Fix                                                                                                                              | Test                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The needs-attention container was `accessible`, so on iOS it hid each refused change and its Dismiss button from VoiceOver. (`ffbc907`) | The alert role and live region sit on the heading text only.                                                                     | `mobile/src/SyncStatus.test.tsx` (stand-ins for the native pieces; no native renderer is available without a new dependency) |
+| A refused note showed only its quote, and Dismiss deleted its text. (`9ba9ede`)                                                         | The list item also shows the note text.                                                                                          | `mobile/src/SyncStatus.test.tsx` "shows the note's own text"                                                                 |
+| A sync stopped by an account switch was reported as offline. (`a7c6896`)                                                                | `flush()` reports `cancelled`; the store treats it as idle.                                                                      | `mobile/src/model.test.ts` "reports a flush stopped by an account change as cancelled"                                       |
+| Any 404 removed a web download. (`abfc9b1`)                                                                                             | Only a 404 with the API's error shape counts as withdrawn.                                                                       | `apps/frontend/src/lib/offline-rights.test.ts`                                                                               |
+| The offline reader removed a withdrawn copy without saying why. (`782d316`)                                                             | It says the publisher withdrew offline reading.                                                                                  | `apps/frontend/src/components/offline/OfflineReader.test.tsx`                                                                |
+| Downloads outlived a session that expired without a sign-out. (`41799c8`)                                                               | The browser remembers the last account id and clears downloads when another account signs in, signs up or is found at page load. | `apps/frontend/src/components/account/AccountProvider.test.tsx`                                                              |
+| `GET /` answered template text linking to local Swagger. (`fb71fb8`)                                                                    | It answers `BookVerse API`.                                                                                                      | `apps/backend/src/app.controller.spec.ts`, `test/app.e2e-spec.ts`                                                            |
+| Flooding new emails filled the throttle map, and every new email then got 429. (`e0eb0b5`)                                              | A per-address limit of 60 attempts per 15 minutes, and a map of 100 000 emails.                                                  | `apps/backend/src/auth/login-ip-limit.spec.ts`, `auth.service.spec.ts`, `test/login-limit.e2e-spec.ts`                       |
 
 ## Architecture
 
@@ -133,27 +154,27 @@ Each choice names what it costs.
 ### Checks run for this write-up
 
 Run on 2026-12-22 (UTC), on one Apple-silicon laptop (14 CPUs) with
-Node v24.24.0 from `.nvmrc`. The laptop was shared: the load average was
-about 6 to 16 (1 minute) when these runs started and ended (`sysctl -n
-vm.loadavg`, and the `machine` block of the measurement JSON), so read
-counts, not times. Ports 7310 to 7312 and 7321 to 7322 were used for the
-servers and throw-away databases.
+Node v24.24.0 from `.nvmrc`. The laptop was shared: the 1-minute load
+average was 9.96 at the start and 8.01 at the end of the sync measurement (the
+`machine` block of the measurement JSON; not recorded for the other runs), so
+read counts, not times. Ports 7341 to 7343 were used for the servers and
+throw-away databases.
 
-| Check                                     | Command                                                                             | Result today           |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------- |
-| Lint, 5 Nx projects                       | `npx nx run-many -t lint --skip-nx-cache`                                           | 5 of 5 succeeded       |
-| ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                 |
-| Prettier                                  | `npm run prettier`                                                                  | exit 0                 |
-| Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded       |
-| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 98 passed, 14 suites   |
-| Unit: web (Vitest)                        | same                                                                                | 23 passed, 7 files     |
-| Unit: Expo app (Vitest)                   | same                                                                                | 32 passed, 3 files     |
-| Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed               |
-| Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed              |
-| Project-graph rules                       | `npm run test:workspace`                                                            | 8 passed               |
-| Build (backend, Next.js)                  | `npx nx run-many -t build --skip-nx-cache --output-style=static`                    | 2 of 2 succeeded       |
-| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7321 FIXTURE_CONTROL_PORT=7322 npm run test:e2e` in `apps/backend` | 158 passed, 20 suites  |
-| Offline sync measurement                  | `MEASURE_PORT_BASE=7310 npm run measure:sync` in `mobile/`                          | 6 passed (table below) |
+| Check                                     | Command                                                                             | Result today                                                          |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Lint, 5 Nx projects                       | `npx nx run-many -t lint --skip-nx-cache`                                           | 5 of 5 succeeded                                                      |
+| ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                                                                |
+| Prettier                                  | `npm run prettier`                                                                  | exit 0                                                                |
+| Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                                                      |
+| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 104 passed, 16 suites                                                 |
+| Unit: web (Vitest)                        | same                                                                                | 34 passed, 9 files                                                    |
+| Unit: Expo app (Vitest)                   | same                                                                                | 36 passed, 4 files                                                    |
+| Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                                                              |
+| Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed                                                             |
+| Project-graph rules                       | `npm run test:workspace`                                                            | 8 passed                                                              |
+| Build (backend, Next.js)                  | `npx nx run-many -t build --skip-nx-cache --output-style=static`                    | 2 of 2 succeeded, earlier revision (not re-run after the third round) |
+| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 159 passed, 21 suites                                                 |
+| Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)                                                |
 
 Not run for this revision, so no number is given: the Playwright suites
 (mocked API `npm run e2e:ui -w e2e`, real API `npm run e2e:fullstack -w e2e`
@@ -161,8 +182,10 @@ and `e2e:fullstack:prod`, visual regression `npm run e2e:visual -w e2e`),
 the native Maestro flows (they need a simulator and Expo Go) and the
 Lighthouse budgets (`npm run perf -w e2e`). Not measured: a real phone, a real
 mobile network, battery use, a device offline for days. The screens of the
-Expo app (`SyncStatus`, the reader) are not rendered by any test here; the
-store behind them is.
+Expo app are not rendered by a native renderer in any test here. `SyncStatus`
+is rendered in jsdom with stand-ins for the native pieces, which models how iOS
+exposes accessible elements; the real components, and VoiceOver itself, were not
+tried. The store behind the screens is tested.
 
 ### Offline sync: queue edits, restore the network, count what arrived
 
@@ -178,17 +201,17 @@ so it fails if anything is lost or saved twice.
 
 Raw results, committed:
 [`mobile/measurements/offline-sync-results.json`](mobile/measurements/offline-sync-results.json),
-measured 2026-12-22T07:31Z, Node v24.24.0, 1-minute load average 15.65 at
-the start and 9.38 at the end, 14 CPUs, loopback network.
+measured 2026-12-22T07:51Z, Node v24.24.0, 1-minute load average 9.96 at
+the start and 8.01 at the end, 14 CPUs, loopback network.
 
 | Scenario                             | Edits queued | Rounds | Time to drain |  Sending | Waiting for retry | API requests | Faults injected | Stored by API | Lost | Duplicated |
 | ------------------------------------ | -----------: | -----: | ------------: | -------: | ----------------: | -----------: | --------------: | ------------: | ---: | ---------: |
-| restore, 10 notes                    |           11 |      1 |         66 ms |    66 ms |              0 ms |           11 |               0 |            10 |    0 |          0 |
-| restore, 100 notes                   |          101 |      1 |        396 ms |   396 ms |              0 ms |          101 |               0 |           100 |    0 |          0 |
-| restore, 500 notes                   |          501 |      1 |      3 077 ms | 3 072 ms |              0 ms |          501 |               0 |           500 |    0 |          0 |
-| API answers 503 twice, then recovers |          101 |      3 |      8 423 ms |   420 ms |          8 002 ms |          103 |               2 |           100 |    0 |          0 |
-| API answers 503 once after 50 sent   |          101 |      2 |      4 364 ms |   363 ms |          4 001 ms |          102 |               1 |           100 |    0 |          0 |
-| 3 answers lost after the API saved   |          101 |      4 |     12 357 ms |   354 ms |         12 003 ms |          104 |               3 |           100 |    0 |          0 |
+| restore, 10 notes                    |           11 |      1 |         55 ms |    55 ms |              0 ms |           11 |               0 |            10 |    0 |          0 |
+| restore, 100 notes                   |          101 |      1 |        350 ms |   349 ms |              0 ms |          101 |               0 |           100 |    0 |          0 |
+| restore, 500 notes                   |          501 |      1 |      1 359 ms | 1 355 ms |              0 ms |          501 |               0 |           500 |    0 |          0 |
+| API answers 503 twice, then recovers |          101 |      3 |      8 392 ms |   389 ms |          8 003 ms |          103 |               2 |           100 |    0 |          0 |
+| API answers 503 once after 50 sent   |          101 |      2 |      4 386 ms |   387 ms |          3 999 ms |          102 |               1 |           100 |    0 |          0 |
+| 3 answers lost after the API saved   |          101 |      4 |     12 437 ms |   432 ms |         12 005 ms |          104 |               3 |           100 |    0 |          0 |
 
 "Edits queued" counts the reading place with the notes. In every scenario
 the place ended on the furthest position and the outbox ended empty with
@@ -252,7 +275,7 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
   school behind one NAT); trust proxy has to be configured before such a
   deployment. Up to 100 000 emails and 100 000 addresses are tracked.
   Entry sizes, from `node --expose-gc scripts/measure-throttle-entry-bytes.mjs`
-  (Node 24.14.1): 452.7 bytes for an email of 254 characters (the longest the
+  (Node 24.24.0): 452.7 bytes for an email of 254 characters (the longest the
   API accepts), 212.7 for one of 30 characters, 180.7 for an IPv6 address. At
   the worst case that is about 45 MB for the emails and about 18 MB for the
   addresses (arithmetic from those sizes, not a measurement of the running
@@ -268,10 +291,13 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
   instances, or under a real flood from many addresses.
 - **Offline rights protect keeping, not reading.** Chapters are served online
   to anyone who can open the catalogue. Web downloads are stored per
-  browser; they are deleted when the reader signs out through the app, but
-  not when a session simply expires or the browser data is shared without a
-  sign-out. The web re-checks rights only when the downloads page or the
-  offline reader is opened with a connection (it reads the book's
+  browser; they are deleted when the reader signs out through the app, and
+  when a different account signs in or is found at page load. If a session
+  expires and nobody signs in again, the downloads stay and the downloads page
+  (which needs no sign-in) can still open them. The first account seen on a
+  browser is not compared with anyone, so downloads made before this check
+  existed are kept for it. The web re-checks rights only when the downloads
+  page or the offline reader is opened with a connection (it reads the book's
   `offlineAllowed` flag, not a full re-download), so a device that stays
   offline keeps a withdrawn copy. The phone drops text of a withdrawn title
   on its next successful book-list refresh.
