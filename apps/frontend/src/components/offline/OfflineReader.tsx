@@ -23,6 +23,8 @@ export function OfflineReader() {
   const params = useSearchParams();
   const bookId = Number(params.get('book'));
   const [book, setBook] = useState<OfflineBook | null | undefined>(undefined);
+  // Title of a copy removed because its rights were withdrawn, to say why.
+  const [withdrawn, setWithdrawn] = useState<string | null>(null);
   const [position, setPosition] = useState(
     Math.max(1, Number(params.get('chapter')) || 1),
   );
@@ -40,6 +42,7 @@ export function OfflineReader() {
         if (stored && navigator.onLine) {
           if ((await checkRights(bookId)) === 'withdrawn') {
             await removeBook(deps, bookId);
+            setWithdrawn(stored.title);
             setBook(null);
           }
         }
@@ -70,7 +73,9 @@ export function OfflineReader() {
         <h1 className="font-heading text-3xl">Not on this device</h1>
         <p className="mt-4">
           {book === null
-            ? 'This book is not downloaded on this device.'
+            ? withdrawn !== null
+              ? `The publisher withdrew offline reading of “${withdrawn}”, so it was removed from this device.`
+              : 'This book is not downloaded on this device.'
             : `“${book.title}” has no chapter ${position}.`}
         </p>
         <p className="mt-2">
