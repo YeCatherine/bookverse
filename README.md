@@ -166,7 +166,7 @@ throw-away databases.
 | ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                            |
 | Prettier                                  | `npm run prettier`                                                                  | exit 0                            |
 | Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                  |
-| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 104 passed, 16 suites             |
+| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 108 passed, 16 suites             |
 | Unit: web (Vitest)                        | same                                                                                | 34 passed, 9 files                |
 | Unit: Expo app (Vitest)                   | same                                                                                | 36 passed, 4 files                |
 | Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                          |
