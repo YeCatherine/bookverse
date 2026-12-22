@@ -160,21 +160,21 @@ average was 9.96 at the start and 8.01 at the end of the sync measurement (the
 read counts, not times. Ports 7341 to 7343 were used for the servers and
 throw-away databases.
 
-| Check                                     | Command                                                                             | Result today                                                          |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Lint, 5 Nx projects                       | `npx nx run-many -t lint --skip-nx-cache`                                           | 5 of 5 succeeded                                                      |
-| ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                                                                |
-| Prettier                                  | `npm run prettier`                                                                  | exit 0                                                                |
-| Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                                                      |
-| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 104 passed, 16 suites                                                 |
-| Unit: web (Vitest)                        | same                                                                                | 34 passed, 9 files                                                    |
-| Unit: Expo app (Vitest)                   | same                                                                                | 36 passed, 4 files                                                    |
-| Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                                                              |
-| Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed                                                             |
-| Project-graph rules                       | `npm run test:workspace`                                                            | 8 passed                                                              |
-| Build (backend, Next.js)                  | `npx nx run-many -t build --skip-nx-cache --output-style=static`                    | 2 of 2 succeeded, earlier revision (not re-run after the third round) |
-| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 159 passed, 21 suites                                                 |
-| Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)                                                |
+| Check                                     | Command                                                                             | Result today                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
+| Lint, 5 Nx projects                       | `npx nx run-many -t lint --skip-nx-cache`                                           | 5 of 5 succeeded                  |
+| ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                            |
+| Prettier                                  | `npm run prettier`                                                                  | exit 0                            |
+| Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                  |
+| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 104 passed, 16 suites             |
+| Unit: web (Vitest)                        | same                                                                                | 34 passed, 9 files                |
+| Unit: Expo app (Vitest)                   | same                                                                                | 36 passed, 4 files                |
+| Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                          |
+| Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed                         |
+| Project-graph rules                       | `npm run test:workspace`                                                            | 8 passed                          |
+| Build (backend, Next.js)                  | `npx nx run-many -t build --skip-nx-cache --output-style=static`                    | 2 of 2 succeeded on this revision |
+| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 159 passed, 21 suites             |
+| Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)            |
 
 Not run for this revision, so no number is given: the Playwright suites
 (mocked API `npm run e2e:ui -w e2e`, real API `npm run e2e:fullstack -w e2e`
