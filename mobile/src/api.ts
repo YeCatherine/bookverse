@@ -82,10 +82,12 @@ export const me = () => request<Account>('GET', '/auth/me');
 
 export async function listBooks(): Promise<Book[]> {
   const page = await request<{ data: Book[] }>('GET', '/book?page=1&limit=100');
-  return page.data.map(({ id, title, releaseDate }) => ({
+  return page.data.map(({ id, title, releaseDate, offlineAllowed }) => ({
     id,
     title,
     releaseDate,
+    // Dropping this made every title online-only on the phone.
+    offlineAllowed: offlineAllowed === true,
   }));
 }
 
