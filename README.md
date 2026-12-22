@@ -1,13 +1,348 @@
-# NEST-NEXT.
+# BookVerse
 
-## Table of Contents
+A reading platform for a small catalogue of books: readers browse and read
+chapters, keep a place, highlights and notes that follow them between the
+web and a phone, and download permitted titles for offline reading;
+editors manage the catalogue. This README is a case study of how it is
+built and how it was checked. Setup, commands and the API reference follow
+in [Reference](#reference-set-up-commands-and-api-notes).
+
+## Contents
+
+1. [The problem](#the-problem)
+2. [Architecture](#architecture)
+3. [Review findings that were fixed](#review-findings-that-were-fixed)
+4. [Why this shape, and not something simpler](#why-this-shape-and-not-something-simpler)
+5. [Measured results](#measured-results)
+6. [Run it](#run-it)
+7. [Known limitations](#known-limitations)
+8. [Reference: set up, commands and API notes](#reference-set-up-commands-and-api-notes)
+
+## The problem
+
+A reader on a train has no signal. They highlight a sentence, write a note,
+read three chapters further, close the app. Later the phone is online
+again, and everything has to arrive on the server exactly once, without
+undoing what they read on their laptop in the meantime. The same reader
+must not be able to keep a title on a device when its rights holder has
+not agreed to offline copies, and nobody should be able to guess a
+password by firing many requests at once.
+
+Three things had to hold, and each was found broken in review rather than
+designed in:
+
+- **Offline writes are never lost**, whatever the server or the account
+  state does while they wait.
+- **Offline reading follows the rights flag** on the server, not just a
+  hidden button.
+- **The sign-in limit is a limit** even when requests arrive together.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    WEB["Next.js app (apps/frontend)<br/>catalogue, reader, shelves, editor"]
+    PWA["PWA offline downloads<br/>titles marked offline-allowed"]
+    MOB["Expo app (mobile/)<br/>reader, notes, outbox sync"]
+  end
+  API["NestJS API (apps/backend)<br/>REST + GraphQL<br/>session cookie + CSRF, roles"]
+  DB[("MySQL 8<br/>TypeORM migrations")]
+  WEB -->|REST / GraphQL, cookie| API
+  PWA -->|"download (signed-in reader)"| API
+  MOB -->|"REST, queued writes<br/>retried on 5xx"| API
+  API --> DB
+```
+
+The write path that matters most is the phone's outbox. Every change is
+written to the device first; the network only delivers it later.
+
+```mermaid
+sequenceDiagram
+  participant R as Reader
+  participant D as Device outbox (model.ts)
+  participant A as API (Nest)
+  participant M as MySQL
+  R->>D: highlight + note (clientId = UUID)
+  Note over D: stored on the device at once
+  D-xA: send fails (no network, 5xx, 408, 429)
+  Note over D: change kept, retry every 4 s
+  D->>A: POST annotation (same clientId)
+  A->>M: insert, unique (account, clientId)
+  A-->>D: 201, or 200 with the first copy if replayed
+  Note over D: only now leave the outbox
+  R->>D: reading place
+  D->>A: PUT progress
+  A-->>D: furthest place wins (moved: true or false)
+```
+
+What each part owns:
+
+| Part                   | Owns                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `apps/backend`         | accounts, sessions, roles, catalogue, chapters, reading progress and notes, downloads rights, migrations         |
+| `apps/frontend`        | server-rendered catalogue and reader, editor forms, offline downloads (service worker, Cache Storage)            |
+| `mobile/`              | the Expo reader and the outbox: `src/model.ts` holds the sync rules as pure functions, `src/store.tsx` runs them |
+| `packages/annotations` | the anchor rules both clients share, so a highlight means the same text on web and phone                         |
+| `packages/e2e`         | Playwright suites (mocked API, real API, visual regression, Lighthouse budgets)                                  |
+
+The decision records are in [docs/decisions.md](docs/decisions.md); the
+Nx project graph and the rules that keep apps from importing each other are
+in [Monorepo (Nx)](#monorepo-nx).
+
+## Review findings that were fixed
+
+Three defects were found by reviewing the code, then fixed with a test
+that failed first. Each row names the test that now guards it.
+
+### 1. The offline queue lost changes on 5xx and on sign-out
+
+Commit `4e9bff1`. `flush()` dropped a queued change on any status other
+than "offline" and 401, so a 502 or 503 while the API restarted, a 500, a
+408 or a 429 marked the change as sent and removed it. Separately, signing
+out (or signing in as someone else) replaced the stored state with an empty
+one, outbox included, although the status line promised "your changes stay
+on this device".
+
+Fix: 5xx, 408 and 429 stop the loop and keep everything for the next try;
+only other 4xx, which will never succeed, drop that one change. Unsent
+changes are parked on the device under their account id and handed back
+only to that account.
+
+Tests, in `mobile/src/model.test.ts`:
+
+- `keeps every change when the API answers 500` (and 502, 503, 408, 429)
+- `keeps unsent changes through sign-out and gives them back to the same account only`
+- `parks the previous account when another signs in without signing out`
+- `reads parked changes back from storage`
+- `stops on 401 without losing anything, and drops a change the API refuses`
+
+The same property is also checked end to end against the real API in
+[Measured results](#measured-results): the two `503` scenarios fail when
+the fix is reverted (2 and 1 changes refused).
+
+### 2. Offline reading was only a hidden button
+
+Commit `9e4e57f`. The editor's `offlineAllowed` flag hid the download
+button, but `GET /book/:id/download` needed no session, so anyone could
+fetch a permitted title whole. The Expo app kept every chapter it opened,
+online-only titles included, and kept them after the editor withdrew the
+right.
+
+Fix: downloads need a signed-in reader (401 otherwise), then the rights
+check (403). The Expo app keeps chapter text only for titles marked
+`offlineAllowed` and, whenever it refreshes the book list, drops kept text
+of titles that lost the right or left the catalogue.
+
+Tests:
+
+- `a download needs a signed-in reader, even for a permitted book`
+  (`apps/backend/test/downloads.e2e-spec.ts`)
+- `keeps chapter text only for titles that allow offline reading`
+  (`mobile/src/model.test.ts`)
+- `drops kept text when an editor withdraws the right or the title goes`
+  (`mobile/src/model.test.ts`)
+
+What the right does and does not protect: it stops a title being kept on a
+device without permission. Reading online stays open, as before.
+
+### 3. The login limit was a race
+
+Commit `eafadbb`. The limit of five wrong passwords per email was checked
+before the Argon2 verify, and a failure was recorded only after it. Requests
+that arrived together all passed the check, so 20 parallel guesses for one
+email all got 401 in a window meant to allow five.
+
+Fix: `LoginThrottle.begin(email)` checks and counts in one synchronous
+step, before the first `await`. The in-memory map is bounded (10 000
+emails: expired entries first, then the oldest).
+
+Tests:
+
+- `allows no more than five guesses when they arrive at the same time`
+  (`apps/backend/test/auth.e2e-spec.ts`: 20 parallel guesses, 5 answered 401
+  and 15 answered 429, and then even the right password is refused)
+- `counts an attempt when it begins, so a burst shares the limit`
+  (`apps/backend/src/auth/login-throttle.spec.ts`)
+- `stays bounded when many emails are tried` (same file)
+
+## Why this shape, and not something simpler
+
+- **An outbox with a client-chosen id, not "retry the request".** A retry
+  without a key duplicates a note when the answer is lost after the server
+  saved it. The device picks a UUID per note; the API has a unique
+  `(account, clientId)` index and answers a replay with the first copy.
+  The measurement's `lost-answers` scenario drops three answers after the
+  API has done the work and still ends with exactly the notes that were
+  written.
+- **Sync rules as pure functions** (`flush`, `applyFlush`, `enqueue`,
+  `signedOut`, `signedIn`). The three offline bugs were all state
+  decisions, not UI. Keeping them free of React Native let the unit tests
+  run in milliseconds and let the measurement script reuse the app's real
+  code.
+- **"Furthest place wins" on the server, not timestamps.** Phone and laptop
+  clocks disagree and a stale tab can be open for days. The API compares
+  places under a row lock, so racing devices end on the furthest one, and
+  the device that was behind is told where it is (`moved: false`).
+- **Versioned notes, no merge engine.** A highlight is created once and
+  edited rarely, so an edit sends the version it started from and a
+  concurrent change is a `409` with the current copy. A CRDT would cost
+  more than the conflicts it removes.
+- **A session cookie with a CSRF header, not a token in storage.** Page
+  scripts cannot read an httpOnly cookie; the extra header is what makes a
+  cross-site form post fail.
+- **Real MySQL in the tests, not a mock.** Every suite that needs a
+  database starts a throw-away MySQL 8.0 on its own port. The login race
+  and the duplicate-note replay only exist with a real database and real
+  concurrency.
+- **An in-process login limit, not Redis.** It is enough for one instance
+  and has no new moving part; its limits are written down below rather
+  than hidden.
+
+## Measured results
+
+### Tests run for this write-up
+
+Run on 2026-12-21 and 2026-12-22 (UTC) on one Apple-silicon laptop (14
+CPUs, Node v24.14.1) that was busy with other work: load average between
+10 and 25 while these ran, so timings are an upper bound, and counts are
+what matters.
+
+| Check                                             | Command                                                  | Result                                                           |
+| ------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| Lint (5 Nx projects, cache off)                   | `npx nx run-many -t lint typecheck test --skip-nx-cache` | passed                                                           |
+| ESLint over the whole tree                        | `npm run eslint`                                         | exit 0                                                           |
+| Prettier                                          | `npm run prettier`                                       | all files formatted                                              |
+| Typecheck (7 tasks, cache off)                    | same Nx run                                              | passed                                                           |
+| Unit: backend (Jest)                              | same Nx run                                              | 92 passed, 13 suites                                             |
+| Unit: frontend (Vitest)                           | same Nx run                                              | 19 passed, 5 files                                               |
+| Unit: Expo app (Vitest)                           | same Nx run                                              | 20 passed                                                        |
+| Unit: anchor rules (`node --test`)                | same Nx run                                              | 6 passed                                                         |
+| Unit: e2e package helpers (`node --test`)         | same Nx run                                              | 19 passed                                                        |
+| Project-graph rules                               | `node --test scripts/workspace.test.mjs`                 | 8 passed                                                         |
+| Build (backend, Next.js; cache off)               | `npx nx run-many -t build --skip-nx-cache`               | passed                                                           |
+| Backend end to end (throw-away MySQL)             | `npm run test:e2e` in `apps/backend`                     | 158 passed, 20 suites                                            |
+| Playwright, mocked API                            | `npm run e2e:ui -w e2e`                                  | 149 passed                                                       |
+| Playwright, real API, dev server                  | `npm run e2e:fullstack -w e2e`                           | 25 passed, 4 skipped (the offline specs need a production build) |
+| Playwright, real API, production build            | `npm run e2e:fullstack:prod -w e2e`                      | 29 passed, 0 skipped (offline downloads included)                |
+| Visual regression (6 pages x 2 themes x 2 widths) | `npm run e2e:visual -w e2e`                              | 28 passed                                                        |
+| Offline sync measurement                          | `npm run measure:sync` in `mobile/`                      | 6 passed (table below)                                           |
+
+Not run: the native Maestro flows (they need a simulator and Expo Go) and
+the Lighthouse budgets (`npm run perf -w e2e`).
+
+### Offline sync: queue edits, restore the network, count what arrived
+
+`npm run measure:sync` (in `mobile/`) is a reproducible script
+(`mobile/scripts/measure-offline-sync.test.ts`). It starts the real API on
+a throw-away MySQL (ports 6310 to 6312), signs up a fresh reader per
+scenario, and queues N notes plus a reading place with the network down.
+It tries one sync (which must keep everything), serialises and reloads the
+state as an app restart would, brings the network back through a small
+proxy, and runs the app's own loop (`flush`, `applyFlush`, retry every
+4 s) until the outbox is empty. Then it asks the API what it holds. The
+proxy can answer `503` or drop an answer after the API has already
+processed the request.
+
+Raw results, committed: [`mobile/measurements/offline-sync-results.json`](mobile/measurements/offline-sync-results.json).
+Measured at 2026-12-22T02:54Z with load average 15.77 at the start and
+18.37 at the end on 14 CPUs.
+
+| Scenario                             | Edits queued | Rounds | Time to drain | Of which sending | Of which waiting for retry | API requests | Faults injected | Stored by API | Lost | Duplicated |
+| ------------------------------------ | -----------: | -----: | ------------: | ---------------: | -------------------------: | -----------: | --------------: | ------------: | ---: | ---------: |
+| restore, 10 notes                    |           11 |      1 |         54 ms |            54 ms |                       0 ms |           11 |               0 |            10 |    0 |          0 |
+| restore, 100 notes                   |          101 |      1 |        357 ms |           357 ms |                       0 ms |          101 |               0 |           100 |    0 |          0 |
+| restore, 500 notes                   |          501 |      1 |      1 182 ms |         1 178 ms |                       0 ms |          501 |               0 |           500 |    0 |          0 |
+| API answers 503 twice, then recovers |          101 |      3 |      8 391 ms |           389 ms |                   8 002 ms |          103 |               2 |           100 |    0 |          0 |
+| API answers 503 once after 50 sent   |          101 |      2 |      4 365 ms |           365 ms |                   4 000 ms |          102 |               1 |           100 |    0 |          0 |
+| 3 answers lost after the API saved   |          101 |      4 |     12 643 ms |           640 ms |                  12 003 ms |          104 |               3 |           100 |    0 |          0 |
+
+("Edits queued" counts the one reading place with the notes; the place was
+checked too and ended on the furthest position in every scenario.)
+
+What the numbers say:
+
+- With the network back and a healthy API, sending is about 2.4 ms per edit
+  at 500 edits on this machine (1 182 ms for 501 requests). One edit is one
+  request, in order; there is no batching.
+- After a `5xx` or a lost answer the wait is the retry interval, not the
+  work: 8 002 of 8 391 ms, 4 000 of 4 365 ms and 12 003 of 12 643 ms are
+  sleeping. The retry interval (4 s, `RETRY_MS` in `mobile/src/store.tsx`)
+  decides how soon a recovered server is noticed; the sending itself took
+  under a second in all three.
+- Zero lost and zero duplicated in all six scenarios, and the outbox ended
+  empty with nothing refused. The script asserts these; it is a test, so
+  it fails otherwise.
+- The 503 scenarios do detect the original bug: with the pre-fix
+  `flush()` restored for one run (a 503 counted as a final refusal), both
+  failed (`expected 2 to be +0` and `expected 1 to be +0` refused changes).
+
+Not measured: a real phone's radio and latency (the proxy is on loopback),
+battery, a device offline for days, or more than one concurrent device.
+
+## Run it
+
+Needs Node from `.nvmrc` (24.24.0; 24.14.1 was also used for the runs above).
+No Docker: the demo and the test suites start a throw-away MySQL, and the
+server binary is downloaded once into the OS temp directory the first time.
+
+```bash
+nvm install && nvm use
+HUSKY=0 npm ci
+(cd mobile && npm ci)
+
+# the five-minute demo: real API, sample catalogue, production web build
+npm run demo:api -w apps/backend    # terminal 1, API on :5302
+npm run demo -w apps/frontend       # terminal 2, web on :5301
+# sign in: reader@example.test / bookverse-demo (editor@example.test, same password)
+
+# the checks
+npm run lint && npm run typecheck && npm test && npm run build
+npm run test:e2e -w apps/backend    # backend suite on a throw-away MySQL
+npm run e2e -w e2e                  # Playwright: mocked-API and full-stack suites
+npm run e2e:visual -w e2e           # visual regression on the production build
+
+# the offline-sync measurement
+(cd mobile && npm run measure:sync) # writes mobile/measurements/offline-sync-results.json
+```
+
+Ports are configurable (`FRONTEND_PORT`, `API_PORT`, `TEST_MYSQL_PORT`,
+`FIXTURE_CONTROL_PORT`; `MEASURE_PORT_BASE` for the measurement).
+
+## Known limitations
+
+- **Login limit is per process.** Counts are in memory: a multi-instance
+  deployment needs a shared store. There is no per-IP limit, and five wrong
+  guesses lock the owner out for 15 minutes (a deliberate trade, and also
+  a lockout anyone can cause against a known email).
+- **Offline rights protect keeping, not reading.** Chapters are served
+  online to anyone who can open the catalogue; the rights flag stops a
+  title being downloaded or kept on a device. Web downloads are per
+  browser and not tied to the account.
+- **One request per edit.** The outbox sends changes one by one, in order.
+  Draining a large backlog is linear (about 2.4 ms per edit here), and a
+  `5xx` costs a full retry interval (4 s) before the rest is tried.
+- **One account's notes per book are capped** at 1 000 highlights; the
+  capped create answers `409`, which the outbox treats as a final refusal
+  and reports.
+- **The measurement is a loopback test.** No real mobile network, one
+  device, one process of the API.
+- **The native end-to-end flows (Maestro) were not part of this write-up's
+  runs**; they need a simulator and Expo Go.
+- **Read-only GraphQL.** Writes go through REST; the schema is committed
+  and checked against the code, but there are no mutations.
+- **Visual snapshots are platform-specific**: the images in
+  `packages/e2e/tests/visual/__screenshots__` come from one machine and
+  fonts or rendering elsewhere can differ.
+
+## Reference: set up, commands and API notes
 
 1. [Requirements](#requirements)
 2. [Preliminary Work](#preliminary-work)
-3. [Project Initialization](#Project-Initialization)
-4. [Quick Start](#quick-start)
-5. [Clean Install (reproducible)](#clean-install-reproducible)
-6. [Monorepo (Nx)](#monorepo-nx)
+3. [Monorepo (Nx)](#monorepo-nx)
+4. [Project Initialization](#project-initialization)
+5. [Quick Start](#quick-start)
+6. [Clean Install (reproducible)](#clean-install-reproducible)
 
 ### Requirements:
 
@@ -33,23 +368,6 @@ Follow these steps to prepare your environment:
      nvm install
      nvm use
      ```
-
-## Architecture
-
-```mermaid
-flowchart LR
-  subgraph Clients
-    WEB["Next.js app (apps/frontend)<br/>catalogue, reader, shelves, editor"]
-    PWA["PWA offline downloads<br/>titles marked offline-allowed"]
-    MOB["Expo app (mobile/)<br/>reader, notes, outbox sync"]
-  end
-  API["NestJS API (apps/backend)<br/>REST + GraphQL<br/>session cookie + CSRF, roles"]
-  DB[("MySQL 8<br/>TypeORM migrations")]
-  WEB -->|REST / GraphQL, cookie| API
-  PWA -->|"download (signed-in reader)"| API
-  MOB -->|"REST, queued writes<br/>retried on 5xx"| API
-  API --> DB
-```
 
 ## Monorepo (Nx)
 
@@ -595,11 +913,10 @@ physical devices.
 Copy the `.env.example` files and fill in your own local values; never commit
 real credentials.
 
-## Todo :
+## Ideas not done
 
 - [ ] Add Storybook
 - [ ] Move reusable frontend to packages/design-system
 - [ ] Add typedoc auto documentation creation
-- [ ] add cypress/playwright e2e and visual regression testing as separate package
 - [ ] Integrate Typescript generics for better type safety
 - [ ] Share types between frontend and backend using an external package
