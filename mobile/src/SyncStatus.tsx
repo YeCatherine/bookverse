@@ -1,5 +1,6 @@
 import { Button, FormaText } from '@forma/ui/native';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { describeRefused, refusedNote } from './model';
 import { useStore } from './store';
 
@@ -11,6 +12,18 @@ export function SyncStatus() {
   const { saved, sync, syncNow, dismiss } = useStore();
   const waiting = saved.outbox.length;
   const refused = saved.attention;
+  const heading = `Needs attention: ${refused.length} ${
+    refused.length === 1 ? 'change was' : 'changes were'
+  } not saved`;
+  // The alert role does not make iOS VoiceOver speak, and the live region is
+  // Android-only, so on iOS say it when a refusal arrives (not when the list
+  // is first shown, shrinks or just re-renders). Android already speaks it.
+  const announced = useRef(refused.length);
+  useEffect(() => {
+    if (refused.length > announced.current && Platform.OS === 'ios')
+      AccessibilityInfo.announceForAccessibility(heading);
+    announced.current = refused.length;
+  }, [refused.length, heading]);
   const text =
     sync === 'signed-out'
       ? 'Your session ended. Sign out and in again; your changes stay on this device.'
@@ -53,9 +66,7 @@ export function SyncStatus() {
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
           >
-            {`Needs attention: ${refused.length} ${
-              refused.length === 1 ? 'change was' : 'changes were'
-            } not saved`}
+            {heading}
           </FormaText>
           {refused.map((r) => (
             <View key={r.id} style={styles.row}>

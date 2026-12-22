@@ -3,7 +3,7 @@ import { act, createElement } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY } from './model';
 import type { Refused, Saved } from './model';
 import type { SyncState } from './store';
@@ -24,6 +24,8 @@ type Props = {
 };
 
 const h = vi.hoisted(() => ({
+  announce: vi.fn(),
+  os: 'ios',
   dom: (tag: string, leaf: boolean) => (p: Props) =>
     createElement(
       tag,
@@ -44,6 +46,12 @@ const h = vi.hoisted(() => ({
   },
 }));
 vi.mock('react-native', () => ({
+  AccessibilityInfo: { announceForAccessibility: h.announce },
+  Platform: {
+    get OS() {
+      return h.os;
+    },
+  },
   StyleSheet: { create: <T,>(styles: T) => styles },
   View: h.dom('div', false),
 }));
@@ -100,20 +108,35 @@ const refused = (id: string, quote: string, note: string | null): Refused => ({
 let root: Root | null = null;
 const host = document.createElement('div');
 
-async function show(attention: Refused[], dismiss = vi.fn()) {
-  (
-    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true;
+function setStore(attention: Refused[], dismiss = vi.fn()) {
   h.store = {
     saved: { ...EMPTY, attention },
     sync: 'idle',
     syncNow: async () => undefined,
     dismiss,
   };
+}
+
+async function show(attention: Refused[], dismiss = vi.fn()) {
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  setStore(attention, dismiss);
   root = createRoot(host);
   await act(async () => root!.render(createElement(SyncStatus)));
   return reachable(host);
 }
+
+/** Renders again with a new list, as the store would after a change. */
+const rerender = (attention: Refused[]) => {
+  setStore(attention);
+  return act(async () => root!.render(createElement(SyncStatus)));
+};
+
+beforeEach(() => {
+  h.announce.mockClear();
+  h.os = 'ios';
+});
 
 afterEach(async () => {
   await act(async () => root?.unmount());
@@ -159,5 +182,43 @@ describe('the needs-attention list', () => {
     expect(heading?.role).toBe('alert');
     expect(heading?.live).toBe('polite');
     expect(elements.filter((e) => e.role === 'alert')).toHaveLength(1);
+  });
+});
+
+describe('telling VoiceOver about a new refusal', () => {
+  const one = [refused('a', 'First quote', null)];
+  const two = [...one, refused('b', 'Second quote', null)];
+
+  it('announces the heading when the refused count goes up', async () => {
+    await show([]);
+    expect(h.announce).not.toHaveBeenCalled();
+    await rerender(one);
+    expect(h.announce).toHaveBeenCalledTimes(1);
+    expect(h.announce).toHaveBeenLastCalledWith(
+      'Needs attention: 1 change was not saved'
+    );
+    await rerender(two);
+    expect(h.announce).toHaveBeenCalledTimes(2);
+    expect(h.announce).toHaveBeenLastCalledWith(
+      'Needs attention: 2 changes were not saved'
+    );
+  });
+
+  it('stays quiet on the first render, on a re-render and on a decrease', async () => {
+    await show(two);
+    expect(h.announce).not.toHaveBeenCalled();
+    await rerender(two);
+    expect(h.announce).not.toHaveBeenCalled();
+    await rerender(one);
+    expect(h.announce).not.toHaveBeenCalled();
+    await rerender([]);
+    expect(h.announce).not.toHaveBeenCalled();
+  });
+
+  it('leaves Android to its live region instead of speaking twice', async () => {
+    h.os = 'android';
+    await show([]);
+    await rerender(one);
+    expect(h.announce).not.toHaveBeenCalled();
   });
 });
