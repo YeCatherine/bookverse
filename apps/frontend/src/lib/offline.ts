@@ -190,6 +190,43 @@ export async function removeBook(
   return cache.delete(entryUrl(bookId));
 }
 
+/**
+ * Deletes every download. Called on sign-out: downloads are kept per
+ * browser, not per account, so the next person at this browser must not
+ * find them.
+ */
+export async function clearDownloads(deps: OfflineDeps): Promise<void> {
+  await deps.caches.delete(DOWNLOADS_CACHE);
+}
+
+/**
+ * What the API says about a title's offline rights: allowed, withdrawn
+ * (the editor turned it off, or the title is gone), or unknown (no answer:
+ * offline, server error). Only withdrawn removes a copy.
+ */
+export type Rights = 'allowed' | 'withdrawn' | 'unknown';
+
+/**
+ * Removes the downloads whose rights were withdrawn since they were saved.
+ * Returns the ids removed. A title whose rights cannot be checked right now
+ * is kept: being offline must not cost the reader their books.
+ */
+export async function dropWithdrawn(
+  deps: OfflineDeps,
+  check: (bookId: number) => Promise<Rights>,
+): Promise<number[]> {
+  const removed: number[] = [];
+  for (const book of await listBooks(deps)) {
+    if (
+      (await check(book.id).catch(() => 'unknown' as const)) === 'withdrawn'
+    ) {
+      await removeBook(deps, book.id);
+      removed.push(book.id);
+    }
+  }
+  return removed;
+}
+
 /** The browser's own APIs, or null where offline storage is unavailable. */
 export function browserDeps(): OfflineDeps | null {
   if (typeof window === 'undefined' || !('caches' in window)) return null;

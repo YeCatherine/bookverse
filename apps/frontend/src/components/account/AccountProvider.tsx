@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { type Account, accountApi } from '@/lib/account';
+import { browserDeps, clearDownloads } from '@/lib/offline';
 
 type AccountState =
   | { status: 'loading'; account: null }
@@ -85,6 +86,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await accountApi.post('/auth/logout');
+    // Downloads belong to this browser, not the account: they go with the session.
+    const deps = browserDeps();
+    if (deps) await clearDownloads(deps).catch(() => undefined);
     setState({ status: 'signed-out', account: null });
   }, []);
 

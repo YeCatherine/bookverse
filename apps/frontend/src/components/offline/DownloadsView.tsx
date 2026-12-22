@@ -5,11 +5,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Button } from '@forma/ui';
 import {
   browserDeps,
+  dropWithdrawn,
   formatBytes,
   listBooks,
   removeBook,
   type OfflineSummary,
 } from '@/lib/offline';
+import { checkRights } from '@/lib/offline-rights';
 
 const linkClass =
   'inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4';
@@ -31,7 +33,22 @@ export function DownloadsView() {
       setUnsupported(true);
       return;
     }
-    setBooks(await listBooks(deps));
+    const shown = await listBooks(deps);
+    setBooks(shown);
+    // Online: a title whose rights were withdrawn since the download goes.
+    if (navigator.onLine) {
+      const removed = await dropWithdrawn(deps, checkRights);
+      if (removed.length > 0) {
+        const titles = shown
+          .filter((b) => removed.includes(b.id))
+          .map((b) => `“${b.title}”`)
+          .join(', ');
+        setMessage(
+          `Removed ${titles} from this device: its rights no longer allow offline reading.`,
+        );
+        setBooks(await listBooks(deps));
+      }
+    }
     const estimate = await deps.storage?.estimate?.();
     if (estimate?.quota !== undefined) {
       setUsage({

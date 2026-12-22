@@ -4,7 +4,13 @@ import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@forma/ui';
 import { Reader } from '@/components/reader/Reader';
-import { browserDeps, readBook, type OfflineBook } from '@/lib/offline';
+import {
+  browserDeps,
+  readBook,
+  removeBook,
+  type OfflineBook,
+} from '@/lib/offline';
+import { checkRights } from '@/lib/offline-rights';
 
 const linkClass =
   'inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4';
@@ -28,7 +34,16 @@ export function OfflineReader() {
       return;
     }
     readBook(deps, bookId)
-      .then(setBook)
+      .then(async (stored) => {
+        setBook(stored);
+        // Online: rights withdrawn since the download end the offline copy.
+        if (stored && navigator.onLine) {
+          if ((await checkRights(bookId)) === 'withdrawn') {
+            await removeBook(deps, bookId);
+            setBook(null);
+          }
+        }
+      })
       .catch(() => setBook(null));
   }, [bookId]);
 

@@ -4,6 +4,8 @@ import {
   DOWNLOADS_CACHE,
   RESERVE_BYTES,
   OfflineStorageError,
+  clearDownloads,
+  dropWithdrawn,
   entryUrl,
   formatBytes,
   listBooks,
@@ -42,6 +44,16 @@ function fakeCaches(options: { failPut?: Error } = {}) {
   };
   return { caches: { open } as unknown as CacheStorage, stores };
 }
+
+/** CacheStorage.delete(name): drops the whole cache. */
+const withDelete = (
+  caches: CacheStorage,
+  stores: Map<string, Map<string, string>>,
+): CacheStorage =>
+  ({
+    open: caches.open.bind(caches),
+    delete: async (name: string) => stores.delete(name),
+  }) as unknown as CacheStorage;
 
 const book = (id: number, chapters = 2): BookDownload => ({
   id,
@@ -155,4 +167,31 @@ test('room check and sizes', () => {
   assert.equal(formatBytes(512), '512 B');
   assert.equal(formatBytes(2048), '2 KB');
   assert.equal(formatBytes(1.5 * 1024 * 1024), '1.5 MB');
+});
+
+test('clears every download', async () => {
+  const { caches, stores } = fakeCaches();
+  const deps: OfflineDeps = { caches: withDelete(caches, stores), storage: roomy };
+  await saveBook(deps, book(1));
+  await saveBook(deps, book(2));
+  await clearDownloads(deps);
+  assert.deepEqual(await listBooks(deps), []);
+});
+
+test('removes the copies whose rights are gone, and keeps the rest', async () => {
+  const { caches } = fakeCaches();
+  const deps: OfflineDeps = { caches, storage: roomy };
+  for (const id of [1, 2, 3, 4]) await saveBook(deps, book(id));
+  const asked: number[] = [];
+  const removed = await dropWithdrawn(deps, async (id) => {
+    asked.push(id);
+    // 2: rights withdrawn; 3: could not tell (offline, server error).
+    return id === 2 ? 'withdrawn' : id === 3 ? 'unknown' : 'allowed';
+  });
+  assert.deepEqual(removed, [2]);
+  assert.deepEqual(asked.sort(), [1, 2, 3, 4]);
+  assert.deepEqual(
+    (await listBooks(deps)).map((b) => b.id).sort(),
+    [1, 3, 4],
+  );
 });
