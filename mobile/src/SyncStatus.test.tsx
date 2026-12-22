@@ -142,6 +142,16 @@ describe('the needs-attention list', () => {
     expect(dismiss).toHaveBeenCalledWith('b');
   });
 
+  it("shows the note's own text before Dismiss throws it away", async () => {
+    const elements = await show([
+      refused('a', 'First quote', 'Check this against chapter 3'),
+      refused('b', 'Second quote', null),
+    ]);
+    const names = elements.map((e) => e.name);
+    expect(names).toContain('Your note: Check this against chapter 3');
+    expect(names.filter((n) => n.startsWith('Your note:'))).toHaveLength(1);
+  });
+
   it('announces the heading as an alert, and only the heading', async () => {
     const elements = await show([refused('a', 'First quote', null)]);
     const heading = elements.find((e) => e.name.startsWith('Needs attention'));

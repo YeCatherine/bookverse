@@ -84,8 +84,8 @@ written to the device first and sent later:
    replay with the first copy, so a lost answer cannot duplicate a note.
 4. A change leaves the outbox after a 2xx, or when the API refuses it in its
    own error shape. A refused change is not lost: it stays in a "needs
-   attention" list, shown as text in the sync status, until the reader
-   dismisses it.
+   attention" list, shown as text in the sync status (for a note, its own
+   text too), until the reader dismisses it.
 5. Reading place goes the same way. The API keeps the furthest place and
    tells a device that was behind where it is.
 

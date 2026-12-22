@@ -479,6 +479,10 @@ export function describeRefused(r: Refused, books: Book[]): string {
     : `Note "${r.op.annotation.quote}" in ${where} was not saved: ${r.message}`;
 }
 
+/** The text a refused note carried, which Dismiss would otherwise lose. */
+export const refusedNote = (r: Refused): string | null =>
+  r.op.kind === 'annotate' ? r.op.annotation.note : null;
+
 /** The book's place on this device, or the API's, whichever is further on. */
 export function mergePlace(
   local: Place | undefined,

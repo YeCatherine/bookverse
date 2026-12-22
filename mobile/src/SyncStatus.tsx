@@ -1,6 +1,6 @@
 import { Button, FormaText } from '@forma/ui/native';
 import { StyleSheet, View } from 'react-native';
-import { describeRefused } from './model';
+import { describeRefused, refusedNote } from './model';
 import { useStore } from './store';
 
 /**
@@ -59,9 +59,16 @@ export function SyncStatus() {
           </FormaText>
           {refused.map((r) => (
             <View key={r.id} style={styles.row}>
-              <FormaText variant="caption" style={styles.text}>
-                {describeRefused(r, saved.books)}
-              </FormaText>
+              <View style={styles.text}>
+                <FormaText variant="caption">
+                  {describeRefused(r, saved.books)}
+                </FormaText>
+                {refusedNote(r) && (
+                  <FormaText variant="caption">
+                    {`Your note: ${refusedNote(r)}`}
+                  </FormaText>
+                )}
+              </View>
               <Button
                 variant="secondary"
                 size="sm"
