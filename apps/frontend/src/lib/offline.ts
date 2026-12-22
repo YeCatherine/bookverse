@@ -227,6 +227,29 @@ export async function dropWithdrawn(
   return removed;
 }
 
+/** Where this browser remembers which account the downloads belong to. */
+export const LAST_ACCOUNT_KEY = 'bookverse-downloads-account';
+
+/**
+ * Downloads are kept per browser, and sign-out deletes them. A session can
+ * also end without a sign-out (it expires), so the next account to sign in
+ * must not find the previous one's books: the id of the last account is
+ * kept, and the downloads are deleted when another account takes over.
+ * Nothing is deleted the first time an account is seen. If the delete
+ * fails the old id stays, so the next attempt tries again.
+ */
+export async function claimDownloads(
+  deps: OfflineDeps | null,
+  memory: Pick<Storage, 'getItem' | 'setItem'>,
+  accountId: number,
+): Promise<void> {
+  const last = memory.getItem(LAST_ACCOUNT_KEY);
+  if (last !== null && last !== String(accountId) && deps) {
+    await clearDownloads(deps);
+  }
+  memory.setItem(LAST_ACCOUNT_KEY, String(accountId));
+}
+
 /** The browser's own APIs, or null where offline storage is unavailable. */
 export function browserDeps(): OfflineDeps | null {
   if (typeof window === 'undefined' || !('caches' in window)) return null;

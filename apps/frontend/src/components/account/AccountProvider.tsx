@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { type Account, accountApi } from '@/lib/account';
-import { browserDeps, clearDownloads } from '@/lib/offline';
+import { browserDeps, claimDownloads, clearDownloads } from '@/lib/offline';
 
 type AccountState =
   | { status: 'loading'; account: null }
@@ -27,6 +27,15 @@ type AccountContextValue = AccountState & {
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
+/** Another account's downloads do not carry over to this one. */
+async function claimForAccount(account: Account): Promise<void> {
+  try {
+    await claimDownloads(browserDeps(), window.localStorage, account.id);
+  } catch {
+    // No storage or no cache access: nothing to remember or to clear.
+  }
+}
+
 /**
  * Knows who is signed in. It asks the API once per page load (the session
  * cookie is httpOnly, so only the API can tell) and updates on sign-in
@@ -44,7 +53,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     // log a failed request in every visitor's console.
     accountApi
       .get<{ account: Account | null }>('/auth/session')
-      .then(({ data }) => {
+      .then(async ({ data }) => {
+        if (data.account) await claimForAccount(data.account);
         if (!active) return;
         setState(
           data.account
@@ -67,6 +77,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       email,
       password,
     });
+    await claimForAccount(data);
     setState({ status: 'signed-in', account: data });
     return data;
   }, []);
@@ -78,6 +89,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         displayName,
         password,
       });
+      await claimForAccount(data);
       setState({ status: 'signed-in', account: data });
       return data;
     },
