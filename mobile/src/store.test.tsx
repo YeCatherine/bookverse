@@ -3,6 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RequestError } from './model';
 import type { Account, Annotation, NewAnnotation, Place } from './model';
 
 /** The API and the device storage, faked; the store itself is the real one. */
@@ -194,5 +195,77 @@ describe('a book opened while the account changes', () => {
     expect(b.account?.id).toBe(8);
     expect(b.chapters).toEqual({});
     expect(b.places).toEqual({});
+  });
+});
+
+describe('signing out with changes waiting', () => {
+  it('sends them after the same account signs back in, even after a restart', async () => {
+    await mount();
+    const calls: { bookId: number; place: Place }[] = [];
+    let down = true;
+    h.api.saveProgress = (async (bookId: number, place: Place) => {
+      if (down) throw new RequestError('offline', 'down');
+      calls.push({ bookId, place });
+      return { progress: place, moved: true };
+    }) as never;
+
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    await run(() => store.current.setPlace(1, at(3, 2)));
+    await run(() => store.current.syncNow());
+    expect(store.current.sync).toBe('offline');
+    expect(store.current.saved.outbox).toHaveLength(1);
+
+    await run(() => store.current.signOut());
+    expect(store.current.saved.account).toBeNull();
+    expect(store.current.saved.outbox).toEqual([]);
+    expect(store.current.saved.parked['7'].outbox).toHaveLength(1);
+
+    // The device restarts: only what AsyncStorage holds is left.
+    await unmount();
+    await mount();
+    expect(store.current.saved.parked['7'].outbox).toHaveLength(1);
+
+    down = false;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    expect(store.current.saved.outbox).toHaveLength(1);
+    await run(() => store.current.syncNow());
+    expect(calls).toEqual([{ bookId: 1, place: at(3, 2) }]);
+    expect(store.current.saved.outbox).toEqual([]);
+    expect(store.current.saved.parked).toEqual({});
+    expect(store.current.sync).toBe('idle');
+  });
+});
+
+describe('keeping chapter text for offline reading', () => {
+  it('keeps text of a title the API allows offline, and only that title', async () => {
+    await mount();
+    h.api.listBooks = async () => [
+      { id: 1, title: 'Open', releaseDate: null, offlineAllowed: true },
+      { id: 2, title: 'Online only', releaseDate: null, offlineAllowed: false },
+    ];
+    h.api.readChapter = (async (bookId: number, position: number) => ({
+      id: bookId * 10 + position,
+      position,
+      title: 'One',
+      body: `Text of ${bookId}.`,
+    })) as never;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    await run(() => store.current.refreshBooks());
+    await run(() => store.current.loadChapter(1, 1));
+    await run(() => store.current.loadChapter(2, 1));
+    expect(Object.keys(store.current.saved.text)).toEqual(['1:1']);
+
+    // Offline later: the kept chapter still reads, the other does not.
+    h.api.readChapter = (async () => {
+      throw new RequestError('offline', 'down');
+    }) as never;
+    let kept: unknown;
+    let other: unknown;
+    await run(async () => {
+      kept = await store.current.loadChapter(1, 1);
+      other = await store.current.loadChapter(2, 1);
+    });
+    expect(kept).toMatchObject({ body: 'Text of 1.' });
+    expect(other).toBeNull();
   });
 });
