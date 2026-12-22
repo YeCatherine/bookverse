@@ -87,7 +87,7 @@ npx nx reset              # clear the local cache (.nx/)
 - Start the project: Execute `npm run dev`.
 - Upon successful start, you will have access to the following URLs:
   - Nest.js backend: `http://localhost:3000`
-  - Nest.js Swagger documentation: `http://localhost:3000/api`
+  - Nest.js Swagger documentation: `http://localhost:3000/api` (not served when `NODE_ENV=production`)
   - Next.js frontend: `http://localhost:3030`
   - copy .env.example to .env and add your own credentials for root and for backend.
   - `cp ./apps/frontend/.env.example ./apps/frontend/.env.local`
@@ -240,7 +240,8 @@ appear before it is saved.
 - `GET /author` and `GET /book` take `page` and `limit` query parameters
   and answer `{ data, count, currentPage, totalPages }`. Since the global
   `ValidationPipe` (`transform: true`) was added, `currentPage` is a JSON
-  number (`1`), not the string (`"1"`) it was before.
+  number (`1`), not the string (`"1"`) it was before. `GET /book` caps
+  `limit` at 100, as the GraphQL catalogue does.
 - Books are created and updated with `authorId` (a number). An `author`
   field is ignored, like any other unknown field.
 - `releaseDate` is a calendar day: send and receive `"YYYY-MM-DD"`
