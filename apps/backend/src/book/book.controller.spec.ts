@@ -56,6 +56,18 @@ describe('BookController', () => {
       expect(await controller.findAll(1, 10)).toEqual([]);
       expect(mockBookService.findAll).toHaveBeenCalled();
     });
+
+    it('caps the page size at 100, as the GraphQL catalogue does', async () => {
+      mockBookService.findAll.mockClear();
+      await controller.findAll(2, 1000);
+      expect(mockBookService.findAll).toHaveBeenLastCalledWith(2, 100);
+      await controller.findAll(1, 100);
+      expect(mockBookService.findAll).toHaveBeenLastCalledWith(1, 100);
+      await controller.findAll(1, 25);
+      expect(mockBookService.findAll).toHaveBeenLastCalledWith(1, 25);
+      await controller.findAll(0, 0);
+      expect(mockBookService.findAll).toHaveBeenLastCalledWith(1, 10);
+    });
   });
 
   describe('findOne()', () => {

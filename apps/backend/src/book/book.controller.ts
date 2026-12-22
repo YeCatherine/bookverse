@@ -20,6 +20,7 @@ import { coverEtag, renderCoverSvg } from './cover/cover-svg';
 import { CsrfGuard } from '../auth/csrf.guard';
 import { EditorGuard } from '../auth/editor.guard';
 import { SessionGuard } from '../auth/session.guard';
+import { MAX_PAGE_SIZE } from '../graphql-api/pagination.args';
 
 /** Catalog writes: editors only, with the session cookie and CSRF header. */
 const EditorsOnly = () => UseGuards(CsrfGuard, SessionGuard, EditorGuard);
@@ -38,7 +39,7 @@ export class BookController {
   findAll(@Query('page') page: number, @Query('limit') limit: number) {
     // Set default values if not provided
     page = page > 0 ? page : 1;
-    limit = limit > 0 ? limit : 10;
+    limit = limit > 0 ? Math.min(limit, MAX_PAGE_SIZE) : 10;
     return this.bookService.findAll(page, limit);
   }
 
