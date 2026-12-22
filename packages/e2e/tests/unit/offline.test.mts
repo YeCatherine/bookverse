@@ -48,7 +48,7 @@ function fakeCaches(options: { failPut?: Error } = {}) {
 /** CacheStorage.delete(name): drops the whole cache. */
 const withDelete = (
   caches: CacheStorage,
-  stores: Map<string, Map<string, string>>,
+  stores: Map<string, Map<string, string>>
 ): CacheStorage =>
   ({
     open: caches.open.bind(caches),
@@ -171,7 +171,10 @@ test('room check and sizes', () => {
 
 test('clears every download', async () => {
   const { caches, stores } = fakeCaches();
-  const deps: OfflineDeps = { caches: withDelete(caches, stores), storage: roomy };
+  const deps: OfflineDeps = {
+    caches: withDelete(caches, stores),
+    storage: roomy,
+  };
   await saveBook(deps, book(1));
   await saveBook(deps, book(2));
   await clearDownloads(deps);
@@ -190,8 +193,5 @@ test('removes the copies whose rights are gone, and keeps the rest', async () =>
   });
   assert.deepEqual(removed, [2]);
   assert.deepEqual(asked.sort(), [1, 2, 3, 4]);
-  assert.deepEqual(
-    (await listBooks(deps)).map((b) => b.id).sort(),
-    [1, 3, 4],
-  );
+  assert.deepEqual((await listBooks(deps)).map((b) => b.id).sort(), [1, 3, 4]);
 });
