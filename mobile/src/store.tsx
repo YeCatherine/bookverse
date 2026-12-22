@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
 import * as api from './api';
 import {
-  applyFlush,
+  applyFlushFor,
   dismissRefused,
   EMPTY,
   enqueue,
@@ -92,10 +92,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     syncing.current = true;
     setSync('syncing');
+    // The sync belongs to this account: if another signs in meanwhile, the
+    // rest is not sent and the answer is kept with this account, not shown.
+    const accountId = current.current.account.id;
+    const same = () => current.current.account?.id === accountId;
     try {
-      const result = await flush(current.current.outbox, api.syncApi);
-      update((s) => applyFlush(s, result));
-      setSync(result.stopped ?? 'idle');
+      const result = await flush(current.current.outbox, api.syncApi, same);
+      update((s) => applyFlushFor(s, accountId, result));
+      if (same()) setSync(result.stopped ?? 'idle');
     } finally {
       syncing.current = false;
     }
@@ -141,8 +145,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const online = useCallback(
     async <T,>(work: () => Promise<T>): Promise<T | null> => {
+      const accountId = current.current.account?.id;
       try {
         const value = await work();
+        // An answer for an account that has since signed out is not used.
+        if (current.current.account?.id !== accountId) return null;
         setSync((s) => (s === 'offline' ? 'idle' : s));
         return value;
       } catch (e) {

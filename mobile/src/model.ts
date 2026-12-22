@@ -340,7 +340,12 @@ export const isTransient = (status: number) =>
  * out of the queue and is reported as refused, to be shown to the reader. A
  * 4xx in any other shape (a captive portal, a proxy) is treated as transient.
  */
-export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
+export async function flush(
+  outbox: Op[],
+  api: SyncApi,
+  /** Asked before each change: false (the account changed) stops the flush. */
+  keepGoing: () => boolean = () => true
+): Promise<FlushResult> {
   const result: FlushResult = {
     done: [],
     progress: {},
@@ -349,6 +354,10 @@ export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
     stopped: null,
   };
   for (const op of outbox) {
+    if (!keepGoing()) {
+      result.stopped = 'offline';
+      return result;
+    }
     try {
       if (op.kind === 'progress') {
         const { progress } = await api.saveProgress(op.bookId, op.place);
@@ -424,6 +433,34 @@ export function applyFlush(saved: Saved, r: FlushResult): Saved {
     annotations,
     outbox: saved.outbox.filter((o) => !done.has(o.id)),
     attention: [...saved.attention, ...refused],
+  };
+}
+
+/**
+ * A flush belongs to the account that started it. If that account is still
+ * signed in, it is applied as above; if the account changed meanwhile, the
+ * result goes to what that account parked (so what was sent is not sent
+ * again) and never to the account now signed in.
+ */
+export function applyFlushFor(
+  s: Saved,
+  accountId: number,
+  r: FlushResult
+): Saved {
+  if (s.account?.id === accountId) return applyFlush(s, r);
+  const parked = s.parked[accountId];
+  if (!parked) return s;
+  const { places, annotations, outbox, attention } = applyFlush(
+    { ...s, ...parked },
+    r
+  );
+  const { [accountId]: _, ...others } = s.parked;
+  return {
+    ...s,
+    parked:
+      outbox.length > 0 || attention.length > 0
+        ? { ...others, [accountId]: { places, annotations, outbox, attention } }
+        : others,
   };
 }
 
