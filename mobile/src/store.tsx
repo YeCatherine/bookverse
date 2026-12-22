@@ -159,13 +159,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const online = useCallback(
     async <T,>(work: () => Promise<T>): Promise<T | null> => {
       const accountId = current.current.account?.id;
+      const changes = accountChanges.current;
+      // A request belongs to the session that sent it: after any account
+      // change (A to B to A included) its answer and its failure are old news.
+      const same = () =>
+        accountChanges.current === changes &&
+        current.current.account?.id === accountId;
       try {
         const value = await work();
-        // An answer for an account that has since signed out is not used.
-        if (current.current.account?.id !== accountId) return null;
+        if (!same()) return null;
         setSync((s) => (s === 'offline' ? 'idle' : s));
         return value;
       } catch (e) {
+        if (!same()) return null;
         if (e instanceof RequestError && e.status === 'offline')
           setSync('offline');
         else if (e instanceof RequestError && e.status === 401)

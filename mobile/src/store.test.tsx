@@ -211,6 +211,33 @@ describe('a sync that is running when the account switches away and back', () =>
     });
     expect(store.current.sync).toBe('idle');
   });
+
+  it('does not show signed-out when an old session request fails with 401 after A to B to A', async () => {
+    await mount();
+    const old = gate<never>();
+    h.api.listBooks = (async () => old.promise) as never;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    let refreshed: Promise<boolean> | undefined;
+    await act(async () => {
+      refreshed = store.current.refreshBooks();
+    });
+
+    // A -> B -> A while A's first request is still in flight.
+    h.api.signIn = async () => friend;
+    await run(() => store.current.signOut());
+    await run(() => store.current.signIn('b@example.test', 'pw'));
+    h.api.signIn = async () => reader;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+
+    // The old session's token is gone, so its request fails with 401. The new
+    // session is fine: the store must not say the account is signed out.
+    old.reject(new RequestError(401, 'expired'));
+    await act(async () => {
+      await refreshed;
+    });
+    expect(store.current.saved.account?.id).toBe(7);
+    expect(store.current.sync).not.toBe('signed-out');
+  });
 });
 
 describe('a book opened while the account changes', () => {
