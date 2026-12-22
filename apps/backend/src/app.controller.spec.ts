@@ -15,10 +15,10 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe(
-        'Hello World! This is the backend service for the book store. Please use the frontend link http://localhost:3030 to access the book store or swagger link http://localhost:3000/api to access the backend service',
-      );
+    it('names the service and links nowhere', () => {
+      const greeting = appController.getHello();
+      expect(greeting).toBe('BookVerse API');
+      expect(greeting).not.toMatch(/https?:|localhost|swagger/i);
     });
   });
 });

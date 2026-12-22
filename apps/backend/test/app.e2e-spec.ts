@@ -20,12 +20,7 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Content-Type', /^text\/html/)
-      .expect(
-        'Hello World! This is the backend service for the book store. ' +
-          'Please use the frontend link http://localhost:3030 to access the ' +
-          'book store or swagger link http://localhost:3000/api to access ' +
-          'the backend service',
-      );
+      .expect('BookVerse API');
   });
 
   it('/author (GET) reads from the fixture database', () => {

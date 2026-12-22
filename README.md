@@ -265,8 +265,9 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
   stops sending the rest and keeps the answer with the account that started
   it, but a request already on the wire may have reached the API under the
   old session.
-- **The Swagger page is off in production only.** The root `GET /` greeting
-  is still template text that mentions the Swagger link.
+- **The Swagger page is off in production only.** In other environments it
+  is served at `/api`. The root `GET /` answers the plain text
+  `BookVerse API` everywhere and links to nothing.
 - **The measurement is a loopback test.** No real mobile network, one device,
   one API process.
 - **The native end-to-end flows (Maestro), the Playwright suites and the
