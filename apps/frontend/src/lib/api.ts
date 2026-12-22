@@ -17,6 +17,19 @@ export function isNotFound(error: unknown): boolean {
 }
 
 /**
+ * True when the API itself answered 404: the body has the API's error shape
+ * (a numeric statusCode). A 404 page from a captive portal or proxy has not.
+ */
+export function isApiNotFound(error: unknown): boolean {
+  return (
+    isNotFound(error) &&
+    axios.isAxiosError(error) &&
+    typeof (error.response?.data as { statusCode?: unknown } | undefined)
+      ?.statusCode === 'number'
+  );
+}
+
+/**
  * The message the API itself sent with a failed request: the NestJS
  * `message` (one string, or validation messages joined). Undefined when the
  * request failed without one (network failure, proxy error page, ...).
