@@ -7,6 +7,7 @@ import { AUTH_CONFIG, AuthService } from './auth.service';
 import { CsrfGuard } from './csrf.guard';
 import { EditorGuard } from './editor.guard';
 import { Session } from './entities/session.entity';
+import { LoginIpLimit } from './login-ip-limit';
 import { LoginThrottle } from './login-throttle';
 import { SessionGuard } from './session.guard';
 
@@ -19,6 +20,7 @@ import { SessionGuard } from './session.guard';
     CsrfGuard,
     EditorGuard,
     { provide: LoginThrottle, useFactory: () => new LoginThrottle() },
+    { provide: LoginIpLimit, useFactory: () => new LoginIpLimit() },
     { provide: AUTH_CONFIG, useFactory: () => readAuthConfig() },
   ],
   exports: [AuthService, SessionGuard, CsrfGuard, EditorGuard, AUTH_CONFIG],

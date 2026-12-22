@@ -30,11 +30,11 @@ read on their laptop meanwhile. The same reader must not keep a title on a
 device when its rights holder has not agreed to offline copies. And nobody
 should be able to guess a password by firing many requests at once.
 
-| Defect found                                                                                                                                                                                            | Fix                                                                                                                                                                                                       | Test that guards it                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flush()` dropped a queued change on any status except "offline" and 401, so a 5xx, 408 or 429 lost it. Signing out replaced saved state with an empty one, outbox included. (commit `4e9bff1`)         | 5xx, 408 and 429 stop the loop and keep everything. Unsent changes are parked under the account id and returned only to that account. (How a refused 4xx is handled changed later: see the second table.) | `mobile/src/model.test.ts`: "keeps every change when the API answers 500" (also 502, 503, 408, 429), "keeps unsent changes through sign-out and gives them back to the same account only"                       |
-| `GET /book/:id/download` needed no session, so anyone could fetch a permitted title whole. The Expo app kept online-only chapters and kept text after the editor withdrew the right. (commit `9e4e57f`) | A download needs a signed-in reader (401), then the rights check (403). The app keeps text only for titles marked `offlineAllowed` and drops it when the right goes.                                      | `apps/backend/test/downloads.e2e-spec.ts`: "a download needs a signed-in reader, even for a permitted book"; `mobile/src/model.test.ts`: "drops kept text when an editor withdraws the right or the title goes" |
-| The limit of five wrong passwords per email was checked before the Argon2 verify and recorded after it, so parallel requests all passed. (commit `eafadbb`)                                             | `LoginThrottle.begin(email)` checks and counts in one synchronous step, before the first `await`. The map is bounded at 10 000 emails (locked emails are never evicted: see the second table).            | `apps/backend/test/auth.e2e-spec.ts`: 20 parallel guesses give 5 times 401 and 15 times 429, and then even the right password is refused                                                                        |
+| Defect found                                                                                                                                                                                            | Fix                                                                                                                                                                                                                 | Test that guards it                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flush()` dropped a queued change on any status except "offline" and 401, so a 5xx, 408 or 429 lost it. Signing out replaced saved state with an empty one, outbox included. (commit `4e9bff1`)         | 5xx, 408 and 429 stop the loop and keep everything. Unsent changes are parked under the account id and returned only to that account. (How a refused 4xx is handled changed later: see the second table.)           | `mobile/src/model.test.ts`: "keeps every change when the API answers 500" (also 502, 503, 408, 429), "keeps unsent changes through sign-out and gives them back to the same account only"                       |
+| `GET /book/:id/download` needed no session, so anyone could fetch a permitted title whole. The Expo app kept online-only chapters and kept text after the editor withdrew the right. (commit `9e4e57f`) | A download needs a signed-in reader (401), then the rights check (403). The app keeps text only for titles marked `offlineAllowed` and drops it when the right goes.                                                | `apps/backend/test/downloads.e2e-spec.ts`: "a download needs a signed-in reader, even for a permitted book"; `mobile/src/model.test.ts`: "drops kept text when an editor withdraws the right or the title goes" |
+| The limit of five wrong passwords per email was checked before the Argon2 verify and recorded after it, so parallel requests all passed. (commit `eafadbb`)                                             | `LoginThrottle.begin(email)` checks and counts in one synchronous step, before the first `await`. The map is bounded (`MAX_TRACKED` in `login-throttle.ts`; locked emails are never evicted: see the second table). | `apps/backend/test/auth.e2e-spec.ts`: 20 parallel guesses give 5 times 401 and 15 times 429, and then even the right password is refused                                                                        |
 
 Second round, found by a later review of the same code. Each test below was
 run against the old code first and failed; the fix made it pass. The commits
@@ -240,13 +240,32 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
 
 ## Known limitations
 
-- **Login limit is per process.** Counts are in memory, so several instances
-  need a shared store. There is no per-IP limit. Five wrong guesses lock the
-  owner out for 15 minutes, which anyone can also cause for a known email.
-  A locked email is never evicted, so flooding new emails cannot clear a
-  lock; the price is that if all 10 000 tracked emails were locked at once,
-  any other email would get 429 until the first lock ends. Counts of emails
-  that are not yet locked can still be evicted under a flood.
+- **Login limits are per process.** Counts are in memory, so they reset on
+  restart and several instances would each keep their own; that needs a
+  shared store. Two limits apply to `POST /auth/login`. Per email: five wrong
+  guesses lock the owner out for 15 minutes, which anyone can also cause for
+  a known email. Per address: 60 attempts in 15 minutes, successful or not
+  (`login-ip-limit.ts`), checked first. The address is the socket's: the app
+  does not configure "trust proxy", so a forwarded header is never believed.
+  Behind a reverse proxy every client would share the proxy's address and one
+  limit of 60, and so would everyone on one shared network (an office or a
+  school behind one NAT); trust proxy has to be configured before such a
+  deployment. Up to 100 000 emails and 100 000 addresses are tracked.
+  Entry sizes, from `node --expose-gc scripts/measure-throttle-entry-bytes.mjs`
+  (Node 24.14.1): 452.7 bytes for an email of 254 characters (the longest the
+  API accepts), 212.7 for one of 30 characters, 180.7 for an IPv6 address. At
+  the worst case that is about 45 MB for the emails and about 18 MB for the
+  addresses (arithmetic from those sizes, not a measurement of the running
+  API). A locked email is never evicted. One address can add at most 60 new
+  emails per window, so filling the email map takes at least 1 667 addresses
+  in one window (100 000 / 60, from the constants), and locking all of it,
+  at five failures each, 8 334. Below that, one address cannot make other
+  people's sign-in fail. A botnet of that size could still do it: counts of
+  emails not yet locked can be evicted under such a flood, and if every
+  tracked email were locked, a new email would get 429 until the first lock
+  ends. When the address map is full its oldest entries are dropped, which
+  resets their counts. Not measured: how the limits behave with several
+  instances, or under a real flood from many addresses.
 - **Offline rights protect keeping, not reading.** Chapters are served online
   to anyone who can open the catalogue. Web downloads are stored per
   browser; they are deleted when the reader signs out through the app, but

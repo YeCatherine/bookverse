@@ -348,8 +348,11 @@ Design choices:
   install script). Emails are trimmed and lower-cased. A wrong password
   and an unknown email get the same `401` message and take the same time.
   After five wrong passwords for one email within 15 minutes, sign-in for
-  that email answers `429` until the window ends. The counter lives in
-  the API process (one instance); several instances need a shared store.
+  that email answers `429` until the window ends. Each address may also
+  make 60 sign-in attempts in 15 minutes, successful or not, then gets
+  `429` for any email until its window ends; the address is the socket's,
+  as the API does not configure "trust proxy". The counters live in the API
+  process (one instance); several instances need a shared store.
 - **CSRF.** Besides `SameSite=Lax`, every `POST`/`PATCH`/`PUT`/`DELETE`
   under `/auth` and `/library` must send the header `X-BookVerse-CSRF: 1`
   and, if it sends `Origin`, one listed in `CORS_ORIGIN`; otherwise `403`.

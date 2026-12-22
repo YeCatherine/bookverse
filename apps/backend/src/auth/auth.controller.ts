@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  Ip,
   Post,
   Req,
   Res,
@@ -53,9 +54,12 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Body() dto: LoginDto,
+    // The socket's address: no "trust proxy" is configured, so a forwarded
+    // header from a client is never believed.
+    @Ip() ip: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AccountView> {
-    return this.signedIn(await this.auth.login(dto), res);
+    return this.signedIn(await this.auth.login(dto, ip ?? 'unknown'), res);
   }
 
   @Post('logout')

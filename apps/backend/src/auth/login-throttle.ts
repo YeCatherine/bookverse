@@ -4,8 +4,15 @@ export const FAILED_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
  * Emails tracked at most. Room is made by dropping expired entries, then the
  * oldest that are not locked out; a locked-out email is never dropped, so
  * flooding new emails cannot clear a lockout.
+ *
+ * An entry is the email (up to 254 characters, validated by LoginDto) and a
+ * small object: about 453 bytes at that length and about 213 for a 30
+ * character email (scripts/measure-throttle-entry-bytes.mjs). So 100 000
+ * entries are at most about 45 MB. Each address can add only
+ * MAX_SIGN_INS_PER_IP entries per window (LoginIpLimit), so filling the map
+ * takes thousands of addresses, not one.
  */
-export const MAX_TRACKED = 10_000;
+export const MAX_TRACKED = 100_000;
 
 interface Failures {
   count: number;
@@ -19,9 +26,10 @@ interface Failures {
  *
  * The counts live in this process's memory, so they reset on restart and
  * are not shared between instances; a multi-instance deployment needs a
- * shared store (and a per-address limit) instead. There is no per-address
- * limit: when every tracked email is locked out, sign-in for any email not
- * yet tracked is refused (429) until the first lockout ends.
+ * shared store instead. LoginIpLimit limits how fast one address can add
+ * emails here. If every tracked email were locked out at once, sign-in for
+ * any email not yet tracked would be refused (429) until the first lockout
+ * ends; that takes MAX_TRACKED locked emails, which one address cannot reach.
  */
 export class LoginThrottle {
   private readonly failures = new Map<string, Failures>();
@@ -69,9 +77,10 @@ export class LoginThrottle {
    */
   private makeRoom(): boolean {
     if (this.failures.size < MAX_TRACKED) return true;
+    // Entries are added in time order: the expired ones are at the front.
     for (const [email, entry] of this.failures) {
-      if (this.now() - entry.since >= FAILED_SIGN_IN_WINDOW_MS)
-        this.failures.delete(email);
+      if (this.now() - entry.since < FAILED_SIGN_IN_WINDOW_MS) break;
+      this.failures.delete(email);
     }
     for (const [email, entry] of this.failures) {
       if (this.failures.size < MAX_TRACKED) break;

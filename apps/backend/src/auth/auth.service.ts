@@ -13,6 +13,7 @@ import { AuthConfig } from './auth-config';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { Session } from './entities/session.entity';
+import { LoginIpLimit } from './login-ip-limit';
 import { LoginThrottle } from './login-throttle';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './password';
 import { hashSessionToken, newSessionToken } from './session-token';
@@ -50,6 +51,7 @@ export class AuthService {
     @InjectRepository(Session)
     private readonly sessions: Repository<Session>,
     private readonly throttle: LoginThrottle,
+    private readonly ipLimit: LoginIpLimit,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
@@ -74,9 +76,11 @@ export class AuthService {
     return this.startSession(account);
   }
 
-  async login({ email, password }: LoginDto): Promise<SignedIn> {
+  async login({ email, password }: LoginDto, ip: string): Promise<SignedIn> {
     // Counted now, before the slow hash: parallel guesses share the limit.
-    const waitMs = this.throttle.begin(email);
+    // The address is checked first, so an address over its limit adds
+    // nothing to the per-email counts.
+    const waitMs = this.ipLimit.begin(ip) || this.throttle.begin(email);
     if (waitMs > 0) {
       const minutes = Math.ceil(waitMs / 60000);
       throw new HttpException(
