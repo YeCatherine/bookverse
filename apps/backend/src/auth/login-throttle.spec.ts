@@ -66,4 +66,27 @@ describe('LoginThrottle', () => {
     // The newest are kept.
     expect(throttle.retryAfterMs(`u${MAX_TRACKED + 49}@example.test`)).toBe(0);
   });
+
+  it('keeps a locked email locked while new emails flood the map', () => {
+    fail('victim@example.test', MAX_FAILED_SIGN_INS);
+    for (let i = 0; i < MAX_TRACKED + 50; i++)
+      throttle.begin(`flood${i}@example.test`);
+    expect(throttle.size).toBeLessThanOrEqual(MAX_TRACKED);
+    expect(throttle.retryAfterMs('victim@example.test')).toBeGreaterThan(0);
+    expect(throttle.begin('victim@example.test')).toBeGreaterThan(0);
+  });
+
+  it('refuses to track a new email when every tracked email is locked', () => {
+    for (let i = 0; i < MAX_TRACKED; i++)
+      fail(`locked${i}@example.test`, MAX_FAILED_SIGN_INS);
+    now += 1000;
+    // The caller answers 429 for a positive wait; nothing is evicted.
+    const wait = throttle.begin('new@example.test');
+    expect(wait).toBe(FAILED_SIGN_IN_WINDOW_MS - 1000);
+    expect(throttle.size).toBe(MAX_TRACKED);
+    expect(throttle.retryAfterMs('locked0@example.test')).toBeGreaterThan(0);
+    // Once the locks expire there is room again.
+    now += FAILED_SIGN_IN_WINDOW_MS;
+    expect(throttle.begin('new@example.test')).toBe(0);
+  });
 });

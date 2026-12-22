@@ -1,6 +1,10 @@
 export const MAX_FAILED_SIGN_INS = 5;
 export const FAILED_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
-/** Emails tracked at most; expired entries go first, then the oldest. */
+/**
+ * Emails tracked at most. Room is made by dropping expired entries, then the
+ * oldest that are not locked out; a locked-out email is never dropped, so
+ * flooding new emails cannot clear a lockout.
+ */
 export const MAX_TRACKED = 10_000;
 
 interface Failures {
@@ -15,7 +19,9 @@ interface Failures {
  *
  * The counts live in this process's memory, so they reset on restart and
  * are not shared between instances; a multi-instance deployment needs a
- * shared store (and a per-address limit) instead.
+ * shared store (and a per-address limit) instead. There is no per-address
+ * limit: when every tracked email is locked out, sign-in for any email not
+ * yet tracked is refused (429) until the first lockout ends.
  */
 export class LoginThrottle {
   private readonly failures = new Map<string, Failures>();
@@ -31,6 +37,7 @@ export class LoginThrottle {
   begin(email: string): number {
     const wait = this.retryAfterMs(email);
     if (wait > 0) return wait;
+    if (!this.failures.has(email) && !this.makeRoom()) return this.roomWaitMs();
     this.recordFailure(email);
     return 0;
   }
@@ -47,8 +54,8 @@ export class LoginThrottle {
     if (entry) {
       entry.count += 1;
     } else {
-      this.makeRoom();
-      this.failures.set(email, { count: 1, since: this.now() });
+      if (this.makeRoom())
+        this.failures.set(email, { count: 1, since: this.now() });
     }
   }
 
@@ -56,17 +63,29 @@ export class LoginThrottle {
     this.failures.delete(email);
   }
 
-  /** Keeps the map bounded: guessing at many emails cannot grow it forever. */
-  private makeRoom(): void {
-    if (this.failures.size < MAX_TRACKED) return;
+  /**
+   * Keeps the map bounded: guessing at many emails cannot grow it forever.
+   * Never drops a locked-out email; false when the map is full of them.
+   */
+  private makeRoom(): boolean {
+    if (this.failures.size < MAX_TRACKED) return true;
     for (const [email, entry] of this.failures) {
       if (this.now() - entry.since >= FAILED_SIGN_IN_WINDOW_MS)
         this.failures.delete(email);
     }
-    while (this.failures.size >= MAX_TRACKED) {
-      const oldest = this.failures.keys().next().value as string;
-      this.failures.delete(oldest);
+    for (const [email, entry] of this.failures) {
+      if (this.failures.size < MAX_TRACKED) break;
+      if (entry.count < MAX_FAILED_SIGN_INS) this.failures.delete(email);
     }
+    return this.failures.size < MAX_TRACKED;
+  }
+
+  /** Until the first lockout ends, when no room can be made for a new email. */
+  private roomWaitMs(): number {
+    let first = Infinity;
+    for (const entry of this.failures.values())
+      first = Math.min(first, entry.since);
+    return first + FAILED_SIGN_IN_WINDOW_MS - this.now();
   }
 
   get size(): number {
