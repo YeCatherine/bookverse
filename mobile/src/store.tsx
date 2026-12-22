@@ -12,6 +12,7 @@ import { AppState } from 'react-native';
 import * as api from './api';
 import {
   applyFlush,
+  dismissRefused,
   EMPTY,
   enqueue,
   flush,
@@ -53,6 +54,8 @@ type Store = {
     note: string
   ) => boolean;
   syncNow: () => Promise<void>;
+  /** Take a refused change off the needs-attention list. */
+  dismiss: (id: string) => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -113,6 +116,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sub.remove();
     };
   }, [ready, syncNow]);
+
+  const dismiss = useCallback(
+    (id: string) => update((s) => dismissRefused(s, id)),
+    [update]
+  );
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -260,6 +268,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setPlace,
         addNote,
         syncNow,
+        dismiss,
       }}
     >
       {children}

@@ -61,13 +61,17 @@ async function request<T>(
   }
   if (!res.ok) {
     const message = (data as { message?: unknown } | null)?.message;
+    // The API's errors carry statusCode; a portal's or proxy's page does not.
+    const fromApi =
+      typeof (data as { statusCode?: unknown } | null)?.statusCode === 'number';
     throw new RequestError(
       res.status,
       Array.isArray(message)
         ? message.join('. ')
         : typeof message === 'string'
           ? message
-          : `Request failed (${res.status})`
+          : `Request failed (${res.status})`,
+      fromApi
     );
   }
   return data as T;

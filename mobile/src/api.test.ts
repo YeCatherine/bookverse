@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EMPTY, mayKeepOffline, withBooks } from './model';
+import { EMPTY, mayKeepOffline, RequestError, withBooks } from './model';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
@@ -44,5 +44,34 @@ describe('the book list from the API', () => {
     expect(mayKeepOffline(kept, 1)).toBe(true);
     expect(mayKeepOffline(kept, 2)).toBe(false);
     expect(Object.keys(kept.text)).toEqual(['1:1']);
+  });
+});
+
+describe('what counts as the API refusing a request', () => {
+  const place = { chapter: 1, paragraph: 0, offset: 0 };
+  const failure = async (response: Response) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response)
+    );
+    const { syncApi } = await import('./api');
+    return syncApi.saveProgress(1, place).catch((e: unknown) => e);
+  };
+
+  it('marks an answer in the API error shape (statusCode)', async () => {
+    const e = await failure(
+      reply({ statusCode: 400, message: 'chapter does not exist' }, 400)
+    );
+    expect(e).toBeInstanceOf(RequestError);
+    expect(e).toMatchObject({ status: 400, fromApi: true });
+  });
+
+  it('does not mark a 4xx page from a portal or proxy', async () => {
+    const e = await failure(
+      new Response('<html>Log in</html>', { status: 403 })
+    );
+    expect(e).toMatchObject({ status: 403, fromApi: false });
+    const json = await failure(reply({ message: 'blocked' }, 403));
+    expect(json).toMatchObject({ status: 403, fromApi: false });
   });
 });

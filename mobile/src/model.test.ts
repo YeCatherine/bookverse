@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyFlush,
+  describeRefused,
+  dismissRefused,
   comparePlaces,
   EMPTY,
   enqueue,
@@ -227,7 +229,7 @@ describe('reconciling offline changes with the web', () => {
   it('stops on 401 without losing anything, and drops a change the API refuses', async () => {
     const refused: SyncApi = {
       saveProgress: async () => {
-        throw new RequestError(400, 'chapter does not exist');
+        throw new RequestError(400, 'chapter does not exist', true);
       },
       createAnnotation: async () => {
         throw new RequestError(401, 'signed out');
@@ -246,6 +248,92 @@ describe('reconciling offline changes with the web', () => {
     expect(r.refused.map((x) => x.status)).toEqual([400]);
     expect(r.stopped).toBe('signed-out');
     expect(applyFlush(saved, r).outbox.map((o) => o.id)).toEqual(['n']);
+  });
+});
+
+describe('changes the API refuses', () => {
+  const queued = withOutbox([
+    { id: 'p', kind: 'progress', bookId: 1, place: at(99, 0) },
+    {
+      id: 'n',
+      kind: 'annotate',
+      bookId: 1,
+      annotation: note('55555555-5555-4555-8555-555555555555', 'too long'),
+    },
+  ]);
+  const refusing = (error: RequestError): SyncApi => ({
+    saveProgress: async () => {
+      throw error;
+    },
+    createAnnotation: async () => {
+      throw error;
+    },
+  });
+
+  it('keeps a refused change in a needs-attention list instead of losing it', async () => {
+    const r = await flush(
+      queued.outbox,
+      refusing(new RequestError(400, 'chapter does not exist', true))
+    );
+    const next = applyFlush(queued, r);
+    expect(next.outbox).toEqual([]);
+    expect(next.attention.map((x) => [x.id, x.status, x.message])).toEqual([
+      ['p', 400, 'chapter does not exist'],
+      ['n', 400, 'chapter does not exist'],
+    ]);
+    // Applying the same answer twice does not list a change twice.
+    expect(applyFlush(next, r).attention).toHaveLength(2);
+  });
+
+  it('treats a 4xx without the API error shape as transient (portal, proxy)', async () => {
+    const r = await flush(
+      queued.outbox,
+      refusing(new RequestError(403, 'Sign in to the Wi-Fi network'))
+    );
+    expect(r.refused).toEqual([]);
+    expect(r.stopped).toBe('offline');
+    const next = applyFlush(queued, r);
+    expect(next.outbox.map((o) => o.id)).toEqual(['p', 'n']);
+    expect(next.attention).toEqual([]);
+  });
+
+  it('describes a refusal in words and lets the reader dismiss it', async () => {
+    const r = await flush(
+      queued.outbox,
+      refusing(new RequestError(422, 'quote does not match', true))
+    );
+    const next = applyFlush(
+      {
+        ...queued,
+        books: [{ id: 1, title: 'Moby', releaseDate: null }],
+      },
+      r
+    );
+    expect(describeRefused(next.attention[0], next.books)).toBe(
+      'Reading place in "Moby" was not saved: quote does not match'
+    );
+    expect(describeRefused(next.attention[1], next.books)).toBe(
+      'Note "Hello" in "Moby" was not saved: quote does not match'
+    );
+    expect(dismissRefused(next, 'p').attention.map((x) => x.id)).toEqual(['n']);
+  });
+
+  it('keeps the list through storage and with the account that made the change', async () => {
+    const me = { id: 7, email: 'reader@example.test', displayName: 'Reader' };
+    const r = await flush(
+      queued.outbox,
+      refusing(new RequestError(400, 'no', true))
+    );
+    const mine = applyFlush({ ...queued, account: me }, r);
+    expect(readSaved(JSON.stringify(mine)).attention).toHaveLength(2);
+    // Another account never sees it; the same account gets it back.
+    const out = signedOut(mine);
+    expect(out.attention).toEqual([]);
+    expect(
+      signedIn(out, { id: 8, email: 'f@example.test', displayName: 'F' })
+        .attention
+    ).toEqual([]);
+    expect(signedIn(out, me).attention).toHaveLength(2);
   });
 });
 

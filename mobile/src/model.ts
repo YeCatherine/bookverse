@@ -54,13 +54,24 @@ export type Saved = {
   annotations: Record<string, Annotation[]>;
   outbox: Op[];
   /**
+   * Changes the API refused for good (it will always say no): kept here, not
+   * dropped, so the reader can see what was not saved. Dismissed by hand.
+   */
+  attention: Refused[];
+  /**
    * Unsent changes of accounts that signed out, by account id: they wait on
    * the device and go out when that account signs in again.
    */
   parked: Record<string, Parked>;
 };
 
-export type Parked = Pick<Saved, 'places' | 'annotations' | 'outbox'>;
+/** A change the API refused, with its answer. */
+export type Refused = { id: string; op: Op; status: number; message: string };
+
+export type Parked = Pick<
+  Saved,
+  'places' | 'annotations' | 'outbox' | 'attention'
+>;
 
 export const EMPTY: Saved = {
   version: 1,
@@ -71,6 +82,7 @@ export const EMPTY: Saved = {
   places: {},
   annotations: {},
   outbox: [],
+  attention: [],
   parked: {},
 };
 
@@ -91,6 +103,18 @@ const isOp = (v: unknown): v is Op =>
     (v.kind === 'annotate' &&
       isObject(v.annotation) &&
       typeof v.annotation.clientId === 'string'));
+
+const readAttention = (x: unknown): Refused[] =>
+  Array.isArray(x)
+    ? x.filter(
+        (y): y is Refused =>
+          isObject(y) &&
+          typeof y.id === 'string' &&
+          typeof y.status === 'number' &&
+          typeof y.message === 'string' &&
+          isOp(y.op)
+      )
+    : [];
 
 /** Reads the stored value; anything unreadable starts empty, a bad entry is dropped. */
 export function readSaved(raw: string | null): Saved {
@@ -120,10 +144,18 @@ export function readSaved(raw: string | null): Saved {
         Array.isArray(y)
       ),
       outbox: Array.isArray(v.outbox) ? v.outbox.filter(isOp) : [],
-      parked: record(
-        v.parked,
-        (y): y is Parked =>
-          isObject(y) && Array.isArray(y.outbox) && y.outbox.every(isOp)
+      attention: readAttention(v.attention),
+      parked: Object.fromEntries(
+        Object.entries(
+          record(
+            v.parked,
+            (y): y is Parked =>
+              isObject(y) && Array.isArray(y.outbox) && y.outbox.every(isOp)
+          )
+        ).map(([id, p]) => [
+          id,
+          { ...p, attention: readAttention(p.attention) },
+        ])
       ),
     };
   } catch {
@@ -214,9 +246,15 @@ export function notesOf(
 
 /** Why a request failed: no connection (keep the change), or the API refused it. */
 export class RequestError extends Error {
+  /**
+   * `fromApi`: the answer has the API's own error shape (a JSON body with
+   * statusCode). Only then is a 4xx the API's final word; a 4xx page from a
+   * captive portal or proxy is not.
+   */
   constructor(
     readonly status: number | 'offline',
-    message: string
+    message: string,
+    readonly fromApi = false
   ) {
     super(message);
   }
@@ -247,11 +285,12 @@ export type FlushResult = {
  */
 export function signedOut(s: Saved): Saved {
   const parked = { ...s.parked };
-  if (s.account && s.outbox.length > 0) {
+  if (s.account && (s.outbox.length > 0 || s.attention.length > 0)) {
     parked[s.account.id] = {
       places: s.places,
       annotations: s.annotations,
       outbox: s.outbox,
+      attention: s.attention,
     };
   }
   return { ...EMPTY, parked };
@@ -296,9 +335,10 @@ export const isTransient = (status: number) =>
 /**
  * Sends queued changes in order. A connection failure, or a server that is
  * down or busy (5xx, 408, 429), stops and keeps the rest for later; a 401
- * stops too (sign in again, nothing is lost); any other refusal (a 4xx the
- * API will always give for that change) drops that one change and is
- * reported.
+ * stops too (sign in again, nothing is lost); a 4xx in the API's own error
+ * shape (the API will always give it for that change) takes that one change
+ * out of the queue and is reported as refused, to be shown to the reader. A
+ * 4xx in any other shape (a captive portal, a proxy) is treated as transient.
  */
 export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
   const result: FlushResult = {
@@ -325,7 +365,14 @@ export async function flush(outbox: Op[], api: SyncApi): Promise<FlushResult> {
       result.done.push(op.id);
     } catch (e) {
       const status = e instanceof RequestError ? e.status : 'offline';
-      if (status === 'offline' || status === 401 || isTransient(status)) {
+      // A 4xx that is not the API's own answer (a portal, a proxy) may pass.
+      const apiAnswer = e instanceof RequestError && e.fromApi;
+      if (
+        status === 'offline' ||
+        status === 401 ||
+        isTransient(status) ||
+        !apiAnswer
+      ) {
         result.stopped = status === 401 ? 'signed-out' : 'offline';
         return result;
       }
@@ -362,12 +409,37 @@ export function applyFlush(saved: Saved, r: FlushResult): Saved {
     );
     if (!queued) places[bookId] = place;
   }
+  const known = new Set(saved.attention.map((x) => x.id));
+  const refused = r.refused
+    .filter((x) => !known.has(x.op.id))
+    .map((x) => ({
+      id: x.op.id,
+      op: x.op,
+      status: x.status,
+      message: x.message,
+    }));
   return {
     ...saved,
     places,
     annotations,
     outbox: saved.outbox.filter((o) => !done.has(o.id)),
+    attention: [...saved.attention, ...refused],
   };
+}
+
+/** The reader has seen a refused change: take it off the list. */
+export const dismissRefused = (s: Saved, id: string): Saved => ({
+  ...s,
+  attention: s.attention.filter((x) => x.id !== id),
+});
+
+/** A refused change in words, for the status line (no colour needed). */
+export function describeRefused(r: Refused, books: Book[]): string {
+  const title = books.find((b) => b.id === r.op.bookId)?.title;
+  const where = title ? `"${title}"` : `book ${r.op.bookId}`;
+  return r.op.kind === 'progress'
+    ? `Reading place in ${where} was not saved: ${r.message}`
+    : `Note "${r.op.annotation.quote}" in ${where} was not saved: ${r.message}`;
 }
 
 /** The book's place on this device, or the API's, whichever is further on. */
