@@ -45,16 +45,14 @@ export function SyncStatus() {
         )}
       </View>
       {refused.length > 0 && (
-        <View
-          accessible
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={`Needs attention: ${refused.length} ${
-            refused.length === 1 ? 'change was' : 'changes were'
-          } not saved`}
-          style={styles.box}
-        >
-          <FormaText variant="caption">
+        // The container is not `accessible`: on iOS that would make it one
+        // element and hide each change and its Dismiss button from VoiceOver.
+        <View style={styles.box}>
+          <FormaText
+            variant="caption"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {`Needs attention: ${refused.length} ${
               refused.length === 1 ? 'change was' : 'changes were'
             } not saved`}
