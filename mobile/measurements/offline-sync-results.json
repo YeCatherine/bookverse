@@ -6,16 +6,8 @@
     "platform": "darwin 27.2.0 arm64",
     "cpus": 14,
     "node": "v24.24.0",
-    "loadAverageAtEnd": [
-      9.38,
-      22.43,
-      34.66
-    ],
-    "loadAverageAtStart": [
-      15.65,
-      25.23,
-      36.18
-    ]
+    "loadAverageAtEnd": [9.38, 22.43, 34.66],
+    "loadAverageAtStart": [15.65, 25.23, 36.18]
   },
   "caveat": "Loopback network, one throw-away MySQL; times include whatever else the machine was running (see load).",
   "results": [
