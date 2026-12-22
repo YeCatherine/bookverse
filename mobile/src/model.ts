@@ -275,8 +275,11 @@ export type FlushResult = {
   progress: Record<string, Place>;
   created: Annotation[];
   refused: { op: Op; status: number; message: string }[];
-  /** Stopped early: no connection, or the session is no longer valid. */
-  stopped: 'offline' | 'signed-out' | null;
+  /**
+   * Stopped early: no connection, the session is no longer valid, or the
+   * account changed while the flush ran (cancelled: not an outage).
+   */
+  stopped: 'offline' | 'signed-out' | 'cancelled' | null;
 };
 
 /**
@@ -355,7 +358,7 @@ export async function flush(
   };
   for (const op of outbox) {
     if (!keepGoing()) {
-      result.stopped = 'offline';
+      result.stopped = 'cancelled';
       return result;
     }
     try {

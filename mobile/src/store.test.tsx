@@ -151,6 +151,8 @@ describe('a sync that is running when the account changes', () => {
     // A's second change was not sent as B; it waits, parked, for A.
     expect(sent).toEqual(['progress 1']);
     expect(b.parked['7'].outbox.map((o) => o.kind)).toEqual(['annotate']);
+    // The stopped sync is not an outage: nothing says "offline".
+    expect(store.current.sync).toBe('idle');
   });
 
   it("records what A's sync finished against A, not B", async () => {

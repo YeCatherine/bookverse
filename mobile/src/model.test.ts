@@ -365,6 +365,27 @@ describe('server errors and accounts', () => {
     });
   }
 
+  it('reports a flush stopped by an account change as cancelled, not offline', async () => {
+    let calls = 0;
+    const api: SyncApi = {
+      saveProgress: async (_b, place) => {
+        calls += 1;
+        return { progress: place, moved: true };
+      },
+      createAnnotation: async (_b, a) => {
+        calls += 1;
+        return { ...a, id: 1, version: 1 };
+      },
+    };
+    // The account is still the same for the first change, then it changes.
+    let checks = 0;
+    const r = await flush(queued.outbox, api, () => ++checks <= 1);
+    expect(calls).toBe(1);
+    expect(r.done).toEqual(['p']);
+    expect(r.stopped).toBe('cancelled');
+    expect(applyFlush(queued, r).outbox.map((o) => o.id)).toEqual(['n']);
+  });
+
   it('keeps unsent changes through sign-out and gives them back to the same account only', () => {
     const me = { id: 7, email: 'reader@example.test', displayName: 'Reader' };
     const other = {

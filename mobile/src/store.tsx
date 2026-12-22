@@ -99,7 +99,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const result = await flush(current.current.outbox, api.syncApi, same);
       update((s) => applyFlushFor(s, accountId, result));
-      if (same()) setSync(result.stopped ?? 'idle');
+      // A sync the account change cancelled is not an outage: it is idle.
+      if (same()) {
+        setSync(
+          result.stopped === 'cancelled' ? 'idle' : result.stopped ?? 'idle'
+        );
+      }
     } finally {
       syncing.current = false;
     }
