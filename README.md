@@ -267,8 +267,12 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
   restart and several instances would each keep their own; that needs a
   shared store. Two limits apply to `POST /auth/login`. Per email: five wrong
   guesses lock the owner out for 15 minutes, which anyone can also cause for
-  a known email. Per address: 60 attempts in 15 minutes, successful or not
-  (`login-ip-limit.ts`), checked first. The address is the socket's: the app
+  a known email. Per address: 60 attempts per fixed 15-minute window, successful or not
+  (`login-ip-limit.ts`), checked first; an IPv6 address counts by its /64
+  (one host is usually given a whole /64) and an IPv4-mapped address as IPv4.
+  A fixed window lets up to about 120 attempts through around its boundary. A
+  request whose address is unknown (the socket already closed) shares one
+  bucket with every such request. The address is the socket's: the app
   does not configure "trust proxy", so a forwarded header is never believed.
   Behind a reverse proxy every client would share the proxy's address and one
   limit of 60, and so would everyone on one shared network (an office or a
@@ -280,7 +284,7 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
   the worst case that is about 45 MB for the emails and about 18 MB for the
   addresses (arithmetic from those sizes, not a measurement of the running
   API). A locked email is never evicted. One address can add at most 60 new
-  emails per window, so filling the email map takes at least 1 667 addresses
+  emails per window, so filling the email map takes at least 1 667 addresses (IPv4) or /64s
   in one window (100 000 / 60, from the constants), and locking all of it,
   at five failures each, 8 334. Below that, one address cannot make other
   people's sign-in fail. A botnet of that size could still do it: counts of

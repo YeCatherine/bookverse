@@ -9,13 +9,34 @@ export const IP_WINDOW_MS = 15 * 60 * 1000;
  */
 export const MAX_TRACKED_IPS = 100_000;
 
+/**
+ * The key an address is counted under. An IPv4-mapped IPv6 address
+ * (::ffff:a.b.c.d) counts as its IPv4 address. Any other IPv6 address counts
+ * by its /64 prefix: a host is usually given a whole /64, so counting single
+ * addresses would let it take a fresh one per request.
+ */
+export function clientKey(ip: string): string {
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (mapped) return mapped[1];
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::')
+    ? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right]
+    : left;
+  const prefix = groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, ''));
+  return `${prefix.join(':')}::/64`;
+}
+
 interface Attempts {
   count: number;
   since: number;
 }
 
 /**
- * Caps how many sign-in attempts one address can make: 60 in 15 minutes,
+ * Caps how many sign-in attempts one address (an IPv6 /64, see clientKey)
+ * can make: 60 per fixed 15-minute window,
  * counted when the attempt begins (before the password is checked), whether
  * it succeeds or not. Every attempt with a new email adds an entry to
  * LoginThrottle, so this is what stops one address from filling that map
@@ -35,7 +56,8 @@ export class LoginIpLimit {
    * Counts an attempt from `ip`. Returns milliseconds to wait (the attempt
    * is refused and not counted), or 0 (counted).
    */
-  begin(ip: string): number {
+  begin(address: string): number {
+    const ip = clientKey(address);
     const entry = this.current(ip);
     if (entry) {
       if (entry.count >= MAX_SIGN_INS_PER_IP)

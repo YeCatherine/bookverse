@@ -1,4 +1,5 @@
 import {
+  clientKey,
   IP_WINDOW_MS,
   LoginIpLimit,
   MAX_SIGN_INS_PER_IP,
@@ -60,5 +61,39 @@ describe('LoginIpLimit', () => {
     // 'ip-0' is live and kept: it is still on its first attempt, not reset.
     attempt('ip-0', MAX_SIGN_INS_PER_IP - 1);
     expect(limit.begin('ip-0')).toBeGreaterThan(0);
+  });
+});
+
+describe('clientKey', () => {
+  it('keeps an IPv4 address as it is', () => {
+    expect(clientKey('203.0.113.1')).toBe('203.0.113.1');
+  });
+
+  it('reads an IPv4-mapped IPv6 address as IPv4', () => {
+    expect(clientKey('::ffff:203.0.113.7')).toBe('203.0.113.7');
+  });
+
+  it('counts an IPv6 address by its /64, which one host can usually spend freely', () => {
+    expect(clientKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(clientKey('2001:DB8:1:2:bbbb:cccc:dddd:eeee')).toBe(
+      '2001:db8:1:2::/64',
+    );
+    expect(clientKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(clientKey('::1')).toBe('0:0:0:0::/64');
+  });
+});
+
+describe('LoginIpLimit with IPv6', () => {
+  it('one /64 shares a single limit, however many addresses it uses', () => {
+    let now = 1_000_000;
+    const limit = new LoginIpLimit(() => now);
+    const results = Array.from({ length: MAX_SIGN_INS_PER_IP + 1 }, (_, i) =>
+      limit.begin(`2001:db8:1:2::${(i + 1).toString(16)}`),
+    );
+    expect(results.filter((w) => w === 0)).toHaveLength(MAX_SIGN_INS_PER_IP);
+    expect(results.at(-1)).toBeGreaterThan(0);
+    expect(limit.begin('2001:db8:1:3::1')).toBe(0);
+    now += IP_WINDOW_MS;
+    expect(limit.begin('2001:db8:1:2::ffff')).toBe(0);
   });
 });
