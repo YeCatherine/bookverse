@@ -66,6 +66,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sync, setSync] = useState<SyncState>('idle');
   const current = useRef<Saved>(EMPTY);
   const syncing = useRef(false);
+  /** Counts account changes (A to B to A is two), so a sync can tell it was left behind. */
+  const accountChanges = useRef(0);
   const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -79,6 +81,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback((change: (s: Saved) => Saved) => {
     const next = change(current.current);
+    if (next.account?.id !== current.current.account?.id)
+      accountChanges.current += 1;
     current.current = next;
     setSaved(next);
     AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => undefined);
@@ -94,8 +98,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSync('syncing');
     // The sync belongs to this account: if another signs in meanwhile, the
     // rest is not sent and the answer is kept with this account, not shown.
+    // Switching away and back (A to B to A) still ends it: it is not "same".
     const accountId = current.current.account.id;
-    const same = () => current.current.account?.id === accountId;
+    const changes = accountChanges.current;
+    const same = () =>
+      accountChanges.current === changes &&
+      current.current.account?.id === accountId;
     try {
       const result = await flush(current.current.outbox, api.syncApi, same);
       update((s) => applyFlushFor(s, accountId, result));

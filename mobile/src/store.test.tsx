@@ -87,8 +87,12 @@ const run = <T,>(work: () => Promise<T> | T) =>
 /** A promise the test settles by hand: a request that is still in flight. */
 function gate<T>() {
   let resolve!: (v: T) => void;
-  const promise = new Promise<T>((r) => (resolve = r));
-  return { promise, resolve };
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 beforeEach(() => {
@@ -173,6 +177,39 @@ describe('a sync that is running when the account changes', () => {
     });
     // The change reached the API, so it no longer waits for A.
     expect(store.current.saved.parked['7']?.outbox ?? []).toEqual([]);
+  });
+});
+
+describe('a sync that is running when the account switches away and back', () => {
+  it('ends idle, not offline, when its request fails after A to B to A', async () => {
+    await mount();
+    const first = gate<{ progress: Place; moved: boolean }>();
+    h.api.saveProgress = (async () => first.promise) as never;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    await run(() => store.current.setPlace(1, at(2)));
+    await act(async () => {
+      void store.current.syncNow();
+    });
+    expect(store.current.sync).toBe('syncing');
+
+    // A -> B -> A while A's request is still in flight.
+    h.api.signIn = async () => friend;
+    await run(() => store.current.signOut());
+    await run(() => store.current.signIn('b@example.test', 'pw'));
+    h.api.signIn = async () => reader;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    expect(store.current.saved.account?.id).toBe(7);
+
+    // The old sync's request now fails: that sync was cancelled, so this is
+    // not an outage and must not show "offline".
+    first.reject(new RequestError('offline', 'down'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(store.current.sync).toBe('idle');
   });
 });
 
