@@ -1,4 +1,10 @@
 import { INestApplication } from '@nestjs/common';
+// Loaded while Jest collects this file, not inside the first test. Nest's
+// testing module requires the Express adapter lazily in compile(): about 270
+// modules through Jest's module registry. On a busy machine that one-off load
+// alone took the first test past Jest's 5 s limit, and only the first test
+// paid it.
+import '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppController } from './app.controller';
@@ -15,7 +21,11 @@ describe('setupSwagger', () => {
     }).compile();
     app = module.createNestApplication();
     const served = setupSwagger(app, nodeEnv);
-    await app.init();
+    // Listen on IPv4 loopback, as test/support/create-test-app.ts does. Left
+    // unbound, supertest listens on port 0 of `::` and then calls
+    // 127.0.0.1:<port>; another process can still bind 127.0.0.1 on that
+    // port and answer instead (seen as a 404 for /api-json in a parallel run).
+    await app.listen(0, '127.0.0.1');
     return served;
   };
 
