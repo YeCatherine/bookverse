@@ -9,19 +9,25 @@ import {
   it,
   vi,
 } from 'vitest';
-import { SearchCommand } from './SearchCommand';
+import { loadPalette, SearchCommand } from './SearchCommand';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-// cmdk and Radix use browser APIs jsdom lacks.
-beforeAll(() => {
+beforeAll(async () => {
+  // cmdk and Radix use browser APIs jsdom lacks.
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
     disconnect() {}
   } as never;
   Element.prototype.scrollIntoView ??= () => {};
+  // Load the dialog's code first, as hovering the button does. Otherwise the
+  // first test waited for the chunk and for React to swap out the loading
+  // stand-in, which on a busy machine took longer than findBy's 1 s. Typing
+  // while the chunk is still loading is tested in
+  // packages/e2e/tests/fullstack/search-palette.spec.ts.
+  await loadPalette();
 });
 
 const books = [

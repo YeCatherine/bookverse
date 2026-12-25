@@ -2,10 +2,22 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
+type PaletteModule = typeof import('@/components/SearchPalette');
+
 // The dialog (cmdk + Radix, ~30 KB) is its own chunk: fetched on first open,
 // or earlier when the pointer or focus reaches the button.
-const loadPalette = () => import('@/components/SearchPalette');
-const SearchPalette = lazy(loadPalette);
+let loaded: PaletteModule | undefined;
+export const loadPalette = () =>
+  import('@/components/SearchPalette').then((module) => (loaded = module));
+// If the chunk is already here, give React.lazy a thenable that has already
+// settled, so the dialog itself renders on the first open. A promise, even a
+// resolved one, makes lazy show the loading stand-in first, and React keeps a
+// shown fallback for at least 300 ms.
+const settled = (module: PaletteModule) =>
+  ({
+    then: (resolve: (value: PaletteModule) => void) => resolve(module),
+  }) as Promise<PaletteModule>;
+const SearchPalette = lazy(() => (loaded ? settled(loaded) : loadPalette()));
 
 /**
  * Search palette trigger: the "Search books" button, and Ctrl+K / ⌘K from
