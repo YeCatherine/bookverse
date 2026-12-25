@@ -70,9 +70,15 @@ export function useAnnotations(
     let current = true;
     getAnnotations(bookId)
       .then((all) => {
-        if (current) {
-          setStored(all.filter((a) => a.chapter === chapter).map(fromApi));
-        }
+        if (!current) return;
+        const loaded = all.filter((a) => a.chapter === chapter).map(fromApi);
+        const known = new Set(loaded.map((a) => a.clientId));
+        // Keep highlights added while the list was loading: the list was
+        // asked for before they existed, so it does not have them.
+        setStored((local) => [
+          ...loaded,
+          ...local.filter((a) => !known.has(a.clientId)),
+        ]);
       })
       .catch(() => current && setMessage('Could not load your highlights.'));
     return () => {
