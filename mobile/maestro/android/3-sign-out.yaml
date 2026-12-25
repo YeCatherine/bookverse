@@ -1,4 +1,8 @@
 # Expo Go on the Android emulator; steps in ../steps/3-sign-out.yaml.
 appId: host.exp.exponent
 ---
+# End the app first, here where the app id is right for the platform (in the
+# steps file stopApp would get the placeholder id). Opening the app's link
+# while it shows a book only brings Expo Go to the front.
+- stopApp
 - runFlow: ../steps/3-sign-out.yaml
