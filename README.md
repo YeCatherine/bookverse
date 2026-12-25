@@ -14,8 +14,10 @@ round of review found more problems in the same areas; those are fixed too
 - **Entitlements**: "offline allowed" was a hidden button, not a server check.
 - **The login rate limit** was a race: 20 parallel guesses all got through.
 
-No external review of the whole project has been done yet, so this README
-makes no review claim. It states what was measured, with the command.
+No external review of the whole project has been done yet. The three
+internal principal review rounds of December 2026, their findings and the
+verdict are in [docs/reviews/2026-12-principal-review.md](docs/reviews/2026-12-principal-review.md).
+This README states what was measured, with the command.
 
 Set-up steps, commands and API notes are in [docs/reference.md](docs/reference.md).
 Decision records: [docs/decisions.md](docs/decisions.md). Undoing a release:
