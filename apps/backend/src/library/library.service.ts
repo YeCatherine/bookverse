@@ -70,11 +70,11 @@ export class LibraryService {
     await this.ensureShelves(ownerId);
     const lists = await this.lists
       .createQueryBuilder('list')
-      .loadRelationCountAndMap('list.bookCount', 'list.items')
       .where('list.ownerId = :ownerId', { ownerId })
       .orderBy('list.createdAt', 'ASC')
       .addOrderBy('list.id', 'ASC')
       .getMany();
+    const bookCounts = await this.bookCountsOf(lists.map((list) => list.id));
     const shelfOrder = (list: ReadingList) =>
       list.kind === null
         ? SHELVES.length
@@ -88,10 +88,23 @@ export class LibraryService {
         id: list.id,
         name: list.name,
         kind: list.kind,
-        bookCount: (list as ReadingList & { bookCount: number }).bookCount,
+        bookCount: bookCounts.get(list.id) ?? 0,
         createdAt: list.createdAt,
         updatedAt: list.updatedAt,
       }));
+  }
+
+  /** Number of books on each of the given lists, in one query. */
+  private async bookCountsOf(listIds: number[]): Promise<Map<number, number>> {
+    if (listIds.length === 0) return new Map();
+    const rows = await this.items
+      .createQueryBuilder('item')
+      .select('item.listId', 'listId')
+      .addSelect('COUNT(*)', 'count')
+      .where('item.listId IN (:...listIds)', { listIds })
+      .groupBy('item.listId')
+      .getRawMany<{ listId: number | string; count: number | string }>();
+    return new Map(rows.map((row) => [Number(row.listId), Number(row.count)]));
   }
 
   /** Creates any missing shelf; the unique (owner, kind) index ignores races. */

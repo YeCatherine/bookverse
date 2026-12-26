@@ -211,14 +211,17 @@ describe('GraphQL catalog (e2e)', () => {
   });
 
   describe('internal failures', () => {
-    // What the mysql driver reports when a table is missing: it names the
+    // What mysql2 reports when a table is missing: the message names the
     // schema and table, which clients must never see.
     const tableMissing = () =>
       new QueryFailedError(
         'SELECT 1',
         [],
-        new Error(
-          "ER_NO_SUCH_TABLE: Table 'bookverse_test.author' doesn't exist",
+        Object.assign(
+          new Error("Table 'bookverse_test.author' doesn't exist"),
+          {
+            code: 'ER_NO_SUCH_TABLE',
+          },
         ),
       );
     const MASKED = {
@@ -250,7 +253,7 @@ describe('GraphQL catalog (e2e)', () => {
       ]);
       // The real cause stays in the server log.
       expect(logged).toHaveBeenCalledWith(
-        expect.stringContaining('ER_NO_SUCH_TABLE'),
+        expect.stringContaining("Table 'bookverse_test.author' doesn't exist"),
         expect.anything(),
       );
     });

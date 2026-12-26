@@ -1,5 +1,5 @@
 import { DataSource, EntityManager } from 'typeorm';
-import { MysqlConnectionOptions } from 'typeorm/driver/mysql/MysqlConnectionOptions';
+import type { MysqlDataSourceOptions } from 'typeorm/driver/mysql/MysqlDataSourceOptions';
 import { Author } from '../../author/entities/author.entity';
 import { Book } from '../../book/entities/book.entity';
 import { truncateAllTables } from '../truncate';
@@ -35,7 +35,7 @@ export async function seedCatalog(
   }: { reset?: boolean; confirmReset?: boolean } = {},
 ): Promise<SeedResult> {
   if (reset) {
-    const options = dataSource.options as MysqlConnectionOptions;
+    const options = dataSource.options as MysqlDataSourceOptions;
     assertResetAllowed({
       confirmed: confirmReset,
       host: options.host,

@@ -101,7 +101,7 @@ describe('Book chapters (e2e)', () => {
         'INSERT INTO chapter (bookId, position, title, body) VALUES (?, 1, ?, ?)',
         [bookId, 'Duplicate', 'x'],
       ),
-    ).rejects.toThrow(/ER_DUP_ENTRY/);
+    ).rejects.toMatchObject({ code: 'ER_DUP_ENTRY' });
   });
 
   it('deletes the chapters together with their book', async () => {

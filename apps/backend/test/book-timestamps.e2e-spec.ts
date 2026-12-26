@@ -42,7 +42,7 @@ describe('Book timestamps (e2e)', () => {
     const before = (await http().get(`/book/${created.body.id}`).expect(200))
       .body;
 
-    // TypeORM 0.3.17 writes `updatedAt = CURRENT_TIMESTAMP` (whole seconds)
+    // TypeORM writes `updatedAt = CURRENT_TIMESTAMP` (whole seconds)
     // on update, while inserts get microseconds, so wait past the next
     // second for the comparison to be meaningful.
     await pause(1100);

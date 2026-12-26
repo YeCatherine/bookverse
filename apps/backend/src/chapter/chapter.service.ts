@@ -107,7 +107,7 @@ export class ChapterService {
   }
 
   private async assertBookExists(bookId: number) {
-    if (!(await this.books.exist({ where: { id: bookId } }))) {
+    if (!(await this.books.exists({ where: { id: bookId } }))) {
       throw new NotFoundException(`Book #${bookId} not found`);
     }
   }
