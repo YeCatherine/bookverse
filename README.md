@@ -94,7 +94,7 @@ Why it is built this way, and what each choice costs:
   title and author.
 - **3D library:** the catalogue as a bookcase drawn with three.js. Pick a book and
   it comes off the shelf. Every book is also a plain link below, so the page works
-  with a keyboard, a screen reader or no WebGL. Only this page loads three.js.
+  with a keyboard, a screen reader or no graphics card. Only this page loads three.js.
 - **Reader:** chapters with reading settings, light and dark themes, and a
   place that is kept between web and phone.
 - **Highlights and notes:** they mark the same text on web and phone. If a note

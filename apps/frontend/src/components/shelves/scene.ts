@@ -99,15 +99,31 @@ async function loadCover(url: string) {
   };
 }
 
+/** Without a graphics card one picture can hold the processor for seconds. */
+function drawsInSoftware(
+  gl: WebGLRenderingContext | WebGL2RenderingContext,
+): boolean {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(
+    String(name),
+  );
+}
+
 /**
  * A bookcase with the given books, cover out. It draws only while something
- * moves. Throws when the browser has no WebGL; the page then shows covers.
+ * moves. Throws when the browser has no WebGL, or only a slow software one; the
+ * page then shows covers.
  */
 export function createShelfScene(
   host: HTMLElement,
   { books, reducedMotion, onSelect, onLost }: Options,
 ): ShelfScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  if (drawsInSoftware(renderer.getContext())) {
+    renderer.dispose();
+    throw new Error('3D here is drawn by the processor');
+  }
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;

@@ -1,16 +1,29 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './api-mock';
 
-// 3D without a graphics card is slow, so these run one by one, with more time.
-test.describe.configure({ mode: 'default', timeout: 120_000 });
-
 const bookcase = (page: Page) => page.getByTestId('bookcase');
 
-/** Test machines draw 3D without a graphics card, so the first picture is slow. */
 const drawn = (page: Page) =>
   expect(bookcase(page)).toHaveAttribute('data-state', 'ready', {
-    timeout: 60_000,
+    timeout: 20_000,
   });
+
+/**
+ * Test machines have no graphics card, where the page shows covers instead.
+ * This accepts their slow software 3D, and drops the animation to save frames.
+ */
+async function allowSoftware3D(page: Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const UNMASKED_RENDERER = 0x9246;
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      return name === UNMASKED_RENDERER
+        ? 'Test graphics card'
+        : original.call(this, name);
+    };
+  });
+}
 
 /** Clicks across the case until a book comes out. */
 async function pickABook(page: Page) {
@@ -36,6 +49,7 @@ for (const width of [390, 1280]) {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
+    await allowSoftware3D(page);
     await mockApi(page);
     await page.goto('/shelves');
     await drawn(page);
@@ -65,22 +79,10 @@ test('every book on the shelves is a link that needs no pointer', async ({
   await expect(link).toContainText('Marin Ellery');
   await link.focus();
   await page.keyboard.press('Enter');
-  // The 3D picture may still be starting, slowly without a graphics card.
-  await expect(page).toHaveURL(/\/book\/2$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/book\/2$/);
 });
 
-test('without WebGL the shelves show covers', async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      type: string,
-      ...rest: unknown[]
-    ) {
-      if (type.startsWith('webgl')) return null;
-      return Reflect.apply(original, this, [type, ...rest]);
-    } as typeof original;
-  });
+test('without a graphics card the shelves show covers', async ({ page }) => {
   await mockApi(page);
   await page.goto('/shelves');
   await expect(
@@ -97,6 +99,7 @@ test('only the shelves page loads three.js', async ({ page }) => {
   });
   const loaded = async () =>
     (await Promise.all(scripts)).some((text) => text.includes('WebGLRenderer'));
+  await allowSoftware3D(page);
   await mockApi(page);
   await page.goto('/', { waitUntil: 'networkidle' });
   expect(await loaded()).toBe(false);
