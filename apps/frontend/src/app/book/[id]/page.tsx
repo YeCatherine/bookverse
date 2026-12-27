@@ -83,32 +83,38 @@ export default async function BookPage({ params }: Params) {
   const author = authorName(book.author);
 
   return (
-    <article className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
+    <article>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: scriptJson(structuredData(book)) }}
       />
-      <div className="grid gap-8 sm:gap-12 sm:grid-cols-[200px_1fr]">
-        <BookCover id={book.id} title={book.title} width={200} priority />
-        <div>
-          <p className="bv-eyebrow">Book</p>
-          <h1 className="mt-2 font-heading text-4xl font-semibold sm:text-5xl">
-            {book.title}
-          </h1>
-          {book.author && (
-            <p className="mt-2 text-xl italic text-forma-muted">
-              <Link
-                href={`/author/${book.author.id}`}
-                className="underline-offset-4 hover:text-forma-accent-text hover:underline"
-              >
-                {author}
-              </Link>
-            </p>
-          )}
-          {/* A calendar day from the API, shown as is: converting it to a
-              Date would move it to the previous day west of UTC. */}
-          <p className="mt-4">Release date: {book.releaseDate}</p>
-          <p className="text-forma-muted">{book.pageCount} pages</p>
+      <header className="bv-hero">
+        <div className="mx-auto grid max-w-4xl items-end gap-8 px-4 py-10 sm:grid-cols-[200px_1fr] sm:gap-12 sm:py-14">
+          <BookCover id={book.id} title={book.title} width={200} priority />
+          <div>
+            <p className="bv-eyebrow">Book</p>
+            <h1 className="mt-3 font-heading text-4xl font-semibold sm:text-6xl">
+              {book.title}
+            </h1>
+            {book.author && (
+              <p className="mt-3 text-xl italic text-[#e9dcc6]">
+                <Link
+                  href={`/author/${book.author.id}`}
+                  className="underline-offset-4 hover:text-white hover:underline"
+                >
+                  {author}
+                </Link>
+              </p>
+            )}
+            {/* A calendar day from the API, shown as is: converting it to a
+                Date would move it to the previous day west of UTC. */}
+            <p className="mt-6">Release date: {book.releaseDate}</p>
+            <p className="text-[#e9dcc6]">{book.pageCount} pages</p>
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto max-w-4xl px-4 pb-14 pt-6">
+        <div className="sm:ml-[248px]">
           <ShareLink url={`${SITE_URL}/book/${book.id}`} title={book.title} />
           <AddToList bookId={book.id} title={book.title} />
           <ContinueReading bookId={book.id} />

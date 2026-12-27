@@ -90,6 +90,29 @@ h3 {
   --forma-color-focus-ring: #f0d8a4;
 }
 
+/* A full page in the same burgundy. */
+.bv-stage {
+  min-height: calc(100vh - 5rem);
+}
+.bv-hero :focus-visible {
+  outline-color: #f0d8a4;
+}
+
+/* The gilt action on burgundy. */
+.bv-gilt-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: var(--forma-radius-control);
+  background: linear-gradient(180deg, #f0d8a4, #d9b066);
+  padding: 0 1.25rem;
+  color: #2b0a13;
+  font-weight: 600;
+}
+.bv-gilt-button:hover {
+  background: #f5e3ba;
+}
+
 /* A cover as an object: a shadow under it. */
 .bv-cover {
   box-shadow: var(--bv-shadow-book);

@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { API_BASE_URL } from '@/lib/api';
+import { CASE_SIZE } from '@/lib/shelf-layout';
 import type { Book } from '@/types/ContentItems';
 
 /**
@@ -134,6 +135,44 @@ const SEARCH_QUERY = `query Search($filter: BookFilter, $first: Int!, $after: St
     edges { node { id title releaseDate author { id firstName lastName } } }
   }
 }`;
+
+const SHELF_QUERY = `query Shelf($first: Int!, $after: String) {
+  books(first: $first, after: $after) {
+    totalCount
+    pageInfo { hasNextPage endCursor }
+    edges { node { id title pageCount author { id firstName lastName } } }
+  }
+}`;
+
+export type Shelf = {
+  books: (Omit<BookCard, 'releaseDate'> & { pageCount: number })[];
+  totalCount: number;
+  /** Where the next bookcase starts, or null at the end. */
+  next: string | null;
+};
+
+/** One bookcase of the catalogue, starting after a cursor. */
+export async function getShelf(after?: string): Promise<Shelf> {
+  const { data } = await graphql<{
+    books: {
+      totalCount: number;
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      edges: { node: Shelf['books'][number] }[];
+    };
+  }>(
+    'Shelf',
+    SHELF_QUERY,
+    { first: CASE_SIZE, after: after ?? null },
+    'the shelves',
+  );
+  if (!data) throw new ApiUnavailableError('the shelves');
+  const { edges, pageInfo, totalCount } = data.books;
+  return {
+    books: edges.map(({ node }) => node),
+    totalCount,
+    next: pageInfo.hasNextPage ? pageInfo.endCursor : null,
+  };
+}
 
 /** Books matching `filter`, 20 at a time; `userError` for a bad filter. */
 export async function searchBooks(

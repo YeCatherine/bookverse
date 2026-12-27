@@ -12,6 +12,7 @@ const pages: Array<{ name: string; path: string; ready: RegExp }> = [
   { name: 'catalogue', path: '/book', ready: /The Quiet Grove/ },
   { name: 'book', path: '/book/1', ready: /Release date: 2023-04-18/ },
   { name: 'reader', path: '/book/1/chapter/1', ready: /Chapter 1: Arrival/ },
+  // The 3D bookcase is not here: its pixels depend on the graphics card.
   { name: 'search', path: '/search?q=ellery', ready: /2 books found/ },
   { name: 'signin', path: '/signin', ready: /New to BookVerse/ },
 ];

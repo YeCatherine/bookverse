@@ -137,6 +137,7 @@ function graphqlRoute(body) {
   const variables = body.variables ?? {};
   switch (body.operationName) {
     case 'Discover':
+    case 'Shelf':
     case 'Search': {
       const filter = variables.filter;
       if (

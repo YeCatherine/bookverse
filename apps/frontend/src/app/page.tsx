@@ -89,6 +89,12 @@ export default async function Home() {
               </div>
               <Button type="submit">Search</Button>
             </form>
+            <Link
+              href="/shelves"
+              className="mt-6 inline-flex min-h-11 items-center text-lg text-[#e6c684] underline decoration-1 underline-offset-8"
+            >
+              Walk along the shelves in 3D
+            </Link>
           </div>
           {books && books.length >= 3 && (
             <HeroBooks books={books.slice(0, 3)} />

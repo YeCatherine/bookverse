@@ -13,6 +13,7 @@ const routes: Array<{ path: string; ready: RegExp }> = [
   { path: '/', ready: /Find your next book/ },
   { path: '/book', ready: /The Quiet Grove/ },
   { path: '/author', ready: /Elise Rowan/ },
+  { path: '/shelves', ready: /On these shelves/ },
   { path: '/book/1', ready: /Release date: 2023-04-18/ },
   { path: '/author/1', ready: /Books by Elise Rowan/ },
   { path: '/book/1/chapter/1', ready: /Chapter 1: Arrival/ },

@@ -4,6 +4,7 @@ import { api, apiResponseMessage } from '@/lib/api';
 import Link from 'next/link';
 import { Button, Card } from '@forma/ui';
 import { RequestError } from '@/components/ui/RequestError';
+import { BookCover } from '@/components/BookCover';
 
 /**
  * Capitalizes the first letter of the given string.
@@ -175,9 +176,20 @@ const ContentListItems: FC<ContentListItemsProps> = ({
             key={contentItem.id}
             className="flex items-center justify-between gap-4"
           >
+            {entity === 'book' && (
+              // The title link beside it names the book.
+              <span aria-hidden="true" className="shrink-0">
+                <BookCover
+                  id={Number(contentItem.id)}
+                  title={title}
+                  width={48}
+                  className="!rounded-md"
+                />
+              </span>
+            )}
             <Link
               href={`/${entity}/${contentItem.id}`}
-              className="font-heading text-xl text-forma-text underline-offset-4 hover:text-forma-accent-text hover:underline"
+              className="mr-auto font-heading text-xl text-forma-text underline-offset-4 hover:text-forma-accent-text hover:underline"
             >
               {title}
             </Link>
