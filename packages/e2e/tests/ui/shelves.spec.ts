@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './api-mock';
 
+// 3D without a graphics card is slow, so these run one by one, with more time.
+test.describe.configure({ mode: 'default', timeout: 120_000 });
+
 const bookcase = (page: Page) => page.getByTestId('bookcase');
 
 /** Test machines draw 3D without a graphics card, so the first picture is slow. */
 const drawn = (page: Page) =>
   expect(bookcase(page)).toHaveAttribute('data-state', 'ready', {
-    timeout: 20_000,
+    timeout: 60_000,
   });
 
 /** Clicks across the case until a book comes out. */
@@ -63,7 +66,7 @@ test('every book on the shelves is a link that needs no pointer', async ({
   await link.focus();
   await page.keyboard.press('Enter');
   // The 3D picture may still be starting, slowly without a graphics card.
-  await expect(page).toHaveURL(/\/book\/2$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/book\/2$/, { timeout: 60_000 });
 });
 
 test('without WebGL the shelves show covers', async ({ page }) => {

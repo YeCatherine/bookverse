@@ -8,6 +8,8 @@ for (const width of [390, 1200]) {
     test(`a book opened from a scrolled ${from} starts at the top (${width}px)`, async ({
       page,
     }) => {
+      // The shelves draw 3D, slowly without a graphics card.
+      if (from === '/shelves') test.setTimeout(120_000);
       // Low enough for the short test catalogue to scroll.
       await page.setViewportSize({
         width,
@@ -22,7 +24,9 @@ for (const width of [390, 1200]) {
         expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
         // A click from the page itself, so the test tool scrolls nothing.
         await link.evaluate((a: HTMLElement) => a.click());
-        await expect(page.getByText(/^Release date/)).toBeVisible();
+        await expect(page.getByText(/^Release date/)).toBeVisible({
+          timeout: 60_000,
+        });
         // The position is final only once the page has its full height.
         await page.waitForTimeout(500);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
