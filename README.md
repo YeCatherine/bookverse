@@ -157,13 +157,12 @@ Each choice names what it costs.
 
 ### Checks run for this write-up
 
-Run on 2026-12-27 (UTC), the offline sync measurement on 2026-12-22, on one
-Apple-silicon laptop (14 CPUs) with Node v24.24.0 from `.nvmrc`. The laptop
-was shared: the 1-minute load average was 9.96 at the start and 8.01 at the
-end of the sync measurement (the
-`machine` block of the measurement JSON; not recorded for the other runs), so
-read counts, not times. Ports 7341 to 7343 were used for the servers and
-throw-away databases.
+Run on 2026-12-27 on an Apple M1 laptop (8 CPUs) with Node v24.24.0 from
+`.nvmrc`. The offline sync measurement is from 2026-12-22, on another
+Apple-silicon laptop (14 CPUs). That one was shared: the 1-minute load average
+was 9.96 at the start and 8.01 at the end (the `machine` block of the
+measurement JSON; not recorded for the other runs), so read counts, not times.
+Ports 7341 to 7344 were used for the servers and throw-away databases.
 
 | Check                                     | Command                                                                             | Result                            |
 | ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
