@@ -223,6 +223,41 @@ describe('Accounts and sessions (e2e)', () => {
       .expect(200);
   });
 
+  it('gives no fresh guesses to other spellings of a locked email', async () => {
+    await signUp(app, 'Reader Spelled');
+    const attempt = (email: string, pw: string) =>
+      http().post('/auth/login').set(CSRF).send({ email, password: pw });
+    for (let i = 0; i < 5; i++)
+      await attempt('reader-spelled@example.test', 'wrong').expect(401);
+    await attempt('reader-spelled@example.test', password).expect(429);
+
+    // Under an accent-insensitive collation MySQL finds the same account
+    // for each of these, while the limit counts them as new emails. Even
+    // the right password must not get in this way.
+    const statuses: Record<string, number> = {};
+    for (const email of [
+      're\u00e1der-spelled@example.test',
+      'reader-spelled@example.test\u200b',
+      'rea\u200bder-spelled@example.test',
+      'rea\u0001der-spelled@example.test',
+    ])
+      statuses[JSON.stringify(email)] = (await attempt(email, password)).status;
+    expect(new Set(Object.values(statuses))).toEqual(new Set([401]));
+  });
+
+  it('locks an unknown email out exactly like a known one', async () => {
+    const attempt = () =>
+      http()
+        .post('/auth/login')
+        .set(CSRF)
+        .send({ email: 'nobody-here@example.test', password });
+    for (let i = 0; i < 5; i++) await attempt().expect(401);
+    const locked = await attempt().expect(429);
+    expect(locked.body.message).toBe(
+      'Too many sign-in attempts. Try again in 15 minutes.',
+    );
+  });
+
   it('allows no more than five guesses when they arrive at the same time', async () => {
     await signUp(app, 'Reader Raced');
     const attempt = () =>

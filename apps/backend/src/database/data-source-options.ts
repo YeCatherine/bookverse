@@ -16,6 +16,7 @@ import { CreateAccountsAndLibrary1797391699000 } from './migrations/179739169900
 import { AddReadingListShelves1797397719000 } from './migrations/1797397719000-AddReadingListShelves';
 import { CreateReadingProgressAndAnnotations1797404000000 } from './migrations/1797404000000-CreateReadingProgressAndAnnotations';
 import { AddBookOfflineAllowed1797420000000 } from './migrations/1797420000000-AddBookOfflineAllowed';
+import { AccountEmailExactMatch1798365600000 } from './migrations/1798365600000-AccountEmailExactMatch';
 
 export const entities = [
   Author,
@@ -39,6 +40,7 @@ export const migrations = [
   AddReadingListShelves1797397719000,
   CreateReadingProgressAndAnnotations1797404000000,
   AddBookOfflineAllowed1797420000000,
+  AccountEmailExactMatch1798365600000,
 ];
 
 /**

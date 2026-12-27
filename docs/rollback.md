@@ -38,6 +38,7 @@ independent processes; roll back the frontend first if only it changed.
 | AddReadingListShelves               | drops the `kind` column: lists stay, but which of them are the three shelves is lost   |
 | CreateReadingProgressAndAnnotations | refuses while progress or notes hold rows                                              |
 | AddBookOfflineAllowed               | drops the `offlineAllowed` column: books stay, which of them may be downloaded is lost |
+| AccountEmailExactMatch              | emails ignore accents again; refuses while two accounts differ only by accents         |
 
 ## Sessions and roles
 

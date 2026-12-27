@@ -345,7 +345,9 @@ Design choices:
   JWT cannot do without a deny-list. Responses never contain the token.
 - **Passwords** are 12–128 characters, hashed with Argon2id
   (`@node-rs/argon2`, OWASP minimum parameters; prebuilt binaries, no
-  install script). Emails are trimmed and lower-cased. A wrong password
+  install script). Emails are trimmed and lower-cased, and compared
+  exactly (`utf8mb4_bin`), so another spelling (an accent, a zero-width
+  character) is another email, not a way around the sign-in limit. A wrong password
   and an unknown email get the same `401` message and take the same time.
   After five wrong passwords for one email within 15 minutes, sign-in for
   that email answers `429` until the window ends. Each address may also

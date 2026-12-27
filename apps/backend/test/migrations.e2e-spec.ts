@@ -384,7 +384,7 @@ describe('Schema migrations (e2e)', () => {
       await ds.query('SELECT title, offlineAllowed FROM book ORDER BY id'),
     ).toEqual([{ title: 'The Quiet Grove', offlineAllowed: 0 }]);
 
-    await ds.undoLastMigration();
+    await undoNewerThan(ds, 'CreateReadingProgressAndAnnotations1797404000000');
     const columns = await ds.query(
       "SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'book'",
     );
@@ -394,6 +394,49 @@ describe('Schema migrations (e2e)', () => {
     expect(await ds.query('SELECT title FROM book')).toEqual([
       { title: 'The Quiet Grove' },
     ]);
+  });
+
+  it('compares emails exactly, keeping every account, and refuses to go back when that would merge two', async () => {
+    const ds = await freshDatabase('bv_email_exact');
+    await undoableRunUpTo(ds, 'AddBookOfflineAllowed1797420000000');
+    const add = (email: string) =>
+      ds.query(
+        "INSERT INTO account (email, displayName, passwordHash, updatedAt) VALUES (?, 'Reader', 'not-a-real-hash', '2024-02-03 04:05:06.654321')",
+        [email],
+      );
+    const accounts = () =>
+      ds.query(
+        "SELECT email, DATE_FORMAT(updatedAt, '%Y-%m-%d %H:%i:%s.%f') AS updatedAt FROM account ORDER BY id",
+      );
+    const updatedAt = '2024-02-03 04:05:06.654321';
+    await add('rene@example.test');
+    // Not written by the API (it lower-cases), but it could sign in before.
+    await add('By.Hand@example.test');
+
+    await ds.runMigrations();
+    expect(await accounts()).toEqual([
+      { email: 'rene@example.test', updatedAt },
+      { email: 'by.hand@example.test', updatedAt },
+    ]);
+    const find = (email: string) =>
+      ds.query('SELECT id FROM account WHERE email = ?', [email]);
+    expect(await find('ren\u00e9@example.test')).toEqual([]);
+    expect(await find('rene@example.test')).toHaveLength(1);
+
+    // Another mailbox now, so another account; the old column cannot hold both.
+    await add('ren\u00e9@example.test');
+    await expect(
+      undoNewerThan(ds, 'AddBookOfflineAllowed1797420000000'),
+    ).rejects.toThrow(/Duplicate entry/);
+    expect(await accounts()).toHaveLength(3);
+    expect(await find('rene@example.test')).toHaveLength(1);
+
+    await ds.query('DELETE FROM account WHERE email = ?', [
+      'ren\u00e9@example.test',
+    ]);
+    await undoNewerThan(ds, 'AddBookOfflineAllowed1797420000000');
+    expect(await accounts()).toHaveLength(2);
+    expect(await find('ren\u00e9@example.test')).toHaveLength(1);
   });
 
   it('adopts a database that synchronize created before migrations', async () => {
