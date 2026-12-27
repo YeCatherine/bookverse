@@ -123,3 +123,13 @@ test('Metro watches only shared packages, never an app folder', () => {
   assert.doesNotMatch(metro, /['"`/]apps\//, 'metro.config.js names apps/');
   assert.match(metro, /packages\/annotations/);
 });
+
+test('docker-compose pins the MySQL that knows its options and listens on this machine only', () => {
+  const compose = readFileSync(join(ROOT, 'docker-compose.yml'), 'utf8');
+  // MySQL 8.4 removed --default-authentication-plugin and exits on it.
+  assert.match(compose, /^\s*image: mysql:8\.0$/m);
+  const ports = [...compose.matchAll(/^\s*- ['"]?(\S*:\d+)['"]?$/gm)].map(
+    (match) => match[1]
+  );
+  assert.deepEqual(ports, ['127.0.0.1:3306:3306', '127.0.0.1:8081:8080']);
+});
