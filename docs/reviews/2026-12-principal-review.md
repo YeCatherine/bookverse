@@ -5,7 +5,7 @@ Verdict: **Approve with nits**, given by the third review round.
 This records three internal principal-level reviews of the
 `feat/bookverse-platform` branch. It is not an external review. Every commit
 named below is in `git log`, and every test path exists in this repository.
-The README states which of these tests were run against the old code first
+[The defect list](../defects.md) states which of these tests were run against the old code first
 and failed, and which passed before and after as regression guards.
 
 ## The three rounds
@@ -21,7 +21,7 @@ All three rounds ran on 2026-12-21. Commit times below are from `git log`
 
 Round 3 reviewed the branch at `ab66e54` and gave the verdict.
 
-The README calls rounds 1 and 2 the "second round" and the "third round",
+[The defect list](../defects.md) calls rounds 1 and 2 the "second round" and the "third round",
 because its first table lists three older defects fixed on 2026-12-18
 (`4e9bff1`, `9e4e57f`, `eafadbb`). Those older fixes are not part of this
 review.
@@ -92,5 +92,5 @@ No finding from the three rounds is open in the code. These limits remain:
   a native renderer was used, and no real phone was tested.
 - The A to B to A fixes are covered by store tests only, not by a native
   end-to-end flow.
-- The README's "Known limitations" section lists the design limits that
+- [docs/limitations.md](../limitations.md) lists the design limits that
   remain, such as login limits that are kept per process.

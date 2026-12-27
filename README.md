@@ -1,87 +1,42 @@
-# BookVerse
+# BookVerse: read on web and phone, online or offline
 
-BookVerse is a reading platform built as an Nx monorepo: a NestJS API, a
-Next.js web app and an Expo mobile app. Readers keep their place, highlights
-and notes between web and phone, read offline, and download titles that the
-rights holder allows to be kept on a device. Editors manage the catalogue.
-Sync is by request: each client sends its changes and reads the other's when
-it opens or reloads a book. The API pushes nothing to an open page.
+BookVerse is a platform for reading books. Readers browse a catalogue, read on
+the web or on a phone, and keep their place, highlights and notes in both.
+Notes written without a connection are saved on the phone and sent once it is
+back, with none lost or doubled. Editors manage the books and decide which
+titles may be kept offline.
 
-Three parts were hard. Each had defects, each fix has a test, and a later
-round of review found more problems in the same areas; those are fixed too
-(second table below):
+![BookVerse home page: a search box and generated book covers](docs/screens/discover.png)
 
-- **The offline queue** lost notes when the API answered 5xx and when a reader
-  signed out.
-- **Entitlements**: "offline allowed" was a hidden button, not a server check.
-- **The login rate limit** was a race: 20 parallel guesses all got through.
+## Contents
 
-No external review of the whole project has been done yet. The three
-internal principal review rounds of December 2026, their findings and the
-verdict are in [docs/reviews/2026-12-principal-review.md](docs/reviews/2026-12-principal-review.md).
-This README states what was measured, with the command.
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Features](#features)
+- [Screens](#screens)
+- [Results](#results)
+- [Run it](#run-it)
+- [Docs](#docs)
+- [Known limitations](#known-limitations)
 
-Set-up steps, commands and API notes are in [docs/reference.md](docs/reference.md).
-Decision records: [docs/decisions.md](docs/decisions.md). Undoing a release:
-[docs/rollback.md](docs/rollback.md).
+## Tech stack
 
-## The problem
-
-A reader on a train has no signal. They highlight a sentence, write a note,
-read three chapters further, close the app. Later the phone is online again.
-Everything must reach the server exactly once, without undoing what they
-read on their laptop meanwhile. The same reader must not keep a title on a
-device when its rights holder has not agreed to offline copies. And nobody
-should be able to guess a password by firing many requests at once.
-
-| Defect found                                                                                                                                                                                            | Fix                                                                                                                                                                                                                 | Test that guards it                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flush()` dropped a queued change on any status except "offline" and 401, so a 5xx, 408 or 429 lost it. Signing out replaced saved state with an empty one, outbox included. (commit `4e9bff1`)         | 5xx, 408 and 429 stop the loop and keep everything. Unsent changes are parked under the account id and returned only to that account. (How a refused 4xx is handled changed later: see the second table.)           | `mobile/src/model.test.ts`: "keeps every change when the API answers 500" (also 502, 503, 408, 429), "keeps unsent changes through sign-out and gives them back to the same account only"                       |
-| `GET /book/:id/download` needed no session, so anyone could fetch a permitted title whole. The Expo app kept online-only chapters and kept text after the editor withdrew the right. (commit `9e4e57f`) | A download needs a signed-in reader (401), then the rights check (403). The app keeps text only for titles marked `offlineAllowed` and drops it when the right goes.                                                | `apps/backend/test/downloads.e2e-spec.ts`: "a download needs a signed-in reader, even for a permitted book"; `mobile/src/model.test.ts`: "drops kept text when an editor withdraws the right or the title goes" |
-| The limit of five wrong passwords per email was checked before the Argon2 verify and recorded after it, so parallel requests all passed. (commit `eafadbb`)                                             | `LoginThrottle.begin(email)` checks and counts in one synchronous step, before the first `await`. The map is bounded (`MAX_TRACKED` in `login-throttle.ts`; locked emails are never evicted: see the second table). | `apps/backend/test/auth.e2e-spec.ts`: 20 parallel guesses give 5 times 401 and 15 times 429, and then even the right password is refused                                                                        |
-
-Second round, found by a later review of the same code. Each test below was
-run against the old code first and failed; the fix made it pass. The commits
-are in `git log`.
-
-| Defect found                                                                                                                                  | Fix                                                                                                                                                                                                                           | Test                                                                                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The phone rebuilt each book without `offlineAllowed`, so it never kept a book offline and dropped kept text. (`01102e0`)                      | `listBooks` passes the flag through.                                                                                                                                                                                          | `mobile/src/api.test.ts`: the API's book list through `withBooks` to `mayKeepOffline`                                                                    |
-| A change the API refused (4xx) vanished without a trace. (`5954adf`)                                                                          | It goes to a needs-attention list, shown as text with a Dismiss button in the sync status. A 4xx counts as final only when the body has the API's error shape (`statusCode`); any other 4xx (portal, proxy) waits like a 5xx. | `mobile/src/model.test.ts` "changes the API refuses"; `mobile/src/api.test.ts` "what counts as the API refusing a request"                               |
-| An account change during a sync mixed data: the old account's answer landed in the new one and its queue was sent as the new one. (`466c640`) | Each sync carries its account id: it stops when the account changes, and its answer goes to what that account parked. Answers to book requests for a former account are ignored.                                              | `mobile/src/store.test.tsx` "a sync that is running when the account changes", "a book opened while the account changes"                                 |
-| Flooding new emails evicted a locked-out email and cleared the lockout. (`3590af4`)                                                           | A locked email is never evicted; when every tracked email is locked, a new email gets 429.                                                                                                                                    | `apps/backend/src/auth/login-throttle.spec.ts`: "keeps a locked email locked while new emails flood the map"                                             |
-| Web downloads stayed after sign-out and after the right was withdrawn. (`627f37c`)                                                            | Sign-out deletes the downloads cache. Online, the downloads page and the offline reader check the book's `offlineAllowed` and remove a withdrawn copy.                                                                        | `apps/frontend/src/components/account/AccountProvider.test.tsx`, `components/offline/DownloadsView.test.tsx`, `packages/e2e/tests/unit/offline.test.mts` |
-| `GET /book?limit=` took any page size. (`6059a38`)                                                                                            | It is capped at 100, like GraphQL.                                                                                                                                                                                            | `apps/backend/src/book/book.controller.spec.ts`: "caps the page size at 100"                                                                             |
-
-What the rights flag protects: it stops a title being kept on a device
-without permission. On the phone, chapter text is kept only for titles the
-API marks `offlineAllowed`, and dropped on the next book-list refresh after
-the right is withdrawn. On the web, downloads are deleted at sign-out and when a
-different account signs in or is found at page load, and are checked against
-the API whenever the downloads page or the offline reader is opened online.
-A copy counts as withdrawn when the flag is off or when the API itself
-answers 404 (its error shape); a 404 from a portal or proxy does not remove
-it. Reading online stays open.
-
-Third round, from a principal re-review. Each test below was run against the
-old code first. The ones that guard a changed behaviour failed and the fix made
-them pass. Four checks passed before and after, as regression guards: the heading
-test in `SyncStatus.test.tsx`, the "stay when the same account signs in again"
-case, the idle assertion added to `store.test.tsx`, and the unit tests of the new
-per-address class (it has no old code; the e2e and service tests failed).
-
-| Defect found                                                                                                                            | Fix                                                                                                                              | Test                                                                                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| The needs-attention container was `accessible`, so on iOS it hid each refused change and its Dismiss button from VoiceOver. (`ffbc907`) | The alert role and live region sit on the heading text only.                                                                     | `mobile/src/SyncStatus.test.tsx` (stand-ins for the native pieces; no native renderer is available without a new dependency) |
-| A refused note showed only its quote, and Dismiss deleted its text. (`9ba9ede`)                                                         | The list item also shows the note text.                                                                                          | `mobile/src/SyncStatus.test.tsx` "shows the note's own text"                                                                 |
-| A sync stopped by an account switch was reported as offline. (`a7c6896`)                                                                | `flush()` reports `cancelled`; the store treats it as idle.                                                                      | `mobile/src/model.test.ts` "reports a flush stopped by an account change as cancelled"                                       |
-| Any 404 removed a web download. (`abfc9b1`)                                                                                             | Only a 404 with the API's error shape counts as withdrawn.                                                                       | `apps/frontend/src/lib/offline-rights.test.ts`                                                                               |
-| The offline reader removed a withdrawn copy without saying why. (`782d316`)                                                             | It says the publisher withdrew offline reading.                                                                                  | `apps/frontend/src/components/offline/OfflineReader.test.tsx`                                                                |
-| Downloads outlived a session that expired without a sign-out. (`41799c8`)                                                               | The browser remembers the last account id and clears downloads when another account signs in, signs up or is found at page load. | `apps/frontend/src/components/account/AccountProvider.test.tsx`                                                              |
-| `GET /` answered template text linking to local Swagger. (`fb71fb8`)                                                                    | It answers `BookVerse API`.                                                                                                      | `apps/backend/src/app.controller.spec.ts`, `test/app.e2e-spec.ts`                                                            |
-| Flooding new emails filled the throttle map, and every new email then got 429. (`e0eb0b5`)                                              | A per-address limit of 60 attempts per 15 minutes, and a map of 100 000 emails.                                                  | `apps/backend/src/auth/login-ip-limit.spec.ts`, `auth.service.spec.ts`, `test/login-limit.e2e-spec.ts`                       |
+| Part               | Built with                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| Web app (PWA)      | Next.js 16, React 19, TypeScript, Tailwind CSS, a service worker for offline books |
+| Phone app          | Expo 58, React Native 0.88, Expo Router, AsyncStorage                              |
+| API                | NestJS 12, REST, read-only GraphQL (Apollo), Swagger                               |
+| Data               | MySQL 8, TypeORM migrations                                                        |
+| Sign-in            | Session cookie with a CSRF header, Argon2 passwords, reader and editor roles       |
+| Design             | The Forma design system on web and phone                                           |
+| Monorepo and tests | Nx, Jest, Vitest, Playwright with axe                                              |
 
 ## Architecture
+
+![Architecture: the Next.js web app and the Expo phone app share the packages/annotations rules and call one NestJS API, which stores everything in MySQL. The web keeps offline books in a service worker cache; the phone keeps chapters and an outbox of unsent changes.](docs/architecture/architecture.png)
+
+<details>
+<summary>The same as a diagram in text, with folder names</summary>
 
 ```mermaid
 flowchart LR
@@ -96,6 +51,8 @@ flowchart LR
   WEB -.-> LIB
   MOB -.-> LIB
 ```
+
+</details>
 
 The write path that matters most is the phone's outbox. Every change is
 written to the device first and sent later:
@@ -125,119 +82,55 @@ written to the device first and sent later:
 The Nx project graph and the import rules between apps are in
 [docs/reference.md](docs/reference.md#monorepo-nx).
 
-## Why this shape, and not something simpler
+Why it is built this way, and what each choice costs:
+[why this shape](docs/why-this-shape.md).
 
-Each choice names what it costs.
+## Features
 
-- **An outbox with a client-chosen id, not "retry the request".** A plain
-  retry duplicates a note when the answer is lost after the server saved it.
-  _Cost:_ a unique index, and one request per edit with no batching.
-- **Sync rules as pure functions** (`flush`, `applyFlush`, `enqueue`,
-  `signedOut`, `signedIn`). The three offline bugs were state decisions,
-  not UI, so unit tests run in milliseconds and the measurement script reuses
-  the app's real code. _Cost:_ a split between rules and the store that runs
-  them.
-- **"Furthest place wins" on the server, not timestamps.** Phone and laptop
-  clocks disagree. The API compares places under a row lock. _Cost:_ a reader
-  cannot move their place backwards by reading an earlier chapter.
-- **Versioned notes, no merge engine.** An edit sends the version it started
-  from; a concurrent change is a 409 with the current copy. _Cost:_ the
-  loser of a race must redo the edit by hand. A CRDT would cost more than
-  the conflicts it removes.
-- **A session cookie with a CSRF header, not a token in storage.** Page
-  scripts cannot read an httpOnly cookie. _Cost:_ every write needs the
-  header.
-- **Real MySQL in the tests, not a mock.** The login race and the
-  duplicate-note replay only exist with a real database and real concurrency.
-  _Cost:_ a throw-away MySQL 8 per suite and a slower run.
-- **An in-process login limit, not Redis.** No new moving part for one
-  instance. _Cost:_ it does not span instances (see limitations).
+- **Catalogue:** books and authors, search by title, author and year, and a
+  search palette on **Ctrl+K** or **⌘K**. Covers are drawn by the API from the
+  title and author.
+- **Reader:** chapters with reading settings, light and dark themes, and a
+  place that is kept between web and phone.
+- **Highlights and notes:** they mark the same text on web and phone. If a note
+  was changed on another device, the reader sees the conflict instead of losing
+  text.
+- **Reading lists:** reordered by drag or keyboard.
+- **Offline reading:** allowed titles can be downloaded on the web and kept on
+  the phone. The server checks the right, and a withdrawn title is removed the
+  next time the app is online.
+- **Offline notes:** changes wait in an outbox and are sent again until the API
+  has them. A change the API refuses is shown, not dropped.
+- **Editors:** add, edit and delete books and authors.
 
-## Measured results
+Sync happens when a book is opened or reloaded; the API does not push changes to
+an open page.
 
-### Checks run for this write-up
+## Screens
 
-Run on 2026-12-27 on an Apple M1 laptop (8 CPUs) with Node v24.24.0 from
-`.nvmrc`. The offline sync measurement is from 2026-12-22, on another
-Apple-silicon laptop (14 CPUs). That one was shared: the 1-minute load average
-was 9.96 at the start and 8.01 at the end (the `machine` block of the
-measurement JSON; not recorded for the other runs), so read counts, not times.
-Ports 7341 to 7344 were used for the servers and throw-away databases.
+The web app at phone width, with the sample catalogue and the real API.
 
-| Check                                     | Command                                                                             | Result                            |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
-| Lint, 5 Nx projects                       | `npx nx run-many -t lint --skip-nx-cache`                                           | 5 of 5 succeeded                  |
-| ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                            |
-| Prettier                                  | `npm run prettier`                                                                  | exit 0                            |
-| Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                  |
-| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 113 passed, 17 suites             |
-| Unit: web (Vitest)                        | same                                                                                | 54 passed, 12 files               |
-| Unit: Expo app (Vitest)                   | same                                                                                | 50 passed, 5 files                |
-| Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                          |
-| Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed                         |
-| Workspace rules                           | `npm run test:workspace`                                                            | 9 passed                          |
-| Build (backend, Next.js)                  | `npx nx run-many -t build --skip-nx-cache --output-style=static`                    | 2 of 2 succeeded on this revision |
-| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 167 passed, 21 suites             |
-| Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)            |
+| Discover                                                                                       | Book                                                                                            | Reader                                                                                  | Search                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| <img src="docs/screens/phone-discover.png" width="180" alt="Discover page on a narrow screen"> | <img src="docs/screens/phone-book.png" width="180" alt="Book page with its cover and chapters"> | <img src="docs/screens/phone-reader.png" width="180" alt="A chapter in the dark theme"> | <img src="docs/screens/phone-search.png" width="180" alt="Search palette with results"> |
 
-The Playwright suites pass in Chromium on the production build (run
-2026-12-27): 149 with a mocked API (`npm run e2e:ui:prod -w e2e`), 29 with the
-real API and a throw-away MySQL (`npm run e2e:fullstack:prod -w e2e`) and 28
-visual regression checks (`npm run e2e:visual -w e2e`).
+## Results
 
-Not run for this revision, so no number is given: the WebKit and Firefox matrix
-(`playwright.matrix.config.ts`), the native Maestro flows (they need a simulator and Expo Go) and the
-Lighthouse budgets (`npm run perf -w e2e`). Not measured: a real phone, a real
-mobile network, battery use, a device offline for days. The screens of the
-Expo app are not rendered by a native renderer in any test here. `SyncStatus`
-is rendered in jsdom with stand-ins for the native pieces, which models how iOS
-exposes accessible elements; the real components, and VoiceOver itself, were not
-tried. The store behind the screens is tested.
+Commands, machines and dates are in [docs/results.md](docs/results.md).
 
-### Offline sync: queue edits, restore the network, count what arrived
+| What                                                    | Result                                                           |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| 500 notes written offline, then the network returns     | all stored in **1.4 s**, 0 lost, 0 duplicated (loopback network) |
+| The API fails or loses answers during a sync            | 100 of 100 notes stored, 0 lost, 0 duplicated                    |
+| 20 wrong passwords sent at once                         | 5 checked, 15 refused                                            |
+| Unit tests: backend, web, phone                         | **113**, **54** and **50** pass                                  |
+| Backend end to end on a real MySQL                      | **167** pass                                                     |
+| Browser tests in Chromium: mocked API, real API, visual | **151**, **29** and **28** pass                                  |
 
-`npm run measure:sync` runs [`mobile/scripts/measure-offline-sync.test.ts`](mobile/scripts/measure-offline-sync.test.ts).
-It starts the real API on a throw-away MySQL, signs up a fresh reader per
-scenario and queues N notes plus a reading place with the network down. It
-tries one sync (which must keep everything), reloads the saved state as an
-app restart would, restores the network through a small proxy, and runs the
-app's own loop (`flush`, `applyFlush`, retry every 4 s) until the outbox is
-empty. Then it asks the API what it holds. The proxy can answer 503 or drop
-an answer after the API has done the work. The script asserts the results,
-so it fails if anything is lost or saved twice.
+The bugs found on the way and the test that guards each fix are in
+[docs/defects.md](docs/defects.md).
 
-Raw results, committed:
-[`mobile/measurements/offline-sync-results.json`](mobile/measurements/offline-sync-results.json),
-measured 2026-12-22T07:51Z, Node v24.24.0, 1-minute load average 9.96 at
-the start and 8.01 at the end, 14 CPUs, loopback network.
-
-| Scenario                             | Edits queued | Rounds | Time to drain |  Sending | Waiting for retry | API requests | Faults injected | Stored by API | Lost | Duplicated |
-| ------------------------------------ | -----------: | -----: | ------------: | -------: | ----------------: | -----------: | --------------: | ------------: | ---: | ---------: |
-| restore, 10 notes                    |           11 |      1 |         55 ms |    55 ms |              0 ms |           11 |               0 |            10 |    0 |          0 |
-| restore, 100 notes                   |          101 |      1 |        350 ms |   349 ms |              0 ms |          101 |               0 |           100 |    0 |          0 |
-| restore, 500 notes                   |          501 |      1 |      1 359 ms | 1 355 ms |              0 ms |          501 |               0 |           500 |    0 |          0 |
-| API answers 503 twice, then recovers |          101 |      3 |      8 392 ms |   389 ms |          8 003 ms |          103 |               2 |           100 |    0 |          0 |
-| API answers 503 once after 50 sent   |          101 |      2 |      4 386 ms |   387 ms |          3 999 ms |          102 |               1 |           100 |    0 |          0 |
-| 3 answers lost after the API saved   |          101 |      4 |     12 437 ms |   432 ms |         12 005 ms |          104 |               3 |           100 |    0 |          0 |
-
-"Edits queued" counts the reading place with the notes. In every scenario
-the place ended on the furthest position and the outbox ended empty with
-nothing refused (`placeOk`, `outboxAfter`, `refused` in the JSON).
-
-- With a healthy API, sending took about 2.7 ms per request at 500 edits
-  (1 355 ms for 501 requests, derived from the table).
-  One edit is one request, in order.
-- After a 5xx or a lost answer the wait is the retry interval, not the work:
-  8 003 of 8 392 ms, 3 999 of 4 386 ms and 12 005 of 12 437 ms are sleeping.
-- The 503 scenarios detect the original bug. With the pre-fix rule restored
-  for one run (a 503 counted as a final refusal: the stop condition in
-  `flush()` reduced to "offline" or 401), the same command failed two
-  scenarios on 2026-12-22: "expected 2 to be +0" and "expected 1 to be +0"
-  changes refused. The edit was reverted afterwards. The proxy's 503 body
-  has no `statusCode`, so since the refusal fix it would also count as
-  transient by the error-shape rule alone.
-
-## How to run
+## Run it
 
 Needs Node from `.nvmrc` (24.24.0). No Docker: the demo and the test suites
 start a throw-away MySQL. The server binary is downloaded once into the OS
@@ -267,68 +160,26 @@ Ports are configurable: `FRONTEND_PORT`, `API_PORT`, `TEST_MYSQL_PORT`,
 `FIXTURE_CONTROL_PORT`, and `MEASURE_PORT_BASE` for the measurement. More
 commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
 
+## Docs
+
+| You want                                | Read                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Set-up, commands, migrations, API notes | [docs/reference.md](docs/reference.md)                                                   |
+| Every measurement and how to repeat it  | [docs/results.md](docs/results.md)                                                       |
+| Bugs found, fixes and their tests       | [docs/defects.md](docs/defects.md)                                                       |
+| Why it is built this way                | [docs/why-this-shape.md](docs/why-this-shape.md), [docs/decisions.md](docs/decisions.md) |
+| The December 2026 review rounds         | [docs/reviews/2026-12-principal-review.md](docs/reviews/2026-12-principal-review.md)     |
+| Undoing a release                       | [docs/rollback.md](docs/rollback.md)                                                     |
+
 ## Known limitations
 
-- **Login limits are per process.** Counts are in memory, so they reset on
-  restart and several instances would each keep their own; that needs a
-  shared store. Two limits apply to `POST /auth/login`. Per email: five wrong
-  guesses lock the owner out for 15 minutes, which anyone can also cause for
-  a known email. Per address: 60 attempts per fixed 15-minute window, successful or not
-  (`login-ip-limit.ts`), checked first; an IPv6 address counts by its /64
-  (one host is usually given a whole /64) and an IPv4-mapped address as IPv4.
-  A fixed window lets up to about 120 attempts through around its boundary. A
-  request whose address is unknown (the socket already closed) shares one
-  bucket with every such request. The address is the socket's: the app
-  does not configure "trust proxy", so a forwarded header is never believed.
-  Behind a reverse proxy every client would share the proxy's address and one
-  limit of 60, and so would everyone on one shared network (an office or a
-  school behind one NAT); trust proxy has to be configured before such a
-  deployment. Up to 100 000 emails and 100 000 addresses are tracked.
-  Entry sizes, from `node --expose-gc scripts/measure-throttle-entry-bytes.mjs`
-  (Node 24.24.0): 452.7 bytes for an email of 254 characters (the longest the
-  API accepts), 212.7 for one of 30 characters, 180.7 for an IPv6 address. At
-  the worst case that is about 45 MB for the emails and about 18 MB for the
-  addresses (arithmetic from those sizes, not a measurement of the running
-  API). A locked email is never evicted. One address can add at most 60 new
-  emails per window, so filling the email map takes at least 1 667 addresses (IPv4) or /64s
-  in one window (100 000 / 60, from the constants), and locking all of it,
-  at five failures each, 8 334. Below that, one address cannot make other
-  people's sign-in fail. A botnet of that size could still do it: counts of
-  emails not yet locked can be evicted under such a flood, and if every
-  tracked email were locked, a new email would get 429 until the first lock
-  ends. When the address map is full its oldest entries are dropped, which
-  resets their counts. Not measured: how the limits behave with several
-  instances, or under a real flood from many addresses.
-- **Offline rights protect keeping, not reading.** Chapters are served online
-  to anyone who can open the catalogue. Web downloads are stored per
-  browser; they are deleted when the reader signs out through the app, and
-  when a different account signs in or is found at page load. If a session
-  expires and nobody signs in again, the downloads stay and the downloads page
-  (which needs no sign-in) can still open them. The first account seen on a
-  browser is not compared with anyone, so downloads made before this check
-  existed are kept for it. The web re-checks rights only when the downloads
-  page or the offline reader is opened with a connection (it reads the book's
-  `offlineAllowed` flag, not a full re-download), so a device that stays
-  offline keeps a withdrawn copy. The phone drops text of a withdrawn title
-  on its next successful book-list refresh.
-- **One request per edit.** The outbox sends changes in order, one by one.
-  Draining is linear, and a 5xx costs a full 4 s retry interval.
-- **A cap of 1 000 highlights per account per book.** The capped create
-  answers 409, which the outbox treats as a final refusal: the note moves to
-  the needs-attention list and can only be dismissed, not retried or edited.
-- **A sync in flight when the account changes is not cancelled.** The phone
-  stops sending the rest and keeps the answer with the account that started
-  it, but a request already on the wire may have reached the API under the
-  old session.
-- **The Swagger page is off in production only.** In other environments it
-  is served at `/api`. The root `GET /` answers the plain text
-  `BookVerse API` everywhere and links to nothing.
-- **The measurement is a loopback test.** No real mobile network, one device,
-  one API process.
-- **The native end-to-end flows (Maestro), the WebKit and Firefox matrix and
-  the Lighthouse budgets were not run for this write-up.**
-- **Read-only GraphQL.** Writes go through REST. The schema is committed and
-  checked against the code, but has no mutations.
-- **Visual snapshots are platform-specific.** The images in
-  `packages/e2e/tests/visual/__screenshots__` come from one machine; fonts and
-  rendering elsewhere can differ.
+- **Not tried on a real phone.** The simulator flows (Maestro), Safari, Firefox
+  and the Lighthouse budgets were not run for this version either.
+- **Login limits are per process.** They reset on restart and are not shared
+  between several API instances.
+- **Offline rights protect keeping, not reading.** A device that stays offline
+  keeps a withdrawn copy until it connects.
+- **One request per edit.** A long outbox drains one change at a time.
+- **No outside review yet.** The three review rounds were internal.
+
+The full list with details: [docs/limitations.md](docs/limitations.md).

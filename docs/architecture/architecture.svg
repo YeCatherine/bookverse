@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4A5563"/></marker></defs>
+<rect width="1600" height="1000" fill="#fff"/>
+<rect x="40" y="30" width="1520" height="440" rx="20" fill="#F8FAFC" stroke="#CBD3DD" stroke-width="2"/>
+<text x="64" y="68" font-size="24" font-weight="700" fill="#4A5563" text-anchor="start">Clients</text>
+<rect x="64" y="86" width="724" height="110" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="426.0" y="135.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Web app (PWA)</text>
+<text x="426.0" y="166.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Next.js, React: catalogue, reader, editor</text>
+<rect x="812" y="86" width="724" height="110" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="1174.0" y="135.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Phone app</text>
+<text x="1174.0" y="166.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Expo, React Native: reader, highlights, notes</text>
+<rect x="64" y="216" width="724" height="104" rx="14" fill="#F1F3F5" stroke="#76808C" stroke-width="2.5"/>
+<text x="426.0" y="262.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Offline books</text>
+<text x="426.0" y="293.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Service worker cache, allowed titles only</text>
+<rect x="812" y="216" width="724" height="104" rx="14" fill="#F1F3F5" stroke="#76808C" stroke-width="2.5"/>
+<text x="1174.0" y="262.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Outbox and kept chapters</text>
+<text x="1174.0" y="293.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Saved on the phone first, sent later</text>
+<rect x="64" y="340" width="1472" height="106" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="800.0" y="387.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">packages/annotations</text>
+<text x="800.0" y="418.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Shared rules: a highlight marks the same text on web and phone</text>
+<path d="M426 470V576" stroke="#4A5563" stroke-width="3" fill="none" marker-end="url(#a)"/>
+<text x="442" y="532.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="start">REST and GraphQL, session cookie</text>
+<path d="M1174 470V576" stroke="#4A5563" stroke-width="3" fill="none" marker-end="url(#a)"/>
+<text x="1190" y="532.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="start">changes, sent again until saved</text>
+<rect x="40" y="580" width="1520" height="184" rx="20" fill="#F8FAFC" stroke="#CBD3DD" stroke-width="2"/>
+<text x="64" y="618" font-size="24" font-weight="700" fill="#4A5563" text-anchor="start">NestJS API</text>
+<rect x="64" y="636" width="350" height="104" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="239.0" y="682.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Accounts</text>
+<text x="239.0" y="713.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">sessions, roles, login limits</text>
+<rect x="438" y="636" width="350" height="104" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="613.0" y="682.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Catalogue</text>
+<text x="613.0" y="713.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">books, authors, search, covers</text>
+<rect x="812" y="636" width="350" height="104" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="987.0" y="682.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Reading</text>
+<text x="987.0" y="713.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">place, highlights, notes</text>
+<rect x="1186" y="636" width="350" height="104" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="1361.0" y="682.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Download rights</text>
+<text x="1361.0" y="713.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">checked on the server</text>
+<path d="M800 764V856" stroke="#4A5563" stroke-width="3" fill="none" marker-end="url(#a)"/>
+<text x="816" y="819.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="start">TypeORM</text>
+<rect x="540" y="860" width="520" height="104" rx="14" fill="#F1F3F5" stroke="#76808C" stroke-width="2.5"/>
+<text x="800.0" y="906.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">MySQL 8</text>
+<text x="800.0" y="937.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Schema changes through migrations</text>
+<rect x="44" y="920" width="26" height="26" rx="6" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
+<text x="82" y="941" font-size="22" font-weight="400" fill="#3A4452" text-anchor="start">Our code, TypeScript</text>
+<rect x="324" y="920" width="26" height="26" rx="6" fill="#F1F3F5" stroke="#76808C" stroke-width="2.5"/>
+<text x="362" y="941" font-size="22" font-weight="400" fill="#3A4452" text-anchor="start">Storage</text>
+</svg>

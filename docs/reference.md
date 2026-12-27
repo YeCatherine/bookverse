@@ -1,8 +1,9 @@
 # BookVerse reference
 
 Set-up steps, commands and API notes, moved here unchanged from the project
-README (links to sibling documents fixed). The case study, the measured
-results and the known limitations stay in the [README](../README.md).
+README (links to sibling documents fixed). The [README](../README.md) is
+the overview; see also the [measured results](results.md), the
+[defects found](defects.md) and the [limitations](limitations.md).
 
 ## Reference: set up, commands and API notes
 
