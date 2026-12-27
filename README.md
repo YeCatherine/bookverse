@@ -4,6 +4,8 @@ BookVerse is a reading platform built as an Nx monorepo: a NestJS API, a
 Next.js web app and an Expo mobile app. Readers keep their place, highlights
 and notes between web and phone, read offline, and download titles that the
 rights holder allows to be kept on a device. Editors manage the catalogue.
+Sync is by request: each client sends its changes and reads the other's when
+it opens or reloads a book. The API pushes nothing to an open page.
 
 Three parts were hard. Each had defects, each fix has a test, and a later
 round of review found more problems in the same areas; those are fixed too
@@ -155,27 +157,28 @@ Each choice names what it costs.
 
 ### Checks run for this write-up
 
-Run on 2026-12-22 (UTC), on one Apple-silicon laptop (14 CPUs) with
-Node v24.24.0 from `.nvmrc`. The laptop was shared: the 1-minute load
-average was 9.96 at the start and 8.01 at the end of the sync measurement (the
+Run on 2026-12-27 (UTC), the offline sync measurement on 2026-12-22, on one
+Apple-silicon laptop (14 CPUs) with Node v24.24.0 from `.nvmrc`. The laptop
+was shared: the 1-minute load average was 9.96 at the start and 8.01 at the
+end of the sync measurement (the
 `machine` block of the measurement JSON; not recorded for the other runs), so
 read counts, not times. Ports 7341 to 7343 were used for the servers and
 throw-away databases.
 
-| Check                                     | Command                                                                             | Result today                      |
+| Check                                     | Command                                                                             | Result                            |
 | ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
 | Lint, 5 Nx projects                       | `npx nx run-many -t lint --skip-nx-cache`                                           | 5 of 5 succeeded                  |
 | ESLint, whole tree                        | `npm run eslint`                                                                    | exit 0                            |
 | Prettier                                  | `npm run prettier`                                                                  | exit 0                            |
 | Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                  |
-| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 108 passed, 16 suites             |
-| Unit: web (Vitest)                        | same                                                                                | 34 passed, 9 files                |
-| Unit: Expo app (Vitest)                   | same                                                                                | 36 passed, 4 files                |
+| Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 113 passed, 17 suites             |
+| Unit: web (Vitest)                        | same                                                                                | 54 passed, 12 files               |
+| Unit: Expo app (Vitest)                   | same                                                                                | 50 passed, 5 files                |
 | Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                          |
 | Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed                         |
-| Project-graph rules                       | `npm run test:workspace`                                                            | 8 passed                          |
+| Workspace rules                           | `npm run test:workspace`                                                            | 9 passed                          |
 | Build (backend, Next.js)                  | `npx nx run-many -t build --skip-nx-cache --output-style=static`                    | 2 of 2 succeeded on this revision |
-| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 159 passed, 21 suites             |
+| Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 167 passed, 21 suites             |
 | Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)            |
 
 Not run for this revision, so no number is given: the Playwright suites
@@ -219,12 +222,11 @@ the start and 8.01 at the end, 14 CPUs, loopback network.
 the place ended on the furthest position and the outbox ended empty with
 nothing refused (`placeOk`, `outboxAfter`, `refused` in the JSON).
 
-- With a healthy API, sending took about 6.1 ms per request at 500 edits
-  (3 077 ms for 501 requests, derived from the table; the earlier committed
-  run, on a less loaded machine, took 1 019 ms for the same 501 requests).
+- With a healthy API, sending took about 2.7 ms per request at 500 edits
+  (1 355 ms for 501 requests, derived from the table).
   One edit is one request, in order.
 - After a 5xx or a lost answer the wait is the retry interval, not the work:
-  8 002 of 8 423 ms, 4 001 of 4 364 ms and 12 003 of 12 357 ms are sleeping.
+  8 003 of 8 392 ms, 3 999 of 4 386 ms and 12 005 of 12 437 ms are sleeping.
 - The 503 scenarios detect the original bug. With the pre-fix rule restored
   for one run (a 503 counted as a final refusal: the stop condition in
   `flush()` reduced to "offline" or 401), the same command failed two
