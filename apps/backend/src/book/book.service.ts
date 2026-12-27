@@ -35,6 +35,7 @@ export class BookService {
     limit = limit > 0 ? limit : 10;
 
     const [data, count] = await this.bookRepository.findAndCount({
+      order: { id: 'ASC' },
       skip: (page - 1) * limit,
       take: limit,
     });

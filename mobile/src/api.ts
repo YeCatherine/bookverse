@@ -84,9 +84,21 @@ export const signOut = () => request<void>('POST', '/auth/logout');
 
 export const me = () => request<Account>('GET', '/auth/me');
 
+/**
+ * The whole catalogue, page by page (the API gives at most 100 books each).
+ * All or nothing: a title missing here counts as withdrawn (withBooks).
+ */
 export async function listBooks(): Promise<Book[]> {
-  const page = await request<{ data: Book[] }>('GET', '/book?page=1&limit=100');
-  return page.data.map(({ id, title, releaseDate, offlineAllowed }) => ({
+  const books: Book[] = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const answer = await request<{ data: Book[]; totalPages?: number }>(
+      'GET',
+      `/book?page=${page}&limit=100`
+    );
+    books.push(...answer.data);
+    pages = answer.totalPages ?? 1;
+  }
+  return books.map(({ id, title, releaseDate, offlineAllowed }) => ({
     id,
     title,
     releaseDate,

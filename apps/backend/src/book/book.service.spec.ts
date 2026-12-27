@@ -71,6 +71,15 @@ describe('BookService', () => {
       expect(result).toHaveProperty('totalPages');
       expect(mockRepository.findAndCount).toHaveBeenCalled();
     });
+
+    it('orders by id, so walking the pages misses and repeats nothing', async () => {
+      await service.findAll(2, 100);
+      expect(mockRepository.findAndCount).toHaveBeenCalledWith({
+        order: { id: 'ASC' },
+        skip: 100,
+        take: 100,
+      });
+    });
   });
 
   describe('findOne()', () => {

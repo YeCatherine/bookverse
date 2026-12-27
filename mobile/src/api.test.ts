@@ -47,6 +47,48 @@ describe('the book list from the API', () => {
   });
 });
 
+describe('a catalogue longer than one page', () => {
+  const book = (id: number) => ({
+    id,
+    title: `Book ${id}`,
+    releaseDate: null,
+    offlineAllowed: true,
+  });
+  /** Answers like GET /book: `total` books, at most 100 a page. */
+  const serve = (total: number, failOn?: number) =>
+    vi.fn(async (url: string) => {
+      const query = new URL(url).searchParams;
+      const page = Number(query.get('page'));
+      const limit = Math.min(Number(query.get('limit')), 100);
+      if (page === failOn) return reply({ statusCode: 500 }, 500);
+      const ids = Array.from({ length: total }, (_, i) => i + 1);
+      return reply({
+        data: ids.slice((page - 1) * limit, page * limit).map(book),
+        count: total,
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+      });
+    });
+
+  it('lists every book, so a late title can be kept offline', async () => {
+    const fetched = serve(230);
+    vi.stubGlobal('fetch', fetched);
+    const { listBooks } = await import('./api');
+    const books = await listBooks();
+    expect(books.map((b) => b.id)).toEqual(
+      Array.from({ length: 230 }, (_, i) => i + 1)
+    );
+    expect(fetched).toHaveBeenCalledTimes(3);
+    expect(mayKeepOffline(withBooks(EMPTY, books), 230)).toBe(true);
+  });
+
+  it('gives no partial list when a page fails: a missing title reads as withdrawn', async () => {
+    vi.stubGlobal('fetch', serve(230, 2));
+    const { listBooks } = await import('./api');
+    await expect(listBooks()).rejects.toMatchObject({ status: 500 });
+  });
+});
+
 describe('what counts as the API refusing a request', () => {
   const place = { chapter: 1, paragraph: 0, offset: 0 };
   const failure = async (response: Response) => {
