@@ -16,6 +16,7 @@ import {
   EMPTY,
   enqueue,
   flush,
+  furthest,
   mergePlace,
   quoteFor,
   readSaved,
@@ -234,7 +235,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (bookId: number, place: Place) => {
       update((s) => ({
         ...s,
-        places: { ...s.places, [bookId]: place },
+        places: {
+          ...s.places,
+          [bookId]: furthest(s.places[bookId], place) ?? place,
+        },
         outbox: enqueue(s.outbox, {
           id: uuid(),
           kind: 'progress',

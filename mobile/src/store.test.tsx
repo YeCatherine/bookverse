@@ -302,6 +302,49 @@ describe('signing out with changes waiting', () => {
   });
 });
 
+describe('opening an earlier chapter without a connection', () => {
+  it('shows it, and still continues from the furthest place read', async () => {
+    await mount();
+    h.api.listBooks = async () => [
+      { id: 1, title: 'Open', releaseDate: null, offlineAllowed: true },
+    ];
+    h.api.readChapter = (async (_b: number, position: number) => ({
+      id: position,
+      position,
+      title: 'One',
+      body: `Chapter ${position}.`,
+    })) as never;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    await run(() => store.current.refreshBooks());
+    await run(() => store.current.loadChapter(1, 1));
+
+    let down = true;
+    const sent: Place[] = [];
+    h.api.saveProgress = (async (_b: number, place: Place) => {
+      if (down) throw new RequestError('offline', 'down');
+      sent.push(place);
+      return { progress: place, moved: true };
+    }) as never;
+    h.api.readChapter = (async () => {
+      throw new RequestError('offline', 'down');
+    }) as never;
+
+    await run(() => store.current.setPlace(1, at(4, 7)));
+    let opened: unknown;
+    await run(async () => {
+      opened = await store.current.loadChapter(1, 1);
+      store.current.setPlace(1, at(1));
+    });
+    expect(opened).toMatchObject({ body: 'Chapter 1.' });
+    expect(store.current.saved.places[1]).toEqual(at(4, 7));
+
+    down = false;
+    await run(() => store.current.syncNow());
+    expect(sent).toEqual([at(4, 7)]);
+    expect(store.current.saved.places[1]).toEqual(at(4, 7));
+  });
+});
+
 describe('keeping chapter text for offline reading', () => {
   it('keeps text of a title the API allows offline, and only that title', async () => {
     await mount();

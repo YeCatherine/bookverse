@@ -122,6 +122,17 @@ describe('the outbox', () => {
     o = enqueue(o, { id: 'e', kind: 'progress', bookId: 2, place: at(3, 0) });
     expect(o.map((x) => x.id)).toEqual(['b', 'c', 'e']);
   });
+
+  it('keeps the furthest place when an earlier chapter is opened offline', async () => {
+    let o: Op[] = [];
+    o = enqueue(o, { id: 'a', kind: 'progress', bookId: 1, place: at(4, 7) });
+    o = enqueue(o, { id: 'b', kind: 'progress', bookId: 1, place: at(1, 0) });
+    o = enqueue(o, { id: 'c', kind: 'progress', bookId: 2, place: at(1, 0) });
+    const { s, api } = fakeApi();
+    await flush(o, api);
+    expect(s.progress.get(1)).toEqual(at(4, 7));
+    expect(s.progress.get(2)).toEqual(at(1, 0));
+  });
 });
 
 describe('reconciling offline changes with the web', () => {

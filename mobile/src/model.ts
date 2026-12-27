@@ -205,17 +205,22 @@ export function uuid(random: () => number = Math.random): string {
 }
 
 /**
- * Adds a change to the outbox. Only the latest place per book is kept
- * (the API keeps the furthest anyway); a note is queued once per clientId.
+ * Adds a change to the outbox. Only the furthest place per book is kept, as
+ * the API does: it never hears of a place dropped here, so opening an earlier
+ * chapter offline must not replace it. A note is queued once per clientId.
  */
 export function enqueue(outbox: Op[], op: Op): Op[] {
-  if (op.kind === 'progress')
-    return [
-      ...outbox.filter(
-        (o) => !(o.kind === 'progress' && o.bookId === op.bookId)
-      ),
-      op,
-    ];
+  if (op.kind === 'progress') {
+    const queued = outbox.find(
+      (o) => o.kind === 'progress' && o.bookId === op.bookId
+    );
+    if (
+      queued?.kind === 'progress' &&
+      comparePlaces(queued.place, op.place) >= 0
+    )
+      return outbox;
+    return [...outbox.filter((o) => o !== queued), op];
+  }
   if (
     outbox.some(
       (o) =>
