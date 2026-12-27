@@ -14,6 +14,7 @@ import { SITE_URL } from '@/lib/server-api';
 import Nav from '@/components/Nav';
 import { AccountProvider } from '@/components/account/AccountProvider';
 import { ServiceWorker } from '@/components/offline/ServiceWorker';
+import { StartAtTop } from '@/components/StartAtTop';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -46,6 +47,7 @@ export default function RootLayout({
               Skip to content
             </a>
             <ServiceWorker />
+            <StartAtTop />
             <Nav />
             <main id="main" tabIndex={-1} className="focus:outline-none">
               {children}
