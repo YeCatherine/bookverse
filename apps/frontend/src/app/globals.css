@@ -7,11 +7,105 @@
  * scoped by data-forma-brand on <html>. Without data-forma-theme they follow
  * prefers-color-scheme.
  */
+/*
+ * The premium layer: gilt accents and depth over the Forma palette. Gilt is
+ * for text and hairlines; both values pass 4.5:1 on their canvas and surface.
+ */
+:root {
+  --bv-gilt: #7d5a17;
+  --bv-gilt-line: #c9a45c;
+  --bv-hero: radial-gradient(
+      90rem 40rem at 85% -20%,
+      #6b1a2d 0%,
+      transparent 60%
+    ),
+    linear-gradient(135deg, #2b0a13 0%, #43101d 55%, #1f0a0f 100%);
+  --bv-shadow-book: 0 1px 2px rgb(43 10 19 / 0.2),
+    0 10px 24px -8px rgb(43 10 19 / 0.35);
+  --bv-shadow-book-hover: 0 2px 4px rgb(43 10 19 / 0.2),
+    0 22px 40px -12px rgb(43 10 19 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bv-gilt: #dcb973;
+    --bv-gilt-line: #8f7440;
+    --bv-shadow-book: 0 1px 2px rgb(0 0 0 / 0.4),
+      0 10px 24px -8px rgb(0 0 0 / 0.6);
+    --bv-shadow-book-hover: 0 2px 4px rgb(0 0 0 / 0.4),
+      0 22px 40px -12px rgb(0 0 0 / 0.8);
+  }
+}
+
 html,
 body {
   background: var(--forma-color-canvas);
   color: var(--forma-color-text);
   font-family: var(--forma-font-body);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* The small label above a heading. */
+.bv-eyebrow {
+  color: var(--bv-gilt);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* A heading followed by a gilt hairline that fades out. */
+.bv-rule {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.bv-rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--bv-gilt-line), transparent);
+}
+
+/* The burgundy opening of the home page, the same in both themes. */
+.bv-hero {
+  background: var(--bv-hero);
+  border-bottom: 1px solid #c9a45c;
+  color: #fbf7ee;
+}
+.bv-hero .bv-eyebrow {
+  color: #e6c684;
+}
+.bv-hero form[data-forma-theme='dark'] {
+  --forma-color-accent: #e6c684;
+  --forma-color-accent-hover: #f0d8a4;
+  --forma-color-text-on-accent: #2b0a13;
+  --forma-color-surface: #2b0a13;
+  --forma-color-border-strong: #b08d4f;
+  --forma-color-focus-ring: #f0d8a4;
+}
+
+/* A cover as an object: a shadow under it. */
+.bv-cover {
+  box-shadow: var(--bv-shadow-book);
+}
+.group:hover .bv-cover {
+  box-shadow: var(--bv-shadow-book-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-lift {
+    transition:
+      transform 220ms ease-out,
+      box-shadow 220ms ease-out;
+  }
+  .group:hover .bv-lift {
+    transform: translateY(-6px);
+  }
 }
 
 /* Hidden until focused, then shown above the navigation. */

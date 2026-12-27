@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import './tailwind-base.css';
+// The brand typeface the Forma tokens name, served from this site.
+import '@fontsource/source-serif-4/400.css';
+import '@fontsource/source-serif-4/400-italic.css';
+import '@fontsource/source-serif-4/600.css';
 import '@forma/ui/tokens.css';
 import '@forma/ui/styles.css';
 import './globals.css';

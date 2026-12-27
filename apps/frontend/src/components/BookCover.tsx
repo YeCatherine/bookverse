@@ -31,7 +31,7 @@ export function BookCover({
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
-      className={`rounded-card shadow-md ${className}`}
+      className={`bv-cover rounded-card ${className}`}
     />
   );
 }

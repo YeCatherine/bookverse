@@ -83,18 +83,18 @@ export default async function BookPage({ params }: Params) {
   const author = authorName(book.author);
 
   return (
-    <article className="mx-auto max-w-4xl px-4 py-8">
+    <article className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: scriptJson(structuredData(book)) }}
       />
-      <div className="grid gap-8 sm:grid-cols-[200px_1fr]">
+      <div className="grid gap-8 sm:gap-12 sm:grid-cols-[200px_1fr]">
         <BookCover id={book.id} title={book.title} width={200} priority />
         <div>
-          <p className="font-heading text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
-            Book
-          </p>
-          <h1 className="mt-2 font-heading text-4xl">{book.title}</h1>
+          <p className="bv-eyebrow">Book</p>
+          <h1 className="mt-2 font-heading text-4xl font-semibold sm:text-5xl">
+            {book.title}
+          </h1>
           {book.author && (
             <p className="mt-2 text-xl italic text-forma-muted">
               <Link

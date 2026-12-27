@@ -31,14 +31,14 @@ const BookMark = () => (
 );
 
 const accountLinkClass =
-  'flex min-h-11 items-center py-3 text-lg text-forma-text underline-offset-4 hover:text-forma-accent-text hover:underline';
+  'flex min-h-11 items-center py-3 text-base text-forma-text underline-offset-4 hover:text-forma-accent-text hover:underline sm:text-lg';
 
 /** Sign-in link, or the reader's library and a sign-out button. */
 const AccountNav = ({ pathname }: { pathname: string }) => {
   const { status, account, signOut } = useAccount();
   const router = useRouter();
   // Hold the place of "Sign in" while the session is checked, so the header
-  // (which wraps to two rows on phones) does not grow and push the page.
+  // (two rows on phones) does not grow and push the page.
   if (status === 'loading') {
     return (
       <span aria-hidden="true" className={`${accountLinkClass} invisible`}>
@@ -58,7 +58,7 @@ const AccountNav = ({ pathname }: { pathname: string }) => {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-6">
+    <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6">
       <Link
         href="/library"
         aria-current={isCurrent(pathname, '/library') ? 'page' : undefined}
@@ -87,7 +87,7 @@ const AccountNav = ({ pathname }: { pathname: string }) => {
 const Nav = () => {
   const pathname = usePathname() ?? '/';
   return (
-    <header className="border-b border-forma-border bg-forma-surface">
+    <header className="border-b border-t-2 border-b-forma-border border-t-[#c9a45c] bg-forma-surface">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4">
         <Link
           href="/"
@@ -96,8 +96,12 @@ const Nav = () => {
           <BookMark />
           BookVerse
         </Link>
-        <nav aria-label="Main">
-          <ul className="flex flex-wrap gap-x-6">
+        {/* On phones the links take the second row, under the wordmark and search. */}
+        <nav
+          aria-label="Main"
+          className="order-last w-full lg:order-none lg:w-auto"
+        >
+          <ul className="flex flex-wrap justify-between gap-x-2 sm:justify-start sm:gap-x-6">
             {links.map((link) => {
               const current = isCurrent(pathname, link.href);
               return (
@@ -105,7 +109,7 @@ const Nav = () => {
                   <Link
                     href={link.href}
                     aria-current={current ? 'page' : undefined}
-                    className={`flex min-h-11 items-center border-b-2 py-3 text-lg transition-colors duration-forma ${
+                    className={`flex min-h-11 items-center border-b-2 py-3 text-[0.9375rem] transition-colors duration-forma sm:text-lg ${
                       current
                         ? 'border-forma-accent-text text-forma-accent-text'
                         : 'border-transparent text-forma-text hover:text-forma-accent-text'
@@ -118,7 +122,7 @@ const Nav = () => {
             })}
           </ul>
         </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2 py-2">
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 py-1 sm:gap-x-6 sm:py-2">
           <SearchCommand />
           <AccountNav pathname={pathname} />
         </div>

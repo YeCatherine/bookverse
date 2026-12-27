@@ -63,9 +63,7 @@ export default async function AuthorPage({ params }: Params) {
           }),
         }}
       />
-      <p className="font-heading text-sm font-semibold uppercase tracking-widest text-forma-accent-text">
-        Author
-      </p>
+      <p className="bv-eyebrow">Author</p>
       <h1 className="mt-2 font-heading text-4xl text-forma-text">{name}</h1>
       <p className="mt-2 text-forma-muted">{count(author.bookCount)}</p>
       <p className="mt-2 flex flex-wrap gap-x-6">

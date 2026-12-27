@@ -68,3 +68,29 @@ test('the home page leads to the catalog in the same tab', async ({ page }) => {
     await expect(link).not.toHaveAttribute('target', /.*/);
   }
 });
+
+for (const width of [360, 390]) {
+  test(`the header takes two rows on a phone, not three (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockApi(page);
+    await page.goto('/');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    // Two rows of 44px targets, the padding around them and the border.
+    const box = await header.boundingBox();
+    expect(box?.height).toBeLessThanOrEqual(120);
+    const links = header.getByRole('navigation', { name: 'Main' });
+    for (const link of await links.getByRole('link').all()) {
+      const target = await link.boundingBox();
+      expect(target?.height).toBeGreaterThanOrEqual(44);
+      expect(target?.width).toBeGreaterThanOrEqual(24);
+    }
+    const search = header.getByRole('button', { name: /Search books/ });
+    expect((await search.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  });
+}

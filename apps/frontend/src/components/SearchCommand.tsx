@@ -59,7 +59,7 @@ export function SearchCommand() {
         onPointerEnter={() => void loadPalette()}
         onFocus={() => void loadPalette()}
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex min-h-11 items-center gap-2 rounded-control border border-forma-border bg-forma-surface px-3 text-forma-muted transition-colors duration-forma hover:border-forma-border-strong hover:text-forma-text"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control border border-forma-border bg-forma-surface px-3 text-forma-muted transition-colors duration-forma hover:border-forma-border-strong hover:text-forma-text"
       >
         <svg
           aria-hidden="true"
@@ -70,7 +70,7 @@ export function SearchCommand() {
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
-        <span>Search books</span>
+        <span className="sr-only sm:not-sr-only">Search books</span>
         <kbd
           aria-hidden="true"
           className="hidden w-12 rounded border border-forma-border text-center font-body text-xs sm:inline-block"
