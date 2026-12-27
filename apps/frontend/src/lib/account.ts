@@ -61,15 +61,21 @@ accountApi.interceptors.request.use((config) => {
 
 /**
  * Where to go after signing in: `next` when it is a path on this site,
- * else the library. Anything else (another origin, `//host`, `/\host`)
- * would turn the sign-in page into an open redirect.
+ * else the library. Anything else (another origin, `//host`, `/\host`, or a
+ * tab or newline between the slashes, which browsers ignore) would turn the
+ * sign-in page into an open redirect. So `next` is read by the URL parser
+ * that will follow it, and only a path that stays on the site is returned.
  */
 export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//')) {
-    return '/library';
+  if (!next?.startsWith('/')) return '/library';
+  const site = 'http://site.invalid';
+  try {
+    const url = new URL(next, site);
+    const path = url.pathname + url.search + url.hash;
+    // "/.//host" resolves to the path "//host", which is a host again.
+    if (url.origin === site && !path.startsWith('//')) return path;
+  } catch {
+    // Not a URL at all.
   }
-  if (next.startsWith('/\\')) {
-    return '/library';
-  }
-  return next;
+  return '/library';
 }
