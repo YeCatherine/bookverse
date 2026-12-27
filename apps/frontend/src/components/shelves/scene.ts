@@ -185,7 +185,13 @@ export function createShelfScene(
     const faces = [cloth, cloth, cloth, cloth, front, cloth];
     part(group, faces, [w, h, BOARD], [0, 0, edge]);
     part(group, cloth, [w, h, BOARD], [0, 0, -edge]);
-    part(group, cloth, [BOARD, h, thickness], [-w / 2 + BOARD / 2, 0, 0]);
+    // The spine sits between the boards: sharing their plane would flicker.
+    part(
+      group,
+      cloth,
+      [BOARD, h, thickness - BOARD * 2],
+      [-w / 2 + BOARD / 2, 0, 0],
+    );
     part(
       group,
       paper,
