@@ -181,10 +181,13 @@ throw-away databases.
 | Backend end to end (throw-away MySQL)     | `TEST_MYSQL_PORT=7341 FIXTURE_CONTROL_PORT=7342 npm run test:e2e` in `apps/backend` | 167 passed, 21 suites             |
 | Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)            |
 
-Not run for this revision, so no number is given: the Playwright suites
-(mocked API `npm run e2e:ui -w e2e`, real API `npm run e2e:fullstack -w e2e`
-and `e2e:fullstack:prod`, visual regression `npm run e2e:visual -w e2e`),
-the native Maestro flows (they need a simulator and Expo Go) and the
+The Playwright suites pass in Chromium on the production build (run
+2026-12-27): 149 with a mocked API (`npm run e2e:ui:prod -w e2e`), 29 with the
+real API and a throw-away MySQL (`npm run e2e:fullstack:prod -w e2e`) and 28
+visual regression checks (`npm run e2e:visual -w e2e`).
+
+Not run for this revision, so no number is given: the WebKit and Firefox matrix
+(`playwright.matrix.config.ts`), the native Maestro flows (they need a simulator and Expo Go) and the
 Lighthouse budgets (`npm run perf -w e2e`). Not measured: a real phone, a real
 mobile network, battery use, a device offline for days. The screens of the
 Expo app are not rendered by a native renderer in any test here. `SyncStatus`
@@ -323,8 +326,8 @@ commands, migrations and the API notes: [docs/reference.md](docs/reference.md).
   `BookVerse API` everywhere and links to nothing.
 - **The measurement is a loopback test.** No real mobile network, one device,
   one API process.
-- **The native end-to-end flows (Maestro), the Playwright suites and the
-  Lighthouse budgets were not run for this write-up.**
+- **The native end-to-end flows (Maestro), the WebKit and Firefox matrix and
+  the Lighthouse budgets were not run for this write-up.**
 - **Read-only GraphQL.** Writes go through REST. The schema is committed and
   checked against the code, but has no mutations.
 - **Visual snapshots are platform-specific.** The images in
