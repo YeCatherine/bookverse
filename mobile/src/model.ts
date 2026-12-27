@@ -163,6 +163,42 @@ export function readSaved(raw: string | null): Saved {
   }
 }
 
+/**
+ * How the state is stored, as two values. `unsent` holds what exists nowhere
+ * else: the changes waiting or refused, and whose they are. `cache` holds what
+ * the API can send again. A large cache that cannot be read or written must
+ * not take the unsent changes with it.
+ */
+export function toStored(s: Saved): { unsent: string; cache: string } {
+  const { version, account, outbox, attention, parked, ...rest } = s;
+  return {
+    unsent: JSON.stringify({ version, account, outbox, attention, parked }),
+    cache: JSON.stringify({ version, accountId: account?.id ?? null, ...rest }),
+  };
+}
+
+/**
+ * Reads the two values back. Without `unsent`, `cache` is what an earlier
+ * version wrote: everything in one value. A cache left by another account (its
+ * write failed or never happened) is not used.
+ */
+export function fromStored(unsent: string | null, cache: string | null): Saved {
+  if (unsent === null) return readSaved(cache);
+  const changes = readSaved(unsent);
+  const { books, chapters, text, places, annotations } = readSaved(cache);
+  return cacheOwner(cache) === (changes.account?.id ?? null)
+    ? { ...changes, books, chapters, text, places, annotations }
+    : changes;
+}
+
+function cacheOwner(cache: string | null): unknown {
+  try {
+    return cache ? (JSON.parse(cache) as { accountId?: unknown }).accountId : 0;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Chapter text splits into paragraphs at blank lines, as the API and the web reader do. */
 export const paragraphsOf = (body: string): string[] => body.split(/\n\s*\n/);
 

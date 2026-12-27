@@ -16,20 +16,24 @@ import {
   EMPTY,
   enqueue,
   flush,
+  fromStored,
   furthest,
   mergePlace,
   quoteFor,
-  readSaved,
   RequestError,
   mayKeepOffline,
   signedIn,
   signedOut,
+  toStored,
   uuid,
   withBooks,
 } from './model';
 import type { Chapter, Place, Saved } from './model';
 
-const KEY = 'bookverse.native.v1';
+/** Books, chapters, places and notes; before UNSENT_KEY existed, everything. */
+const CACHE_KEY = 'bookverse.native.v1';
+/** The changes the API does not have yet, and whose they are. */
+const UNSENT_KEY = 'bookverse.native.unsent.v1';
 /** While changes wait, try to send them this often. */
 const RETRY_MS = 4000;
 /** Reading moves often; the place is sent once it settles. */
@@ -40,6 +44,10 @@ export type SyncState = 'idle' | 'syncing' | 'offline' | 'signed-out';
 type Store = {
   saved: Saved;
   ready: boolean;
+  /** The device's storage could not be read: nothing is shown or written. */
+  unreadable: boolean;
+  /** Reads the device's storage again. */
+  reload: () => Promise<void>;
   sync: SyncState;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -64,21 +72,40 @@ const StoreContext = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const [ready, setReady] = useState(false);
+  const [unreadable, setUnreadable] = useState(false);
   const [sync, setSync] = useState<SyncState>('idle');
   const current = useRef<Saved>(EMPTY);
   const syncing = useRef(false);
+  /** Set once the device was read: before that a write could destroy changes. */
+  const mayWrite = useRef(false);
+  /** Writes run one after another, so an older state never lands last. */
+  const writes = useRef(Promise.resolve());
   /** Counts account changes (A to B to A is two), so a sync can tell it was left behind. */
   const accountChanges = useRef(0);
   const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => {
-        current.current = readSaved(raw);
-        setSaved(current.current);
-      })
-      .finally(() => setReady(true));
+  const reload = useCallback(async () => {
+    try {
+      const unsent = await AsyncStorage.getItem(UNSENT_KEY);
+      const cache = await AsyncStorage.getItem(CACHE_KEY).catch((e) => {
+        // Without unsent changes of its own key this value may hold them.
+        if (unsent === null) throw e;
+        return null;
+      });
+      current.current = fromStored(unsent, cache);
+    } catch {
+      setUnreadable(true);
+      return;
+    }
+    mayWrite.current = true;
+    setSaved(current.current);
+    setUnreadable(false);
+    setReady(true);
   }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
   const update = useCallback((change: (s: Saved) => Saved) => {
     const next = change(current.current);
@@ -86,7 +113,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       accountChanges.current += 1;
     current.current = next;
     setSaved(next);
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => undefined);
+    if (!mayWrite.current) return;
+    const { unsent, cache } = toStored(next);
+    // The changes first: the cache may replace an earlier version's value that
+    // still holds them, so it is written only once they are safe.
+    writes.current = writes.current
+      .then(() => AsyncStorage.setItem(UNSENT_KEY, unsent))
+      .then(() => AsyncStorage.setItem(CACHE_KEY, cache))
+      .catch(() => undefined);
   }, []);
 
   const syncNow = useCallback(async () => {
@@ -289,6 +323,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       value={{
         saved,
         ready,
+        unreadable,
+        reload,
         sync,
         signIn,
         signOut,

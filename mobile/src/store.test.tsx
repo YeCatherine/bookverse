@@ -3,13 +3,16 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RequestError } from './model';
+import { EMPTY, RequestError } from './model';
 import type { Account, Annotation, NewAnnotation, Place } from './model';
 
 /** The API and the device storage, faked; the store itself is the real one. */
 const h = vi.hoisted(() => ({
   disk: new Map<string, string>(),
   api: {} as Record<string, (...args: never[]) => unknown>,
+  /** Storage keys that cannot be read, or written, right now. */
+  unreadable: new Set<string>(),
+  unwritable: new Set<string>(),
 }));
 
 vi.mock('react-native', () => ({
@@ -18,8 +21,14 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
-    getItem: async (k: string) => h.disk.get(k) ?? null,
-    setItem: async (k: string, v: string) => void h.disk.set(k, v),
+    getItem: async (k: string) => {
+      if (h.unreadable.has(k)) throw new Error('Row too big');
+      return h.disk.get(k) ?? null;
+    },
+    setItem: async (k: string, v: string) => {
+      if (h.unwritable.has(k)) throw new Error('database is full');
+      h.disk.set(k, v);
+    },
   },
 }));
 vi.mock('./api', () => ({
@@ -58,6 +67,11 @@ let store: { current: Store };
 
 /** Mounts the real StoreProvider and waits until it has read the device. */
 async function mount() {
+  await render();
+  await vi.waitFor(() => expect(store.current.ready).toBe(true));
+}
+
+async function render() {
   (
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -70,7 +84,6 @@ async function mount() {
   await act(async () => {
     root!.render(createElement(StoreProvider, null, createElement(Probe)));
   });
-  await vi.waitFor(() => expect(store.current.ready).toBe(true));
 }
 
 const unmount = async () => {
@@ -97,6 +110,8 @@ function gate<T>() {
 
 beforeEach(() => {
   h.disk.clear();
+  h.unreadable.clear();
+  h.unwritable.clear();
   h.api = {
     signIn: async () => reader,
     signOut: async () => undefined,
@@ -376,5 +391,111 @@ describe('keeping chapter text for offline reading', () => {
     });
     expect(kept).toMatchObject({ body: 'Text of 1.' });
     expect(other).toBeNull();
+  });
+});
+
+describe('changes waiting on a device whose storage misbehaves', () => {
+  const CACHE = 'bookverse.native.v1';
+  const UNSENT = 'bookverse.native.unsent.v1';
+
+  /** Leaves one unsent place of reader A on the device, then "restarts". */
+  async function leaveUnsent() {
+    await mount();
+    h.api.saveProgress = (async () => {
+      throw new RequestError('offline', 'down');
+    }) as never;
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    await run(() => store.current.setPlace(1, at(3, 2)));
+    await unmount();
+  }
+
+  it('never writes over what it could not read, and reads it on a retry', async () => {
+    await leaveUnsent();
+    const before = new Map(h.disk);
+
+    h.unreadable.add(CACHE).add(UNSENT);
+    await render();
+    // Whatever the app does meanwhile stays off the disk.
+    await run(() => store.current.signIn('a@example.test', 'pw'));
+    await run(() => store.current.setPlace(2, at(1)));
+    expect(h.disk).toEqual(before);
+    expect(store.current.ready).toBe(false);
+    expect(store.current.unreadable).toBe(true);
+
+    h.unreadable.clear();
+    await run(() => store.current.reload());
+    expect(store.current.ready).toBe(true);
+    expect(store.current.unreadable).toBe(false);
+    expect(store.current.saved.account?.id).toBe(7);
+    expect(store.current.saved.outbox).toMatchObject([
+      { bookId: 1, place: at(3, 2) },
+    ]);
+  });
+
+  it('keeps the changes when only the books and chapters cannot be read', async () => {
+    await leaveUnsent();
+    h.unreadable.add(CACHE);
+    await mount();
+    expect(store.current.saved.account?.id).toBe(7);
+    expect(store.current.saved.outbox).toHaveLength(1);
+  });
+
+  it('reads changes an earlier version stored under one key, and moves them', async () => {
+    const old = JSON.stringify({
+      ...EMPTY,
+      account: reader,
+      places: { 1: at(3, 2) },
+      outbox: [{ id: 'p', kind: 'progress', bookId: 1, place: at(3, 2) }],
+      parked: {
+        8: {
+          places: {},
+          annotations: {},
+          outbox: [{ id: 'q', kind: 'progress', bookId: 2, place: at(1) }],
+          attention: [],
+        },
+      },
+    });
+    h.disk.set(CACHE, old);
+    h.api.saveProgress = (async () => {
+      throw new RequestError('offline', 'down');
+    }) as never;
+
+    // While the old value cannot be read there is nothing to start from.
+    h.unreadable.add(CACHE);
+    await render();
+    await vi.waitFor(() => expect(store.current.unreadable).toBe(true));
+    expect(h.disk.get(CACHE)).toBe(old);
+    // Until the changes are safe under the new key, the old value stays.
+    h.unwritable.add(UNSENT);
+    h.unreadable.clear();
+    await run(() => store.current.reload());
+    await run(() => store.current.setPlace(3, at(1)));
+    expect(h.disk.get(CACHE)).toBe(old);
+    h.unwritable.clear();
+
+    await run(() => store.current.setPlace(3, at(2)));
+    await unmount();
+    await mount();
+    expect(store.current.saved.account?.id).toBe(7);
+    expect(store.current.saved.places[1]).toEqual(at(3, 2));
+    expect(store.current.saved.outbox.map((o) => o.bookId)).toEqual([1, 3]);
+    expect(store.current.saved.parked['8'].outbox).toHaveLength(1);
+    expect(h.disk.get(CACHE)).not.toContain('outbox');
+  });
+
+  it("does not show one account's kept books and places to another", async () => {
+    await leaveUnsent();
+    // B's sign-in reached the unsent changes but not the rest of the disk.
+    h.unwritable.add(CACHE);
+    await mount();
+    h.api.signIn = async () => friend;
+    await run(() => store.current.signIn('b@example.test', 'pw'));
+    await unmount();
+    h.unwritable.clear();
+    await mount();
+    expect(store.current.saved.account?.id).toBe(8);
+    expect(store.current.saved.places).toEqual({});
+    expect(store.current.saved.outbox).toEqual([]);
+    expect(store.current.saved.parked['7'].outbox).toHaveLength(1);
   });
 });
