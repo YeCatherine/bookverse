@@ -83,39 +83,38 @@ const tooComplex = (message: string) =>
     extensions: { code: 'QUERY_TOO_COMPLEX', http: { status: 400 } },
   });
 
-/** Fields of a selection set, with fragments inlined (no type narrowing). */
-function* fieldsOf(
+/**
+ * Fields on the longest path, fragments inlined. Each fragment is measured
+ * once: fragments that spread each other twice per level would otherwise
+ * double the work with every level.
+ */
+function depthOf(
   selectionSet: SelectionSetNode,
   fragments: Fragments,
-): Generator<{ field: FieldNode; typeCondition?: string }> {
-  for (const selection of selectionSet.selections) {
-    if (selection.kind === Kind.FIELD) {
-      yield { field: selection };
-    } else {
-      const fragment =
-        selection.kind === Kind.INLINE_FRAGMENT
-          ? selection
-          : fragments[selection.name.value];
-      if (!fragment) continue;
-      for (const inner of fieldsOf(fragment.selectionSet, fragments)) {
-        yield {
-          ...inner,
-          typeCondition:
-            inner.typeCondition ?? fragment.typeCondition?.name.value,
-        };
-      }
-    }
-  }
-}
-
-function depthOf(selectionSet: SelectionSetNode, fragments: Fragments): number {
+  measured = new Map<string, number>(),
+): number {
   let deepest = 0;
-  for (const { field } of fieldsOf(selectionSet, fragments)) {
-    if (field.name.value === '__typename') continue;
-    const below = field.selectionSet
-      ? depthOf(field.selectionSet, fragments)
-      : 0;
-    deepest = Math.max(deepest, 1 + below);
+  for (const selection of selectionSet.selections) {
+    let depth = 0;
+    if (selection.kind === Kind.FIELD) {
+      if (selection.name.value === '__typename') continue;
+      depth =
+        1 +
+        (selection.selectionSet
+          ? depthOf(selection.selectionSet, fragments, measured)
+          : 0);
+    } else if (selection.kind === Kind.INLINE_FRAGMENT) {
+      depth = depthOf(selection.selectionSet, fragments, measured);
+    } else {
+      const name = selection.name.value;
+      const fragment = fragments[name];
+      if (!fragment) continue;
+      depth =
+        measured.get(name) ??
+        depthOf(fragment.selectionSet, fragments, measured);
+      measured.set(name, depth);
+    }
+    deepest = Math.max(deepest, depth);
   }
   return deepest;
 }
@@ -123,7 +122,9 @@ function depthOf(selectionSet: SelectionSetNode, fragments: Fragments): number {
 /**
  * Objects the query can return. A field with a `first` argument sets the
  * size of the next list below it (its edges); any other list counts as a
- * full page. Scalars are free.
+ * full page. Scalars are free. A fragment counts every time it is spread,
+ * but is measured once per page size, the only thing about the place it is
+ * spread in that changes its cost.
  */
 function costOf(
   operation: OperationDefinitionNode,
@@ -137,38 +138,60 @@ function costOf(
       : operation.operation === 'subscription'
         ? schema.getSubscriptionType()
         : schema.getQueryType();
+  const measured = new Map<string, number>();
+  /** The cost for one parent object; a list multiplies what is below it. */
   const walk = (
     selectionSet: SelectionSetNode,
     parent: GraphQLNamedType | null | undefined,
-    multiplier: number,
     pageSize: number | null,
   ): number => {
     let total = 0;
-    for (const { field, typeCondition } of fieldsOf(selectionSet, fragments)) {
-      if (!field.selectionSet) continue;
-      const owner = typeCondition ? schema.getType(typeCondition) : parent;
+    for (const selection of selectionSet.selections) {
+      if (selection.kind === Kind.INLINE_FRAGMENT) {
+        const type = selection.typeCondition;
+        total += walk(
+          selection.selectionSet,
+          type ? schema.getType(type.name.value) : parent,
+          pageSize,
+        );
+        continue;
+      }
+      if (selection.kind === Kind.FRAGMENT_SPREAD) {
+        const fragment = fragments[selection.name.value];
+        if (!fragment) continue;
+        const key = `${selection.name.value}:${pageSize}`;
+        const cost =
+          measured.get(key) ??
+          walk(
+            fragment.selectionSet,
+            schema.getType(fragment.typeCondition.name.value),
+            pageSize,
+          );
+        measured.set(key, cost);
+        total += cost;
+        continue;
+      }
+      if (!selection.selectionSet) continue;
       const definition =
-        owner && (isObjectType(owner) || isInterfaceType(owner))
-          ? owner.getFields()[field.name.value]
+        parent && (isObjectType(parent) || isInterfaceType(parent))
+          ? parent.getFields()[selection.name.value]
           : undefined;
       if (!definition) continue;
       const isList = isListType(getNullableType(definition.type));
-      const count = isList
-        ? multiplier * (pageSize ?? MAX_PAGE_SIZE)
-        : multiplier;
-      const first = pageSizeOf(definition, field, variables);
+      const count = isList ? pageSize ?? MAX_PAGE_SIZE : 1;
+      const first = pageSizeOf(definition, selection, variables);
       total +=
-        count +
-        walk(
-          field.selectionSet,
-          getNamedType(definition.type),
-          count,
-          isList ? null : first ?? pageSize,
-        );
+        count *
+        (1 +
+          walk(
+            selection.selectionSet,
+            getNamedType(definition.type),
+            isList ? null : first ?? pageSize,
+          ));
     }
     return total;
   };
-  return walk(operation.selectionSet, root, 1, null);
+  return walk(operation.selectionSet, root, null);
 }
 
 /** The page size a connection field asks for, kept within 1…MAX_PAGE_SIZE. */
