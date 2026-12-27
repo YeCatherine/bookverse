@@ -216,6 +216,23 @@ npm run seed:reset -- --yes-reset   # wipe local data, then seed
 A database created by the old `synchronize: true` setup adopts the
 migrations in place: the baseline migration only creates missing tables,
 so existing rows are kept.
+
+That old setup wrote release dates in the API server's local time, so a book
+released on 2023-01-01 and saved in Los Angeles is stored as
+`2022-12-31 16:00:00`. Dates stored at midnight migrate as they are. If any
+has a time of day, `BookReleaseDateAsDate` stops before changing anything and
+asks for the offset the old API ran at. Back the database up, then name it
+for that one run:
+
+```bash
+RELEASE_DATE_SOURCE_OFFSET=-08:00 npm run migration:run   # in apps/backend
+```
+
+Use the zone's standard (winter) offset; dates saved an hour ahead of it in
+summer time land on the right day too. `+00:00` keeps the stored days. The
+API applies pending migrations when it starts, so it stops with the same
+message until this is done.
+
 Reverting never deletes data: a migration whose `down()` would drop a
 table that still holds rows (the baseline's `author` and `book`, or
 `chapter`) stops with an error and changes nothing.

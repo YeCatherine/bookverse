@@ -161,6 +161,83 @@ describe('Schema migrations (e2e)', () => {
     expect(unexplained).toEqual([]);
   });
 
+  /** Runs `work` with the operator's answer to where the dates were written. */
+  const withSourceOffset = async <T>(
+    offset: string,
+    work: () => Promise<T>,
+  ) => {
+    process.env.RELEASE_DATE_SOURCE_OFFSET = offset;
+    try {
+      return await work();
+    } finally {
+      delete process.env.RELEASE_DATE_SOURCE_OFFSET;
+    }
+  };
+
+  /** An adopted database whose books hold these DATETIME release dates. */
+  const legacyDates = async (name: string, stored: string[]) => {
+    const ds = await freshDatabase(name);
+    await undoableRunUpTo(ds, 'BookUpdatedAtOnUpdate1797361533000');
+    for (const releaseDate of stored)
+      await ds.query(
+        'INSERT INTO book (title, pageCount, releaseDate) VALUES (?, 1, ?)',
+        [releaseDate, releaseDate],
+      );
+    return ds;
+  };
+
+  const days = async (ds: DataSource) =>
+    (await releaseDates(ds)).map(([, day]: string[]) => day.slice(0, 10));
+
+  it('refuses to guess the day of release dates that hold a time, and changes nothing', async () => {
+    // The old API in Los Angeles stored the day 2023-01-01 like the second.
+    const stored = ['2023-04-18 00:00:00', '2022-12-31 16:00:00'];
+    const ds = await legacyDates('bv_dates_refused', stored);
+    await expect(ds.runMigrations()).rejects.toThrow(
+      /1 book has a release date with a time of day \(first: #2, 2022-12-31 16:00:00\).*Nothing was changed.*RELEASE_DATE_SOURCE_OFFSET/s,
+    );
+    expect(await columnType(ds, 'releaseDate')).toBe('datetime');
+    expect((await releaseDates(ds)).map((r: string[]) => r[1])).toEqual(stored);
+
+    for (const wrong of ['PST', '-8', '+15:00', ''])
+      await withSourceOffset(wrong, () =>
+        expect(ds.runMigrations()).rejects.toThrow(
+          /RELEASE_DATE_SOURCE_OFFSET/,
+        ),
+      );
+    expect(await columnType(ds, 'releaseDate')).toBe('datetime');
+
+    // With the answer, the same database migrates to the end.
+    await withSourceOffset('-08:00', () => ds.runMigrations());
+    expect(await days(ds)).toEqual(['2023-04-18', '2023-01-01']);
+    expect(await pendingSchemaChanges(ds)).toEqual([]);
+  });
+
+  it.each([
+    // Winter and summer (one hour more) in Los Angeles, and before 1970.
+    [
+      '-08:00',
+      ['2022-12-31 16:00:00', '2023-06-30 17:00:00', '1950-12-31 16:00:00'],
+      ['2023-01-01', '2023-07-01', '1951-01-01'],
+    ],
+    ['+09:00', ['2023-01-01 09:00:00'], ['2023-01-01']],
+    // London: winter dates sit at midnight and are left alone.
+    [
+      '+00:00',
+      ['2023-01-01 00:00:00', '2023-07-01 01:00:00'],
+      ['2023-01-01', '2023-07-01'],
+    ],
+    // Midnight is a day already, whatever the offset.
+    ['+09:00', ['2023-04-18 00:00:00'], ['2023-04-18']],
+  ])(
+    'reads release dates written at %s as the day that was meant: %j',
+    async (offset, stored, meant) => {
+      const ds = await legacyDates('bv_dates_offset', stored);
+      await withSourceOffset(offset, () => ds.runMigrations());
+      expect(await days(ds)).toEqual(meant);
+    },
+  );
+
   it('turns releaseDate into a DATE that keeps each stored calendar day, and back', async () => {
     const ds = await freshDatabase('bv_release_date', {
       migrations: [
@@ -180,7 +257,8 @@ describe('Schema migrations (e2e)', () => {
         BookReleaseDateAsDate1797373930000,
       ],
     });
-    await upgraded.runMigrations();
+    // One row has a time of day; its stored day is the one to keep.
+    await withSourceOffset('+00:00', () => upgraded.runMigrations());
     expect(await columnType(upgraded, 'releaseDate')).toBe('date');
     expect(await releaseDates(upgraded)).toEqual([
       ['The Quiet Grove', '2023-04-18 00:00:00'],
@@ -453,7 +531,9 @@ describe('Schema migrations (e2e)', () => {
     await legacy.destroy();
 
     const upgraded = await freshDatabaseWithoutReset('bv_legacy');
-    const applied = await upgraded.runMigrations();
+    const applied = await withSourceOffset('+00:00', () =>
+      upgraded.runMigrations(),
+    );
 
     expect(applied.map((m) => m.name)).toEqual(
       migrations.map((m) => new m().name),
