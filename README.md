@@ -6,7 +6,9 @@ Notes written without a connection are saved on the phone and sent once it is
 back, with none lost or doubled. Editors manage the books and decide which
 titles may be kept offline.
 
-![BookVerse home page: a search box and generated book covers](docs/screens/discover.png)
+![Tour of BookVerse: from the home page to the 3D bookcase, a book comes off the shelf, its page opens, then the first chapter](docs/demo/bookverse-tour.gif)
+
+[The same tour as a sharper video](docs/demo/bookverse-tour.mp4)
 
 ## Contents
 
@@ -21,15 +23,15 @@ titles may be kept offline.
 
 ## Tech stack
 
-| Part               | Built with                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| Web app (PWA)      | Next.js 16, React 19, TypeScript, Tailwind CSS, a service worker for offline books |
-| Phone app          | Expo 58, React Native 0.88, Expo Router, AsyncStorage                              |
-| API                | NestJS 12, REST, read-only GraphQL (Apollo), Swagger                               |
-| Data               | MySQL 8, TypeORM migrations                                                        |
-| Sign-in            | Session cookie with a CSRF header, Argon2 passwords, reader and editor roles       |
-| Design             | The Forma design system on web and phone                                           |
-| Monorepo and tests | Nx, Jest, Vitest, Playwright with axe                                              |
+| Part               | Built with                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Web app (PWA)      | Next.js 16, React 19, TypeScript, Tailwind CSS, three.js for the 3D shelves, a service worker for offline books |
+| Phone app          | Expo 58, React Native 0.88, Expo Router, AsyncStorage                                                           |
+| API                | NestJS 12, REST, read-only GraphQL (Apollo), Swagger                                                            |
+| Data               | MySQL 8, TypeORM migrations                                                                                     |
+| Sign-in            | Session cookie with a CSRF header, Argon2 passwords, reader and editor roles                                    |
+| Design             | The Forma design system on web and phone                                                                        |
+| Monorepo and tests | Nx, Jest, Vitest, Playwright with axe                                                                           |
 
 ## Architecture
 
@@ -90,6 +92,9 @@ Why it is built this way, and what each choice costs:
 - **Catalogue:** books and authors, search by title, author and year, and a
   search palette on **Ctrl+K** or **⌘K**. Covers are drawn by the API from the
   title and author.
+- **3D library:** the catalogue as a bookcase drawn with three.js. Pick a book and
+  it comes off the shelf. Every book is also a plain link below, so the page works
+  with a keyboard, a screen reader or no WebGL. Only this page loads three.js.
 - **Reader:** chapters with reading settings, light and dark themes, and a
   place that is kept between web and phone.
 - **Highlights and notes:** they mark the same text on web and phone. If a note
@@ -108,11 +113,15 @@ an open page.
 
 ## Screens
 
+![The 3D library: a walnut bookcase with one book taken off the shelf](docs/screens/shelves-open.png)
+
+![A book page with its cover on a burgundy panel](docs/screens/book.png)
+
 The web app at phone width, with the sample catalogue and the real API.
 
-| Discover                                                                                       | Book                                                                                            | Reader                                                                                  | Search                                                                                  |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| <img src="docs/screens/phone-discover.png" width="180" alt="Discover page on a narrow screen"> | <img src="docs/screens/phone-book.png" width="180" alt="Book page with its cover and chapters"> | <img src="docs/screens/phone-reader.png" width="180" alt="A chapter in the dark theme"> | <img src="docs/screens/phone-search.png" width="180" alt="Search palette with results"> |
+| Discover                                                                                       | 3D library                                                                                            | Book                                                                                            | Reader                                                                                  | Search                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| <img src="docs/screens/phone-discover.png" width="150" alt="Discover page on a narrow screen"> | <img src="docs/screens/phone-shelves.png" width="150" alt="The bookcase with three books on a shelf"> | <img src="docs/screens/phone-book.png" width="150" alt="Book page with its cover and chapters"> | <img src="docs/screens/phone-reader.png" width="150" alt="A chapter in the dark theme"> | <img src="docs/screens/phone-search.png" width="150" alt="Search palette with results"> |
 
 ## Results
 
@@ -123,9 +132,9 @@ Commands, machines and dates are in [docs/results.md](docs/results.md).
 | 500 notes written offline, then the network returns     | all stored in **1.4 s**, 0 lost, 0 duplicated (loopback network) |
 | The API fails or loses answers during a sync            | 100 of 100 notes stored, 0 lost, 0 duplicated                    |
 | 20 wrong passwords sent at once                         | 5 checked, 15 refused                                            |
-| Unit tests: backend, web, phone                         | **113**, **54** and **50** pass                                  |
+| Unit tests: backend, web, phone                         | **113**, **61** and **50** pass                                  |
 | Backend end to end on a real MySQL                      | **167** pass                                                     |
-| Browser tests in Chromium: mocked API, real API, visual | **151**, **29** and **28** pass                                  |
+| Browser tests in Chromium: mocked API, real API, visual | **167**, **29** and **28** pass                                  |
 
 The bugs found on the way and the test that guards each fix are in
 [docs/defects.md](docs/defects.md).

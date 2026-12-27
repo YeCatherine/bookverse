@@ -5,7 +5,7 @@
 <text x="64" y="68" font-size="24" font-weight="700" fill="#4A5563" text-anchor="start">Clients</text>
 <rect x="64" y="86" width="724" height="110" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
 <text x="426.0" y="135.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Web app (PWA)</text>
-<text x="426.0" y="166.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Next.js, React: catalogue, reader, editor</text>
+<text x="426.0" y="166.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Next.js, React: catalogue, 3D shelves, reader, editor</text>
 <rect x="812" y="86" width="724" height="110" rx="14" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2.5"/>
 <text x="1174.0" y="135.0" font-size="27" font-weight="700" fill="#17202B" text-anchor="middle">Phone app</text>
 <text x="1174.0" y="166.0" font-size="22" font-weight="400" fill="#3A4452" text-anchor="middle">Expo, React Native: reader, highlights, notes</text>

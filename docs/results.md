@@ -16,7 +16,7 @@ Ports 7341 to 7344 were used for the servers and throw-away databases.
 | Prettier                                  | `npm run prettier`                                                                  | exit 0                            |
 | Typecheck, 5 projects + 2 dependent tasks | `npx nx run-many -t typecheck --skip-nx-cache`                                      | 7 of 7 succeeded                  |
 | Unit: backend (Jest)                      | `npx nx run-many -t test --skip-nx-cache --output-style=static`                     | 113 passed, 17 suites             |
-| Unit: web (Vitest)                        | same                                                                                | 54 passed, 12 files               |
+| Unit: web (Vitest)                        | same                                                                                | 61 passed, 13 files               |
 | Unit: Expo app (Vitest)                   | same                                                                                | 50 passed, 5 files                |
 | Unit: anchor rules (`node --test`)        | same                                                                                | 6 passed                          |
 | Unit: e2e package helpers (`node --test`) | same                                                                                | 21 passed                         |
@@ -26,7 +26,7 @@ Ports 7341 to 7344 were used for the servers and throw-away databases.
 | Offline sync measurement                  | `MEASURE_PORT_BASE=7343 npm run measure:sync` in `mobile/`                          | 6 passed (table below)            |
 
 The Playwright suites pass in Chromium on the production build (run
-2026-12-27): 151 with a mocked API (`npm run e2e:ui:prod -w e2e`), 29 with the
+2026-12-27): 167 with a mocked API (`npm run e2e:ui:prod -w e2e`), 29 with the
 real API and a throw-away MySQL (`npm run e2e:fullstack:prod -w e2e`) and 28
 visual regression checks (`npm run e2e:visual -w e2e`).
 
