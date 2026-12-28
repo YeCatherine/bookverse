@@ -1,0 +1,43 @@
+1:"$Sreact.fragment"
+2:"/bookverse/_next/static/chunks/43jkc2f978dk8.js"
+3:"/bookverse/_next/static/chunks/1n8bou6uny70c.js"
+4:I[67534,["$2","$3"],"FormaProvider"]
+5:I[65128,["$2","$3"],"AccountProvider"]
+6:I[14781,["$2","$3"],"ServiceWorker"]
+7:I[58767,["$2","$3"],"StartAtTop"]
+8:I[92843,["$2","$3"],"default"]
+9:I[39756,["$2","$3"],"default"]
+a:I[37457,["$2","$3"],"default"]
+b:I[22016,["$2","$3"],""]
+12:"/bookverse/_next/static/chunks/31sz5hjwqcg7c.js"
+13:I[607,["$2","$3","$12"],"default"]
+1a:"ViewportBoundary"
+1b:I[97367,["$2","$3"],"$1a"]
+1c:"MetadataBoundary"
+1d:I[97367,["$2","$3"],"$1c"]
+1e:"$Sreact.suspense"
+1f:I[27201,["$2","$3"],"IconMark"]
+:HL["/bookverse/_next/static/chunks/1yd3vvoe2hish.css","style"]
+:HL["/bookverse/_next/static/chunks/20s82e9-fc_-g.css","style"]
+:HL["/bookverse/_next/static/chunks/3zjkg0m__8itu.css","style"]
+:HL["https://yecatherine.github.io/bookverse/api/book/14/cover.svg","image",{"fetchPriority":"high"}]
+d:X
+10:X
+10:C
+15:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"mx-auto max-w-5xl px-4 py-8","children":[["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"Person\",\"name\":\"Mary Shelley\",\"givenName\":\"Mary\",\"familyName\":\"Shelley\",\"url\":\"https://yecatherine.github.io/bookverse/author/8\"}"}}],["$","p",null,{"className":"bv-eyebrow","children":"Author"}],["$","h1",null,{"className":"mt-2 font-heading text-4xl text-forma-text","children":"Mary Shelley"}],["$","p",null,{"className":"mt-2 text-forma-muted","children":"1 book"}],["$","p",null,{"className":"mt-2 flex flex-wrap gap-x-6","children":[["$","$Lb",null,{"href":"/search?author=8","className":"inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":["Search ","Mary Shelley","’s books"]}],["$","$Lb",null,{"href":"/author/8/edit","className":"inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Edit author"}]]}],["$","section",null,{"aria-labelledby":"author-books","className":"mt-8","children":[["$","h2",null,{"id":"author-books","className":"font-heading text-2xl","children":["Books by ","Mary Shelley"]}],[false,["$","ul",null,{"className":"mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4","children":[["$","li","14",{"children":[["$","$Lb",null,{"href":"/book/14","className":"group block","children":[["$","img",null,{"src":"https://yecatherine.github.io/bookverse/api/book/14/cover.svg","alt":"Cover of Frankenstein","width":240,"height":360,"loading":"eager","fetchPriority":"high","decoding":"async","className":"bv-cover rounded-card h-auto w-full"}],"$L16"]}],"$L17"]}]]}]]]}]]}],null,"$L18"]}],"p":"$@19","v":null,"s":"$d"}}]]
+11:[["children",{"s":{"n":"id","t":"d","k":"8","s":["create"]},"h":131168,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","error":"$13","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/bookverse/_next/static/chunks/31sz5hjwqcg7c.js","async":true}]],"template":["$","$La",null,{}],"notFound":[["$","div",null,{"className":"mx-auto max-w-4xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":"Author not found."}],["$","p",null,{"className":"mt-4","children":"They may have been removed, or the link may be mistyped."}],["$","$Lb",null,{"href":"/author","className":"mt-2 inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Browse all authors"}]]}],[]]}]]}],"p":"$@14","v":null,"s":"$d"},"c":"$Q15"}]]
+e:[["children",{"s":"author","h":262240,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
+0:{"t":{"t":{"s":"","h":262224,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/1yd3vvoe2hish.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/20s82e9-fc_-g.css","precedence":"next"}],["$","link","2",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/3zjkg0m__8itu.css","precedence":"next"}],["$","script","script-0",{"src":"/bookverse/_next/static/chunks/43jkc2f978dk8.js","async":true}],["$","script","script-1",{"src":"/bookverse/_next/static/chunks/1n8bou6uny70c.js","async":true}]],["$","html",null,{"lang":"en","data-forma-brand":"bookverse","children":["$","body",null,{"children":["$","$L4",null,{"brand":"bookverse","className":"min-h-screen","children":["$","$L5",null,{"children":[["$","a",null,{"href":"#main","className":"skip-link","children":"Skip to content"}],["$","$L6",null,{}],["$","$L7",null,{}],["$","aside",null,{"aria-label":"About this demo","className":"bg-forma-subtle px-4 py-2 text-center text-sm text-forma-text","children":["A demo without a server: what you save stays in this browser."," ",["$","a",null,{"href":"https://github.com/YeCatherine/bookverse","className":"underline underline-offset-4","children":"Code and full version"}]]}],["$","$L8",null,{}],["$","main",null,{"id":"main","tabIndex":-1,"className":"focus:outline-none","children":["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}],"notFound":[["$","div",null,{"className":"mx-auto max-w-4xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":"Page not found."}],["$","p",null,{"className":"mt-4","children":"The link may be mistyped, or the page has moved."}],["$","$Lb",null,{"href":"/","className":"mt-2 inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Go to Discover"}]]}],[]]}]}]]}]}]}]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1b",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#741529"}]]}],["$","$L1d",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1e",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Mary Shelley · BookVerse"}],["$","meta","1",{"name":"description","content":"Mary Shelley: 1 book on BookVerse."}],["$","meta","2",{"name":"application-name","content":"BookVerse"}],["$","link","3",{"rel":"manifest","href":"/bookverse/manifest.webmanifest"}],["$","link","4",{"rel":"canonical","href":"https://yecatherine.github.io/bookverse/author/8/"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"BookVerse"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],["$","meta","8",{"property":"og:title","content":"Mary Shelley"}],["$","meta","9",{"property":"og:description","content":"Mary Shelley: 1 book on BookVerse."}],["$","meta","10",{"property":"og:url","content":"https://yecatherine.github.io/bookverse/author/8/"}],["$","meta","11",{"property":"og:site_name","content":"BookVerse"}],["$","meta","12",{"property":"og:type","content":"profile"}],["$","meta","13",{"property":"profile:first_name","content":"Mary"}],["$","meta","14",{"property":"profile:last_name","content":"Shelley"}],["$","meta","15",{"name":"twitter:card","content":"summary"}],["$","meta","16",{"name":"twitter:title","content":"Mary Shelley"}],["$","meta","17",{"name":"twitter:description","content":"Mary Shelley: 1 book on BookVerse."}],["$","link","18",{"rel":"apple-touch-icon","href":"/bookverse/icons/apple-touch-icon.png"}],["$","$L1f","19",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@20","v":null,"s":"$d"}},"u":"$@21","b":"e48v27bkr-VPZ3DU5FPhH"}
+22:I[97367,["$2","$3"],"OutletBoundary"]
+16:["$","span",null,{"className":"mt-3 block font-heading text-lg text-forma-text group-hover:text-forma-accent-text group-hover:underline","children":"Frankenstein"}]
+17:["$","span",null,{"className":"block text-sm text-forma-muted","children":["Released ","1818-01-01"]}]
+18:["$","$L22",null,{"children":["$","$1e",null,{"name":"Next.MetadataOutlet","children":"$@23"}]}]
+d:300
+23:null
+21:true
+d:C
+14:"$undefined"
+f:"$undefined"
+c:"$undefined"
+20:"$undefined"
+19:"$undefined"

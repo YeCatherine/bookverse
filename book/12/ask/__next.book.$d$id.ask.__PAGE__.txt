@@ -1,0 +1,43 @@
+1:"$Sreact.fragment"
+2:"/bookverse/_next/static/chunks/43jkc2f978dk8.js"
+3:"/bookverse/_next/static/chunks/1n8bou6uny70c.js"
+4:I[67534,["$2","$3"],"FormaProvider"]
+5:I[65128,["$2","$3"],"AccountProvider"]
+6:I[14781,["$2","$3"],"ServiceWorker"]
+7:I[58767,["$2","$3"],"StartAtTop"]
+8:I[92843,["$2","$3"],"default"]
+9:I[39756,["$2","$3"],"default"]
+a:I[37457,["$2","$3"],"default"]
+b:"/bookverse/_next/static/chunks/0vz4mrf0thm8e.js"
+c:I[22016,["$2","$3","$b"],""]
+13:"/bookverse/_next/static/chunks/2lzrys2pljseq.js"
+14:I[29762,["$2","$3","$13"],"default"]
+19:I[96353,["$2","$3","$b"],"AskBook"]
+1a:I[97367,["$2","$3"],"OutletBoundary"]
+1b:"$Sreact.suspense"
+1e:"ViewportBoundary"
+1f:I[97367,["$2","$3"],"$1e"]
+20:"MetadataBoundary"
+21:I[97367,["$2","$3"],"$20"]
+22:I[27201,["$2","$3"],"IconMark"]
+:HL["/bookverse/_next/static/chunks/1yd3vvoe2hish.css","style"]
+:HL["/bookverse/_next/static/chunks/20s82e9-fc_-g.css","style"]
+:HL["/bookverse/_next/static/chunks/3zjkg0m__8itu.css","style"]
+e:X
+11:X
+11:C
+18:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","div",null,{"className":"mx-auto max-w-2xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":["Ask ","Letters to the Tidewater"]}],["$","$L19",null,{"bookId":12,"title":"Letters to the Tidewater"}],["$","p",null,{"className":"mt-10","children":["$","$Lc",null,{"href":"/book/12","className":"inline-flex min-h-11 items-center text-forma-accent-text underline-offset-4 hover:underline","children":"Back to the book"}]}]]}],[["$","script","script-0",{"src":"/bookverse/_next/static/chunks/0vz4mrf0thm8e.js","async":true}]],["$","$L1a",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@1c"}]}]]}],"p":"$@1d","v":null,"s":"$e"}}]]
+16:[["children",{"s":"ask","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}]}]]}],"p":"$@17","v":"$11","s":"$e"},"c":"$Q18"}]]
+12:[["children",{"s":{"n":"id","t":"d","k":"12","s":["create"]},"h":131168,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","error":"$14","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/bookverse/_next/static/chunks/2lzrys2pljseq.js","async":true}]],"template":["$","$La",null,{}],"notFound":[["$","div",null,{"className":"mx-auto max-w-4xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":"Book not found."}],["$","p",null,{"className":"mt-4","children":"It may have been removed, or the link may be mistyped."}],["$","$Lc",null,{"href":"/book","className":"mt-2 inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Browse all books"}]]}],[]]}]]}],"p":"$@15","v":null,"s":"$e"},"c":"$Q16"}]]
+f:[["children",{"s":"book","h":262240,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}]}]]}],"p":"$@10","v":"$11","s":"$e"},"c":"$Q12"}]]
+0:{"t":{"t":{"s":"","h":262224,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/1yd3vvoe2hish.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/20s82e9-fc_-g.css","precedence":"next"}],["$","link","2",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/3zjkg0m__8itu.css","precedence":"next"}],["$","script","script-0",{"src":"/bookverse/_next/static/chunks/43jkc2f978dk8.js","async":true}],["$","script","script-1",{"src":"/bookverse/_next/static/chunks/1n8bou6uny70c.js","async":true}]],["$","html",null,{"lang":"en","data-forma-brand":"bookverse","children":["$","body",null,{"children":["$","$L4",null,{"brand":"bookverse","className":"min-h-screen","children":["$","$L5",null,{"children":[["$","a",null,{"href":"#main","className":"skip-link","children":"Skip to content"}],["$","$L6",null,{}],["$","$L7",null,{}],["$","aside",null,{"aria-label":"About this demo","className":"bg-forma-subtle px-4 py-2 text-center text-sm text-forma-text","children":["A demo without a server: what you save stays in this browser."," ",["$","a",null,{"href":"https://github.com/YeCatherine/bookverse","className":"underline underline-offset-4","children":"Code and full version"}]]}],["$","$L8",null,{}],["$","main",null,{"id":"main","tabIndex":-1,"className":"focus:outline-none","children":["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}],"notFound":[["$","div",null,{"className":"mx-auto max-w-4xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":"Page not found."}],["$","p",null,{"className":"mt-4","children":"The link may be mistyped, or the page has moved."}],["$","$Lc",null,{"href":"/","className":"mt-2 inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Go to Discover"}]]}],[]]}]}]]}]}]}]}]]}],"p":"$@d","v":null,"s":"$e"},"c":"$Qf"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1f",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#741529"}]]}],["$","$L21",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Ask Letters to the Tidewater · BookVerse"}],["$","meta","1",{"name":"description","content":"Discover books, follow their authors and keep your own reading lists."}],["$","meta","2",{"name":"application-name","content":"BookVerse"}],["$","link","3",{"rel":"manifest","href":"/bookverse/manifest.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"BookVerse"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],["$","link","8",{"rel":"apple-touch-icon","href":"/bookverse/icons/apple-touch-icon.png"}],["$","$L22","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@23","v":null,"s":"$e"}},"u":"$@24","b":"e48v27bkr-VPZ3DU5FPhH"}
+1c:null
+e:300
+24:true
+e:C
+17:"$undefined"
+15:"$undefined"
+10:"$undefined"
+d:"$undefined"
+23:"$undefined"
+1d:"$undefined"

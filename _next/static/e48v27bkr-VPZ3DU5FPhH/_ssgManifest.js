@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002Fauthor\u002F[id]","\u002Fauthor\u002F[id]\u002Fdelete","\u002Fauthor\u002F[id]\u002Fedit","\u002Fbook\u002F[id]","\u002Fbook\u002F[id]\u002Fask","\u002Fbook\u002F[id]\u002Fchapter\u002F[position]","\u002Fbook\u002F[id]\u002Fdelete","\u002Fbook\u002F[id]\u002Fedit","\u002Flibrary\u002F[id]"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()

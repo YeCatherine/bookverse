@@ -1,0 +1,10 @@
+:HL["/bookverse/_next/static/chunks/1yd3vvoe2hish.css","style"]
+:HL["/bookverse/_next/static/chunks/20s82e9-fc_-g.css","style"]
+:HL["/bookverse/_next/static/chunks/3zjkg0m__8itu.css","style"]
+:HC["/",""]
+:HC["https://yecatherine.github.io/bookverse/api","use-credentials"]
+4:[["children",{"s":"__PAGE__","h":160}]]
+3:[["children",{"s":"ask","h":96,"c":"$Q4"}]]
+2:[["children",{"s":{"n":"id","t":"d","k":"9","s":["create"]},"h":131168,"c":"$Q3"}]]
+1:[["children",{"s":"book","h":262240,"c":"$Q2"}]]
+0:{"b":"e48v27bkr-VPZ3DU5FPhH","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}

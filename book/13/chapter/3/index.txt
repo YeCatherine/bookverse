@@ -1,0 +1,42 @@
+1:"$Sreact.fragment"
+2:"/bookverse/_next/static/chunks/43jkc2f978dk8.js"
+3:"/bookverse/_next/static/chunks/1n8bou6uny70c.js"
+4:I[67534,["$2","$3"],"FormaProvider"]
+5:I[65128,["$2","$3"],"AccountProvider"]
+6:I[14781,["$2","$3"],"ServiceWorker"]
+7:I[58767,["$2","$3"],"StartAtTop"]
+8:I[92843,["$2","$3"],"default"]
+9:I[39756,["$2","$3"],"default"]
+a:I[37457,["$2","$3"],"default"]
+b:I[22016,["$2","$3"],""]
+f:"/bookverse/_next/static/chunks/2lzrys2pljseq.js"
+10:I[29762,["$2","$3","$f"],"default"]
+13:"$Sreact.suspense"
+15:I[47257,["$2","$3"],"ClientPageRoot"]
+16:"/bookverse/_next/static/chunks/0woh-ro9z-v_r.js"
+17:I[49710,["$2","$3","$16"],"default"]
+1a:I[97367,["$2","$3"],"OutletBoundary"]
+1c:"ViewportBoundary"
+1d:I[97367,["$2","$3"],"$1c"]
+1f:"MetadataBoundary"
+20:I[97367,["$2","$3"],"$1f"]
+22:I[68027,["$2","$3"],"default",1]
+:HL["/bookverse/_next/static/chunks/1yd3vvoe2hish.css","style"]
+:HL["/bookverse/_next/static/chunks/20s82e9-fc_-g.css","style"]
+:HL["/bookverse/_next/static/chunks/3zjkg0m__8itu.css","style"]
+:HC["/",""]
+:HC["https://yecatherine.github.io/bookverse/api","use-credentials"]
+d:X
+14:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L15",null,{"Component":"$17","serverProvidedParams":{"searchParams":{},"params":{"id":"13","position":"3"},"promises":["$@18","$@19"]}}],[["$","script","script-0",{"src":"/bookverse/_next/static/chunks/0woh-ro9z-v_r.js","async":true,"nonce":"$undefined"}]],["$","$L1a",null,{"children":["$","$13",null,{"name":"Next.MetadataOutlet","children":"$@1b"}]}]]}],"p":false,"v":null}}]]
+12:[["children",{"s":{"n":"position","t":"d","k":"3","s":[]},"h":131584,"d":{"r":["$","$1","c",{"children":[null,["$","$13",null,{"children":["$","$L9",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]}]]}],"p":false,"v":null},"c":"$Q14"}]]
+11:[["children",{"s":"chapter","h":262656,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$d"},"c":"$Q12"}]]
+e:[["children",{"s":{"n":"id","t":"d","k":"13","s":["create"]},"h":393728,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","error":"$10","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/bookverse/_next/static/chunks/2lzrys2pljseq.js","async":true,"nonce":"$undefined"}]],"template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"mx-auto max-w-4xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":"Book not found."}],["$","p",null,{"className":"mt-4","children":"It may have been removed, or the link may be mistyped."}],["$","$Lb",null,{"href":"/book","className":"mt-2 inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Browse all books"}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":null},"c":"$Q11"}]]
+c:[["children",{"s":"book","h":262656,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$d"},"c":"$Qe"}]]
+0:{"P":null,"c":["","book","13","chapter","3",""],"q":"","i":false,"t":{"t":{"s":"","h":262672,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/1yd3vvoe2hish.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/20s82e9-fc_-g.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","2",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/3zjkg0m__8itu.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/bookverse/_next/static/chunks/43jkc2f978dk8.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/bookverse/_next/static/chunks/1n8bou6uny70c.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","data-forma-brand":"bookverse","children":["$","body",null,{"children":["$","$L4",null,{"brand":"bookverse","className":"min-h-screen","children":["$","$L5",null,{"children":[["$","a",null,{"href":"#main","className":"skip-link","children":"Skip to content"}],["$","$L6",null,{}],["$","$L7",null,{}],["$","aside",null,{"aria-label":"About this demo","className":"bg-forma-subtle px-4 py-2 text-center text-sm text-forma-text","children":["A demo without a server: what you save stays in this browser."," ",["$","a",null,{"href":"https://github.com/YeCatherine/bookverse","className":"underline underline-offset-4","children":"Code and full version"}]]}],["$","$L8",null,{}],["$","main",null,{"id":"main","tabIndex":-1,"className":"focus:outline-none","children":["$","$L9",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"mx-auto max-w-4xl px-4 py-8","children":[["$","h1",null,{"className":"font-heading text-3xl text-forma-text","children":"Page not found."}],["$","p",null,{"className":"mt-4","children":"The link may be mistyped, or the page has moved."}],["$","$Lb",null,{"href":"/","className":"mt-2 inline-flex min-h-11 items-center text-forma-accent-text underline underline-offset-4","children":"Go to Discover"}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]}]}]}]]}],"p":false,"v":null},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1d",null,{"children":"$L1e"}],["$","$L20",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$13",null,{"name":"Next.Metadata","children":"$L21"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$22",[["$","link","0",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/1yd3vvoe2hish.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/20s82e9-fc_-g.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","2",{"rel":"stylesheet","href":"/bookverse/_next/static/chunks/3zjkg0m__8itu.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"e48v27bkr-VPZ3DU5FPhH"}
+d:C
+18:{}
+19:"$14:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1e:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#741529"}]]
+23:I[27201,["$2","$3"],"IconMark"]
+1b:null
+21:[["$","title","0",{"children":"BookVerse"}],["$","meta","1",{"name":"description","content":"Discover books, follow their authors and keep your own reading lists."}],["$","meta","2",{"name":"application-name","content":"BookVerse"}],["$","link","3",{"rel":"manifest","href":"/bookverse/manifest.webmanifest","crossOrigin":"$undefined"}],["$","meta","4",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","5",{"name":"apple-mobile-web-app-title","content":"BookVerse"}],["$","meta","6",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],["$","link","7",{"rel":"apple-touch-icon","href":"/bookverse/icons/apple-touch-icon.png"}],["$","$L23","8",{}]]
